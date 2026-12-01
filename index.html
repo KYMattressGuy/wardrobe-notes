@@ -678,6 +678,24 @@ function scoreOutfit(o, c){
     (hn.avoid||[]).forEach(function(w){ var bad = parts.filter(function(p){ return hits(p, w); })[0]; if(bad){ s -= 6; warn.push("You said no "+w+": "+bad.name); } });
     (hn.prefer||[]).forEach(function(w){ var good = parts.filter(function(p){ return hits(p, w); })[0]; if(good){ s += 2.5; why.push("You asked for the "+good.name); } });
   }
+  /* coverage setting: the person chooses how much to cover; the engine respects it */
+  if(c.cover==="modest" || c.cover==="full"){
+    var full = c.cover==="full", gaps = [];
+    var tp = o.top, bt = o.bottom, ot = o.outer, mdl = o.mid;
+    var armsCovered = !!(ot && (ot.sleeve? ot.sleeve==="long" : true)) || !!(mdl && mdl.sleeve==="long");
+    var tsl = tp && (tp.sleeve || (tp.warmth>=2? "long" : "short"));
+    if(tp && tsl==="sleeveless") gaps.push("sleeveless top");
+    if(tp && tp.neckline==="low") gaps.push("low neckline");
+    if(full && tp && !armsCovered && (tsl==="short" || tsl==="three" || tsl==="sleeveless")) gaps.push("arms not fully covered");
+    if(bt){
+      var shortsLike = bt.warmth===1 && !bt.hem && /short/i.test(bt.name||"");
+      if(bt.hem==="mini" || shortsLike) gaps.push("legs above the knee");
+      else if(full && (bt.hem==="knee" || (bt.warmth===1 && !bt.hem))) gaps.push("legs not fully covered");
+      else if(full && bt.hem==="midi") { s -= 0.8; }
+    }
+    if(gaps.length){ s -= 6*Math.min(gaps.length, 2); warn.unshift("Not in line with your coverage setting: "+gaps[0]); }
+    else why.push("Fits your coverage setting");
+  }
   /* rulebook rules the item data can check */
   var rs = c.rules || "both";
   if(rs!=="men"){
@@ -2440,6 +2458,7 @@ function readDetails(d){
 
 var WOPTS = {
   neckline:[["","Not sure"],["crew","Crew"],["v","V-neck"],["scoop","Scoop"],["low","Low or plunging"],["collar","Collared"],["high","High or turtleneck"]],
+  sleeve:[["","Not sure"],["sleeveless","Sleeveless"],["short","Short sleeve"],["three","Three-quarter"],["long","Long sleeve"]],
   tlen:[["","Not sure"],["cropped","Cropped"],["regular","Regular"],["long","Long or tunic"]],
   rise:[["","Not sure"],["high","High rise"],["mid","Mid rise"],["low","Low rise"]],
   hem:[["","Not sure"],["mini","Mini"],["knee","Knee"],["midi","Midi"],["maxi","Maxi"],["ankle","Ankle"],["full","Full length"]],
@@ -2447,9 +2466,12 @@ var WOPTS = {
 };
 function wsel(id, label, d){ return '<div><label for="w_'+id+'">'+label+'</label><select id="w_'+id+'">'+WOPTS[id].map(function(o){ return '<option value="'+o[0]+'"'+((d[id]||"")===o[0]? " selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>'; }
 function shapeFields(d){
-  if((ctx.rules||"both")==="men") return "";
+  var men = (ctx.rules||"both")==="men";
   var f = [];
-  if(d.cat==="top") f.push(wsel("neckline","Neckline",d), wsel("tlen","Top length",d));
+  if(d.cat==="top" && men) f.push(wsel("sleeve","Sleeves",d));
+  if(men && !f.length) return "";
+  if(men){ return '<div><span class="lbl">Sleeves (optional)</span><div class="two">'+f[0]+'<div></div></div><p class="hint">Used when you choose a coverage setting.</p></div>'; }
+  if(d.cat==="top") f.push(wsel("neckline","Neckline",d), wsel("sleeve","Sleeves",d), wsel("tlen","Top length",d));
   if(d.cat==="bottom") f.push(wsel("rise","Rise",d), wsel("hem","Hemline",d));
   if(d.cat==="shoes") f.push(wsel("heel","Heel height",d));
   if(!f.length) return "";
@@ -2885,6 +2907,7 @@ function settingsCard(){
   var kb = Math.round(backupJSON().length/1024), mb = (kb/1024).toFixed(1);
   var store = sync.db? "Your closet is also saved to your Claude account." : (kb>4000? "Warning: this device is nearly out of room ("+mb+" MB of about 5 MB). Download a backup now and remove a few photos." : "Saved on this device only ("+mb+" MB used of about 5 MB). Download a backup now and then so you never lose it.");
   return '<details class="card" id="setc"'+(setOpen?" open":"")+'><summary><b>Backup and about you</b></summary>'+
+    '<span class="lbl">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>No preference</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
     '<span class="lbl">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+Object.keys(MODES).map(function(k){ return '<option value="'+k+'"'+(modeFor(cx.id)===k? " selected":"")+'>'+MODES[k].label+'</option>'; }).join("")+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
     '<p class="hint">'+store+'</p>'+
     '<div class="actions"><button class="ghost" type="button" id="bkd">Download backup</button><button class="ghost" type="button" id="bkc">Copy backup</button><button class="ghost" type="button" id="bkr">Restore from file</button></div>'+
@@ -2907,6 +2930,7 @@ function wireSettings(){
   wireSizeDefaults(); wireFillSizes();
   var wf = document.getElementById("wxfind"); if(wf) wf.onclick = findTown;
   var t = document.getElementById("taste"); if(t) t.onchange = function(){ ctx.taste = t.value.trim(); save(); toast("Saved."); };
+  var cv = document.getElementById("covsel"); if(cv) cv.onchange = function(){ if(cv.value==="any") delete ctx.cover; else ctx.cover = cv.value; setOpen = true; save(); toast("Saved."); };
   document.getElementById("fbsend").onclick = sendFeedback;
   document.getElementById("bkd").onclick = downloadBackup; document.getElementById("bkc").onclick = copyBackup;
   var f = document.getElementById("bkf"); document.getElementById("bkr").onclick = function(){ f.click(); }; f.onchange = function(){ readBackupFile(f); };
