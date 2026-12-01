@@ -2892,7 +2892,7 @@ function settingsCard(){
     '<span class="lbl">Tell the maker what you think</span><p class="hint">What confused you, what you liked, what broke. Short is fine.</p><div class="actions"><button class="primary" type="button" id="fbsend">Send feedback</button></div>'+
     '<label for="bkt">Or paste a backup here</label><textarea id="bkt" rows="3" placeholder="Paste backup text"></textarea><div class="actions"><button class="ghost" type="button" id="bkp">Restore pasted backup</button></div></details>';
 }
-var FEEDBACK_TO = ""; /* the maker's phone number, digits only, e.g. "8595551234". Leave empty to let people choose who to send to. */
+var FEEDBACK_TO = "6068023456"; /* the maker's phone number, digits only, e.g. "8595551234". Leave empty to let people choose who to send to. */
 function sendFeedback(){
   var body = "Wardrobe Notes feedback:\n\nWhat confused me:\n\nWhat I liked:\n\nWhat broke:\n\n(I was on the "+tab+" tab with "+items.length+" pieces. "+navigator.userAgent.replace(/\(([^)]*)\).*/, "($1)").slice(0,90)+")";
   if(FEEDBACK_TO){ location.href = "sms:"+FEEDBACK_TO+"?&body="+encodeURIComponent(body); return; }
