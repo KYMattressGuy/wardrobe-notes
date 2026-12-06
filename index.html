@@ -861,19 +861,92 @@ function buildSuggestions(c){
 }
 
 /* ---------- Views ---------- */
+/* ---- Silhouettes: a drawn outline in the piece's color, shown when a piece has no photo ---- */
+var LS_D = "M30 14L40 10Q50 22 60 10L70 14L90 28L96 100L84 102L76 52L72 50L72 108L28 108L28 50L24 52L16 102L4 100L10 28Z";
+var TEE_D = "M30 14L40 10Q50 22 60 10L70 14L92 30L82 46L72 40L72 108L28 108L28 40L18 46L8 30Z";
+var COAT_D = "M30 12L40 8Q50 20 60 8L70 12L90 28L96 108L84 110L76 56L72 52L72 116L28 116L28 52L24 56L16 110L4 108L10 28Z";
+var PANTS_D = "M28 8L72 8L77 112L55 112L50 42L45 112L23 112Z";
+var DRESS_SHOE = "M6 80Q6 64 22 62L42 60Q54 58 60 52Q84 54 94 72L94 84L6 84Z";
+var BOOT_D = "M24 16L54 16L56 58Q82 60 94 72L94 90L20 90L22 70Z";
+var SHAPES = {
+  tee:{d:TEE_D, ln:["M40 10Q50 24 60 10"]},
+  polo:{d:TEE_D, sh:["M38 11L50 28L41 24Z","M62 11L50 28L59 24Z"], ln:["M40 10L50 28L60 10","M50 28L50 46"], ci:[[50,34],[50,42]]},
+  longsleeve:{d:LS_D, ln:["M40 10Q50 24 60 10"]},
+  henley:{d:LS_D, ln:["M40 10Q50 24 60 10","M50 22L50 40"], ci:[[50,28],[50,36]]},
+  buttonshirt:{d:LS_D, sh:["M38 10L50 25L41 27Z","M62 10L50 25L59 27Z"], ln:["M38 10L50 25L62 10","M50 25L50 108"], ci:[[50,38],[50,52],[50,66],[50,80],[50,94]]},
+  sweater:{d:LS_D, sh:["M28 98L72 98L72 108L28 108Z","M5 92L17 94L16 101L4 99Z","M95 92L83 94L84 101L96 99Z"], ln:["M38 11Q50 26 62 11"]},
+  cardigan:{d:LS_D, sh:["M28 98L72 98L72 108L28 108Z"], ln:["M38 11Q50 26 62 11","M50 20L50 108"], ci:[[50,40],[50,56],[50,72],[50,88]]},
+  qzip:{d:LS_D, sh:["M28 98L72 98L72 108L28 108Z"], ln:["M38 11L38 22 M62 11L62 22","M50 14L50 48"], ci:[[50,52]]},
+  hoodie:{d:LS_D, sh:["M28 98L72 98L72 108L28 108Z"], ln:["M36 12Q50 38 64 12","M45 34L45 50","M55 34L55 50","M36 76L64 76L68 96L32 96Z"]},
+  tank:{d:"M34 8L44 8Q50 30 56 8L66 8L74 34L72 108L28 108L26 34Z", ln:[]},
+  jacket:{d:LS_D, ln:["M38 10L50 28L62 10","M50 28L50 108","M32 80L44 80","M56 80L68 80"]},
+  blazer:{d:LS_D, sh:["M40 10L47 50L36 34Z","M60 10L53 50L64 34Z"], ln:["M40 10L50 58L60 10","M50 58L50 108","M32 84L44 84"], ci:[[50,66],[50,80]]},
+  coat:{d:COAT_D, sh:["M40 8L48 52L36 34Z","M60 8L52 52L64 34Z"], ln:["M40 8L50 56L60 8","M50 56L50 116"], ci:[[50,66],[50,82],[50,98]]},
+  pants:{d:PANTS_D, sh:["M28 8L72 8L72.4 17L27.6 17Z"], ln:["M50 17L50 42","M30 20Q35 30 37 36","M70 20Q65 30 63 36"]},
+  leggings:{d:"M32 8L68 8L70 112L54 112L50 42L46 112L30 112Z", sh:["M32 8L68 8L68.2 16L31.8 16Z"], ln:[]},
+  shorts:{d:"M26 28L74 28L82 78L56 78L50 52L44 78L18 78Z", sh:["M26 28L74 28L74.5 37L25.5 37Z"], ln:["M50 37L50 52"]},
+  skirt:{d:"M32 26L68 26L86 100L14 100Z", sh:["M32 26L68 26L68.6 34L31.4 34Z"], ln:["M42 36L34 100","M58 36L66 100"]},
+  midi:{d:"M32 18L68 18L88 112L12 112Z", sh:["M32 18L68 18L68.6 26L31.4 26Z"], ln:["M42 28L32 112","M58 28L68 112"]},
+  sneaker:{d:"M6 80L6 64Q6 58 14 56L36 52Q44 48 50 42L56 46L64 52Q88 56 94 70L94 82Q94 86 90 86L10 86Q6 86 6 80Z", wh:["M6 76L94 76L94 84Q94 88 90 88L10 88Q6 88 6 84Z"], ln:["M40 54L48 60","M46 50L54 58","M52 46L60 54"]},
+  boot:{d:BOOT_D, wh:["M20 84L94 84L94 92L20 92Z"], ln:["M24 32L54 32","M30 44L48 40","M30 52L50 48"]},
+  dress:{d:DRESS_SHOE, sh:["M72 78L92 78L92 84L72 84Z"], ln:["M38 62L58 62"]},
+  sandal:{d:"M8 78Q8 70 20 70L80 70Q94 70 94 80Q94 86 86 86L16 86Q8 86 8 78Z M28 70L38 46L47 46L42 70Z M56 70L66 50L75 50L72 70Z M38 46L75 50L75 57L38 53Z", ln:[]},
+  heel:{d:"M8 62Q8 54 18 54L40 62Q58 70 66 50L78 52Q82 74 96 84L96 90L74 90L72 108L66 108L62 90L18 84Q8 82 8 72Z", ln:[]},
+  belt:{d:"M4 54L96 54L96 68L4 68Z", bk:["M28 46L48 46L48 76L28 76Z"], ci:[[62,61],[70,61],[78,61],[86,61]], ln:[]},
+  sock:{d:"M36 8L62 8L62 58Q84 66 86 90Q86 108 64 108Q46 108 44 92L36 64Z", sh:["M36 8L62 8L62 22L36 22Z"], ln:[]},
+  ankle:{d:"M36 34L62 34L62 64Q84 70 86 92Q86 108 64 108Q46 108 44 94L36 70Z", sh:["M36 34L62 34L62 46L36 46Z"], ln:[]}
+};
+function shapeKey(p){
+  var n = String(p.name||"").toLowerCase(), c = p.cat;
+  if(c==="shoes"){ if(/sandal|slide|flip/.test(n)) return "sandal"; if(/heel|pump|stiletto|wedge/.test(n)) return "heel"; if(/boot/.test(n)) return "boot"; if(/sneaker|trainer|running|runner/.test(n)) return "sneaker"; return "dress"; }
+  if(c==="belt") return "belt";
+  if(c==="socks") return /ankle|no.?show|low/.test(n)? "ankle" : "sock";
+  if(c==="bottom"){ if(/short/.test(n)) return "shorts"; if(/midi|maxi/.test(n)) return "midi"; if(/skirt/.test(n)) return "skirt"; if(/legging/.test(n)) return "leggings"; return "pants"; }
+  if(c==="outer"){ if(/blazer|sport coat|suit jacket/.test(n)) return "blazer"; if(/overcoat|trench|peacoat|pea coat|parka|coat/.test(n)) return "coat"; return "jacket"; }
+  if(/hoodie|hooded|sweatshirt/.test(n)) return "hoodie";
+  if(/quarter|1\/4|half.?zip/.test(n)) return "qzip";
+  if(/cardigan/.test(n)) return "cardigan";
+  if(/sweater|jumper|pullover|knit|fleece/.test(n)) return "sweater";
+  if(/polo/.test(n)) return "polo";
+  if(/henley/.test(n)) return "henley";
+  if(/tank|cami|sleeveless/.test(n)) return "tank";
+  if(/oxford|dress shirt|button|flannel|blouse|shirt/.test(n) && !/t-?shirt|tee/.test(n)) return "buttonshirt";
+  if(/long.?sleeve|thermal/.test(n)) return "longsleeve";
+  return "tee";
+}
+var _shapeCache = {};
+function shapeLum(hex){ var h = String(hex||"#ccc").replace("#",""); if(h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var r = parseInt(h.substr(0,2),16)/255, g = parseInt(h.substr(2,2),16)/255, b = parseInt(h.substr(4,2),16)/255; return 0.2126*r+0.7152*g+0.0722*b; }
+function shapeURL(p){
+  var key = shapeKey(p), hex = colorHex(p.color), pat = (p.pattern==="stripe"||p.pattern==="plaid")? p.pattern : "", ck = key+"|"+hex+"|"+pat;
+  if(_shapeCache[ck]) return _shapeCache[ck];
+  var s = SHAPES[key] || SHAPES.tee, L = shapeLum(hex), dark = L<0.3, light = L>0.78;
+  var edge = light? "#b4b1a6" : dark? "rgba(255,255,255,.28)" : "rgba(0,0,0,.3)";
+  var det = dark? "rgba(255,255,255,.32)" : "rgba(0,0,0,.28)", shade = dark? "rgba(255,255,255,.12)" : "rgba(0,0,0,.12)";
+  var lw = s.lw || 1.6, o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><defs><clipPath id="c"><path d="'+s.d+'"/></clipPath></defs>';
+  o += '<path d="'+s.d+'" fill="'+hex+'" stroke="'+edge+'" stroke-width="2" stroke-linejoin="round"/>';
+  if(pat){ var g = ""; for(var x=-10;x<110;x+=(pat==="stripe"? 9 : 14)) g += 'M'+x+' 0L'+x+' 120'; if(pat==="plaid") for(var y=0;y<120;y+=14) g += 'M0 '+y+'L100 '+y; o += '<path clip-path="url(#c)" d="'+g+'" fill="none" stroke="'+det+'" stroke-width="'+(pat==="stripe"? 2.4 : 3)+'" opacity=".6"/>'; }
+  (s.sh||[]).forEach(function(d){ o += '<path clip-path="url(#c)" d="'+d+'" fill="'+shade+'"/>'; });
+  (s.wh||[]).forEach(function(d){ o += '<path clip-path="url(#c)" d="'+d+'" fill="#f4f2ec" stroke="'+(light? "#b4b1a6" : "rgba(0,0,0,.25)")+'" stroke-width="1.2"/>'; });
+  (s.ln||[]).forEach(function(d){ o += '<path d="'+d+'" fill="none" stroke="'+det+'" stroke-width="'+lw+'" stroke-linecap="round" stroke-linejoin="round"/>'; });
+  (s.bk||[]).forEach(function(d){ o += '<path d="'+d+'" fill="none" stroke="#8d9097" stroke-width="3.4" stroke-linejoin="round"/>'; });
+  (s.ci||[]).forEach(function(c){ o += '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="1.8" fill="'+det+'"/>'; });
+  o += '</svg>';
+  return (_shapeCache[ck] = "data:image/svg+xml,"+encodeURIComponent(o));
+}
+function shapeStyle(p){ return "background-image:url('"+shapeURL(p)+"');background-size:contain;background-repeat:no-repeat;background-position:center;background-color:var(--card)"; }
 function thumb(p, big){
-  var st = p.photo ? "background-image:url('"+p.photo+"')"+(p.cut? ";background-size:contain;background-repeat:no-repeat;background-color:var(--card)" : "") : "background:"+colorHex(p.color);
-  var letter = p.photo ? "" : CATS.filter(function(c){return c.id===p.cat;})[0].letter;
+  var st = p.photo ? "background-image:url('"+p.photo+"')"+(p.cut? ";background-size:contain;background-repeat:no-repeat;background-color:var(--card)" : "") : shapeStyle(p);
+  var letter = "";
   return '<div class="thumb" style="'+st+'" aria-hidden="true">'+letter+'</div>';
 }
 function flatLay(o, compact){
   var slots = [["outer",o.outer],["mid",o.mid],["top",o.top],["bottom",o.bottom],["shoes",o.shoes]].filter(function(r){return r[1];});
   /* with no outer layer, let the top and the layer take the first row */
   var nMain = slots.filter(function(r){return r[0]!=="shoes";}).length;
-  var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : "background:"+colorHex(p.color);
-    return '<div class="fp a-'+r[0]+wide+(p.photo? "" : " nophoto")+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'"><b>'+esc(p.name)+'</b></div>'; }).join("");
+  var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p);
+    return '<div class="fp a-'+r[0]+wide+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'"><b>'+esc(p.name)+'</b></div>'; }).join("");
   var missing = slots.filter(function(r){return !r[1].photo;}).length;
-  return '<div class="flat">'+cells+'</div>'+((missing && !compact)? '<p class="hint">'+missing+(missing===1? " piece has" : " pieces have")+' no photo yet, so it shows its color. Add photos in the Closet tab and they appear here.</p>' : "");
+  return '<div class="flat">'+cells+'</div>'+((missing && !compact)? '<p class="hint">'+missing+(missing===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>' : "");
 }
 function setHeader(t, s){ document.getElementById("title").textContent=t; document.getElementById("subtitle").textContent=s; }
 
@@ -2379,7 +2452,7 @@ function wireLayerInner(o, paint){
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
     h += flatLay(o, true);
-    var nph = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows its color. Add photos in the Closet tab and they appear here.</p>';
+    var nph = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
     if(ctx.under==="undershirt" && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name)){
       var light = ["white","cream","tan","pink"].indexOf(o.top.color)>=0 || o.top.color==="multi";
@@ -2668,7 +2741,7 @@ function renderCloset(){
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
   else h += '<div class="grid">'+shown.map(function(p){
     var st = status(p); var tag = st==="listed"? '<span class="tag new">'+esc(p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice):"")+'</span>' : st==="sold"? '<span class="tag">Sold'+(money(p.soldPrice)? " $"+money(p.soldPrice):"")+'</span>' : p.wears? '<span class="tag">Worn '+p.wears+'×</span>' : p.imported? '<span class="tag">Not tracked</span>' : '<span class="tag new">Never worn</span>';
-    return '<button class="tile" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":"background:"+colorHex(p.color))+'">'+(p.photo?"":CATS.filter(function(c){return c.id===p.cat;})[0].letter)+'</div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
+    return '<button class="tile" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
