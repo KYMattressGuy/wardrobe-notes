@@ -3458,11 +3458,37 @@ function settingsBody(){
     '';
 }
 var FEEDBACK_TO = "6068023456"; /* the maker's phone number, digits only, e.g. "8595551234". Leave empty to let people choose who to send to. */
-function sendFeedback(){
-  var body = "Fit Check feedback:\n\nWhat confused me:\n\nWhat I liked:\n\nWhat broke:\n\n(I was on the "+tab+" tab with "+items.length+" pieces. "+navigator.userAgent.replace(/\(([^)]*)\).*/, "($1)").slice(0,90)+")";
+function sendFeedback(given){
+  var body = typeof given==="string"? given : "Fit Check feedback:\n\nWhat confused me:\n\nWhat I liked:\n\nWhat broke:\n\n(I was on the "+tab+" tab with "+items.length+" pieces. "+navigator.userAgent.replace(/\(([^)]*)\).*/, "($1)").slice(0,90)+")";
   if(FEEDBACK_TO){ location.href = "sms:"+FEEDBACK_TO+"?&body="+encodeURIComponent(body); return; }
   if(navigator.share){ navigator.share({title:"Fit Check feedback", text:body}).catch(function(){}); return; }
   try{ navigator.clipboard.writeText(body).then(function(){ toast("Copied. Paste it into a text."); }, function(){ toast("Could not copy."); }); }catch(e){ toast("Could not copy."); }
+}
+/* ---- Tester feedback: a short form that opens a text message to the maker ---- */
+var fbDraft = {area:"", like:"", dislike:"", missing:""};
+var FB_AREAS = ["Today (outfit suggestions)","Closet","Outfits and favorites","Shop (buy check)","Adding clothes","Weather","The AI stylist","Something else"];
+function feedbackCard(){
+  return '<div class="card"><b>Tell me what you think</b><p class="hint">Short answers are great. When you tap Send, your phone opens a text to me with everything filled in. Nothing is sent until you press send in Messages.</p>'+
+    '<span class="lbl">Which part is this about?</span><select id="fbarea"><option value="">Anything</option>'+FB_AREAS.map(function(a){ return '<option'+(fbDraft.area===a? " selected" : "")+'>'+esc(a)+'</option>'; }).join("")+'</select>'+
+    '<span class="lbl" style="margin-top:14px">What I like</span><textarea id="fblike" placeholder="What worked, felt good, or surprised you">'+esc(fbDraft.like)+'</textarea>'+
+    '<span class="lbl" style="margin-top:14px">What I do not like</span><textarea id="fbdis" placeholder="What annoyed you, looked wrong, or broke">'+esc(fbDraft.dislike)+'</textarea>'+
+    '<span class="lbl" style="margin-top:14px">What is missing or confusing</span><textarea id="fbmiss" placeholder="Something you looked for and could not find. If you wear culture-specific or traditional styles, tell me what the app gets wrong.">'+esc(fbDraft.missing)+'</textarea>'+
+    '<div class="actions"><button class="primary" type="button" id="fbgo">Send feedback</button></div></div>';
+}
+function fbCompose(){
+  var d = fbDraft, ua = navigator.userAgent.replace(/\(([^)]*)\).*/, "($1)").slice(0,90);
+  return "Fit Check feedback"+(d.area? " ("+d.area+")" : "")+":\n\nWhat I like:\n"+(d.like||"-")+"\n\nWhat I do not like:\n"+(d.dislike||"-")+"\n\nMissing or confusing:\n"+(d.missing||"-")+"\n\n(Tab: "+prevTab+", "+items.length+" pieces. "+ua+")";
+}
+function wireFeedback(){
+  var a = document.getElementById("fbarea"), l = document.getElementById("fblike"), d = document.getElementById("fbdis"), m = document.getElementById("fbmiss");
+  if(a) a.onchange = function(){ fbDraft.area = a.value; };
+  if(l) l.oninput = function(){ fbDraft.like = l.value; };
+  if(d) d.oninput = function(){ fbDraft.dislike = d.value; };
+  if(m) m.oninput = function(){ fbDraft.missing = m.value; };
+  var go = document.getElementById("fbgo"); if(go) go.onclick = function(){
+    if(!(fbDraft.like.trim() || fbDraft.dislike.trim() || fbDraft.missing.trim())){ toast("Write a line in at least one box."); return; }
+    sendFeedback(fbCompose());
+  };
 }
 function wireSettings(){
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
@@ -3481,7 +3507,7 @@ function wireSettings(){
 
 /* ---- Menu (top-right button): Settings, Backup, Rulebook, About, Send feedback ---- */
 var moreSub = "", prevTab = "today";
-var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","The rulebook","Every rule the stylist follows"],["about","About","What this app is"],["feedback","Send feedback","Tell the maker what you think"]];
+var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","The rulebook","Every rule the stylist follows"],["about","About","What this app is"],["feedback","Tester feedback","Tell me what you like and what you do not"]];
 function aboutCard(){
   return '<div class="card"><b>Fit Check</b><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
 }
@@ -3489,16 +3515,16 @@ function renderMore(){
   if(!moreSub){
     setHeader("Menu", "Settings and extras");
     document.getElementById("view").innerHTML = '<div class="card" style="padding:4px 16px">'+MENU_ROWS.map(function(r){ return '<button type="button" class="menurow" data-m="'+r[0]+'"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><span class="chev">›</span></button>'; }).join("")+'</div><div class="actions"><button class="ghost" type="button" id="menuclose">Close menu</button></div>';
-    Array.prototype.forEach.call(document.querySelectorAll("[data-m]"), function(b){ b.onclick = function(){ var m = b.getAttribute("data-m"); if(m==="feedback"){ sendFeedback(); return; } moreSub = m; render(); window.scrollTo(0,0); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-m]"), function(b){ b.onclick = function(){ var m = b.getAttribute("data-m"); moreSub = m; render(); window.scrollTo(0,0); }; });
     document.getElementById("menuclose").onclick = closeMenu;
     return;
   }
   var row = MENU_ROWS.filter(function(r){ return r[0]===moreSub; })[0] || MENU_ROWS[0];
   setHeader(row[1], row[2]);
-  var body = moreSub==="settings"? '<div class="card">'+settingsBody()+'</div>' : moreSub==="backup"? '<div class="card">'+backupBody()+'</div>' : moreSub==="rules"? (rbOpen = true, rulebookCard()) : aboutCard();
+  var body = moreSub==="settings"? '<div class="card">'+settingsBody()+'</div>' : moreSub==="backup"? '<div class="card">'+backupBody()+'</div>' : moreSub==="rules"? (rbOpen = true, rulebookCard()) : moreSub==="feedback"? feedbackCard() : aboutCard();
   document.getElementById("view").innerHTML = '<button type="button" class="backrow" id="menuback">‹ Menu</button>'+body;
   document.getElementById("menuback").onclick = function(){ moreSub = ""; render(); window.scrollTo(0,0); };
-  wireSettings(); wireRulebook();
+  wireSettings(); wireRulebook(); if(moreSub==="feedback") wireFeedback();
 }
 function closeMenu(){ tab = prevTab || "today"; moreSub = ""; render(); window.scrollTo(0,0); }
 function toggleMenu(){ if(tab==="more"){ closeMenu(); return; } prevTab = tab; tab = "more"; moreSub = ""; render(); window.scrollTo(0,0); }
