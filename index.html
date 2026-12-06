@@ -293,6 +293,8 @@ nav button[aria-current="page"]{color:var(--accent);border:0}
 <style>.hint b{font-family:inherit;font-size:inherit;font-weight:600;letter-spacing:inherit}.card .hint+.hint{margin-top:6px}</style>
 <style>.flat{border:0;border-radius:18px;background:var(--fill);padding:10px;gap:8px}.flat .fp{aspect-ratio:1/1;border-radius:14px;border:0;background-color:var(--card)}.flat .fp.a-shoes{aspect-ratio:16/5}.flat .fp.wide{aspect-ratio:16/7}.flat .fp b{border-radius:8px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:8px;padding:4px 8px;font-size:12px;font-weight:600;color:#1c1c1e}</style>
 <style>#ptr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:center;pointer-events:none;transform:translateY(-60px);opacity:0}#ptr span{margin-top:calc(env(safe-area-inset-top,0px) + 10px);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.18)}body.ptron{overscroll-behavior-y:contain}</style>
+<style>.pvrow{display:flex;gap:6px;margin-bottom:8px}.pvt{flex:1;min-width:0;max-width:112px;aspect-ratio:3/4;border-radius:10px;background-size:cover;background-position:center;border:1px solid var(--line)}.pvt.me{outline:2px solid var(--accent);outline-offset:1px}.pvhead{display:flex;gap:12px;align-items:flex-start}.pvhead .pvbig{width:38%;max-width:150px;aspect-ratio:3/4;border-radius:12px;background-size:cover;background-position:center;border:1px solid var(--line);flex:none}.pvhead .pvinfo{flex:1;min-width:0}.pvhead .pvinfo b{font-size:17px;display:block}</style>
+<style>.tile.picked{outline:3px solid var(--accent);outline-offset:-3px;position:relative}.tile.picked::after{content:"\2713";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-weight:700;display:grid;place-items:center;font-size:14px}.pickbar{position:sticky;top:0;z-index:5}</style>
 <style>.dropping{outline:2px dashed var(--accent);outline-offset:4px;background:var(--tint);border-radius:16px}</style>
 <style>.sw{position:relative}.sw[data-name]:hover::after,.sw[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;font:600 13px/1 var(--body);padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.lbl b{color:var(--ink);font-weight:600}.tile .cn{display:block;font-size:13px;color:var(--muted);margin-top:1px}</style>
 <style>.sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.sortrow select{width:100%}.brandsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.brandsug:empty{display:none}</style>
@@ -826,7 +828,7 @@ function buildSuggestions(c){
   var thermal = c.under==="thermal" ? (items.filter(function(x){return x.role==="under" && status(x)==="own";})[0] || null) : null;
   var extra = thermal? thermal.warmth*0.75 : 0;
   var bases = tops.filter(function(x){ return x.role!=="mid" && !(x.pattern==="graphic" && dressyWhere(c.where)); });
-  var mids = tops.filter(function(x){ return x.role==="mid"; });
+  var mids = tops.filter(function(x){ return x.role==="mid" || !!(rq && rq.mid && rq.mid.indexOf(x.id)>=0); });
   var combos = [];
   if(rq && (rq.top || rq.mid)){
     var rb = lim(bases,"top"), rm = rq.mid? lim(mids,"mid") : mids, midOnly = (rq.top && !rq.mid)? lim(mids,"top") : [];
@@ -2840,7 +2842,106 @@ function paintBrandSug(){
   box.innerHTML = h;
   Array.prototype.forEach.call(box.querySelectorAll("[data-b]"), function(b){ b.onclick = function(){ draft.brand = brandCanon(b.getAttribute("data-b")); var bi = document.getElementById("brand"); if(bi) bi.value = draft.brand; paintBrandSug(); }; });
 }
+/* ---- Piece page: tap a piece to see every outfit it can go into ---- */
+var pieceView = null, pvAny = false, pvMax = 8, pvList = [];
+function pieceSlot(p){ return (p.cat==="top" || p.cat==="bottom" || p.cat==="outer" || p.cat==="shoes")? p.cat : ""; }
+function pieceCtx(p){
+  var c = JSON.parse(JSON.stringify(ctx)); c.req = {}; c.req[pieceSlot(p)] = [p.id]; c.tripPool = 40;
+  if(pvAny){ c.temp = 62; c.sky = "clear"; }
+  return c;
+}
+function pvThumb(q, meId){
+  var st = q.photo? "background-image:url('"+q.photo+"')"+(q.cut? ";background-size:contain;background-repeat:no-repeat;background-color:var(--card)" : "") : shapeStyle(q);
+  return '<div class="pvt'+((Array.isArray(meId)? meId.indexOf(q.id)>=0 : q.id===meId)? " me" : "")+'" title="'+esc(q.name)+'" style="'+st+'"></div>';
+}
+function pvCards(list, meIds, max){
+  var h = "";
+  list.slice(0, max).forEach(function(o, i){
+    var parts = [o.outer,o.top,o.mid,o.bottom,o.shoes].filter(Boolean);
+    h += '<div class="card"><div class="pvrow">'+parts.map(function(q){ return pvThumb(q, meIds); }).join("")+'</div>'+
+      '<div class="nm" style="font-weight:600">'+parts.map(function(q){ return esc(q.name); }).join(" + ")+'</div><div class="why">'+esc((o.why||[]).slice(0,2).join(" · "))+((o.warn && o.warn[0])? " · "+esc(o.warn[0]) : "")+'</div>'+
+      '<div class="actions" style="margin-top:8px"><button class="ghost" type="button" data-pvuse="'+i+'">Use on Today</button><button class="ghost" type="button" data-pvfav="'+i+'">'+(findFav(o)? "♥ Saved" : "♡ Save")+'</button></div></div>';
+  });
+  if(list.length>max) h += '<div class="actions"><button class="ghost" type="button" id="pvmore">Show more ('+(list.length-max)+' more)</button></div>';
+  return h;
+}
+function wirePvCards(list, again){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pvuse]"), function(b){ b.onclick = function(){
+    var o = list[+b.getAttribute("data-pvuse")]; if(!o) return;
+    var oc = copyOutfit(o); rescoreOutfit(oc); resetPick(); custom = oc; pieceView = null; buildView = false; pickMode = false; picked = []; tab = "today"; render(); window.scrollTo(0,0);
+  }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pvfav]"), function(b){ b.onclick = function(){ var o = list[+b.getAttribute("data-pvfav")]; if(!o) return; toggleFav(o); again(); }; });
+  var mo = document.getElementById("pvmore"); if(mo) mo.onclick = function(){ pvMax += 8; again(); };
+  Array.prototype.forEach.call(document.querySelectorAll("#pvwx button"), function(b){ b.onclick = function(){ pvAny = b.getAttribute("data-v")==="1"; pvMax = 8; again(); }; });
+}
+function pvWeatherSeg(){ return '<div class="seg" id="pvwx" style="margin-top:8px"><button type="button" data-v="0" aria-pressed="'+(!pvAny)+'">For today\'s weather and plans</button><button type="button" data-v="1" aria-pressed="'+(!!pvAny)+'">Any weather</button></div>'; }
+function renderPiece(){
+  var p = items.filter(function(x){ return x.id===pieceView; })[0];
+  if(!p){ pieceView = null; return renderCloset(); }
+  var bits = [p.brand, gtypeOf(p), colorName(p.color)].filter(function(x){ return x; });
+  setHeader(p.name, bits.join(" · "));
+  var own = status(p)==="own", slot = pieceSlot(p);
+  var h = '<button type="button" class="backrow" id="pvback">‹ Closet</button>'+
+    '<div class="card"><div class="pvhead"><div class="pvbig" style="'+(p.photo? "background-image:url('"+p.photo+"')"+(p.cut? ";background-size:contain;background-repeat:no-repeat;background-color:var(--card)" : "") : shapeStyle(p))+'"></div>'+
+    '<div class="pvinfo"><b>'+esc(p.name)+'</b><p class="hint" style="margin:4px 0 0">'+esc(bits.join(" · "))+'</p><p class="hint" style="margin:4px 0 0">'+(p.wears? "Worn "+p.wears+" time"+(p.wears===1? "" : "s") : "Never worn")+'</p>'+
+    '<div class="actions" style="margin-top:10px"><button class="ghost" type="button" id="pvedit">Edit details</button>'+((own && slot)? '<button class="ghost" type="button" id="pvbuild">Build an outfit with this and more</button>' : '')+'</div></div></div></div>';
+  if(!own){ h += '<div class="card"><p class="hint" style="margin:0">Outfits are built from pieces you are keeping. Change this piece to Keep in Edit details to see its outfits.</p></div>'; }
+  else if(!slot){ h += '<div class="card"><p class="hint" style="margin:0">Belts and socks are added to outfits automatically, so there is no list for them.</p></div>'; }
+  else {
+    pvList = suggestions(pieceCtx(p));
+    h += '<div class="card"><b>Outfits with this piece'+(pvList.length? " ("+pvList.length+")" : "")+'</b>'+pvWeatherSeg()+'</div>';
+    if(!pvList.length) h += '<div class="empty">No outfits yet. Add a few more pieces (a top, bottoms or shoes) and they appear here.'+(pvAny? "" : ' Try Any weather.')+'</div>';
+    h += pvCards(pvList, [p.id], pvMax);
+  }
+  document.getElementById("view").innerHTML = h;
+  document.getElementById("pvback").onclick = function(){ pieceView = null; render(); window.scrollTo(0,0); };
+  document.getElementById("pvedit").onclick = function(){ editing = p.id; draft = JSON.parse(JSON.stringify(p)); pieceView = null; tab = "add"; render(); window.scrollTo(0,0); };
+  var pb = document.getElementById("pvbuild"); if(pb) pb.onclick = function(){ pickMode = true; picked = [p.id]; pieceView = null; render(); window.scrollTo(0,0); toast("Tap more pieces, then Build outfit."); };
+  wirePvCards(pvList, renderPiece);
+}
+/* ---- Build an outfit with the pieces you pick ---- */
+var pickMode = false, picked = [], buildView = false;
+function pickReq(list){
+  var req = {}, msg = "", tops = [], mids = [], auto = false;
+  list.forEach(function(q){
+    if(q.cat==="belt" || q.cat==="socks"){ auto = true; return; }
+    var sl = slotOf(q);
+    if(sl==="top") tops.push(q); else if(sl==="mid") mids.push(q);
+    else if(req[sl]) msg = "Pick only one "+(sl==="outer"? "jacket" : sl==="shoes"? "pair of shoes" : "pair of bottoms")+".";
+    else req[sl] = [q.id];
+  });
+  if(tops.length+mids.length>2) msg = "Pick at most two tops: a shirt and a layer over it.";
+  else if(mids.length===2) msg = "Two layers need a shirt under them. Pick one of the layers, or a shirt and a layer.";
+  else if(tops.length===2 && !mids.length){ tops.sort(function(a,b){ return a.warmth-b.warmth; }); mids = [tops.pop()]; }
+  if(!msg && !Object.keys(req).length && !tops.length && !mids.length) msg = "Pick a top, bottoms, a jacket or shoes.";
+  if(tops.length) req.top = tops.map(function(q){ return q.id; });
+  if(mids.length) req.mid = mids.map(function(q){ return q.id; });
+  return {req:req, msg:msg, auto:auto};
+}
+function pickItems(){ return picked.map(function(id){ return items.filter(function(x){ return x.id===id && status(x)==="own"; })[0]; }).filter(Boolean); }
+function renderBuilder(){
+  var list = pickItems(); picked = list.map(function(x){ return x.id; });
+  setHeader("Build an outfit", list.length+" piece"+(list.length===1? "" : "s")+" picked");
+  var r = pickReq(list), h = '<button type="button" class="backrow" id="bdback">‹ Back to picking</button>'+
+    '<div class="card"><b>Your picks</b><div class="pvrow" style="margin-top:8px">'+list.map(function(q){ return pvThumb(q, picked); }).join("")+'</div><p class="hint" style="margin:0">'+list.map(function(q){ return esc(q.name); }).join(" + ")+'</p>'+(r.auto? '<p class="hint">Belts and socks are added automatically.</p>' : '')+
+    '<div class="actions" style="margin-top:8px"><button class="ghost" type="button" id="bdclear">Start over</button></div></div>';
+  pvList = [];
+  if(r.msg) h += '<div class="empty">'+esc(r.msg)+'</div>';
+  else {
+    var c = JSON.parse(JSON.stringify(ctx)); c.req = r.req; c.tripPool = 40; if(pvAny){ c.temp = 62; c.sky = "clear"; }
+    pvList = suggestions(c);
+    h += '<div class="card"><b>Outfits with these pieces'+(pvList.length? " ("+pvList.length+")" : "")+'</b>'+pvWeatherSeg()+'</div>';
+    if(!pvList.length) h += '<div class="empty">These pieces do not make an outfit for today\'s weather and plans.'+(pvAny? " They may not go together, or the closet is missing a piece." : " Try Any weather.")+'</div>';
+    h += pvCards(pvList, picked, pvMax);
+  }
+  document.getElementById("view").innerHTML = h;
+  document.getElementById("bdback").onclick = function(){ buildView = false; render(); window.scrollTo(0,0); };
+  document.getElementById("bdclear").onclick = function(){ picked = []; buildView = false; pickMode = true; render(); window.scrollTo(0,0); };
+  wirePvCards(pvList, renderBuilder);
+}
 function renderCloset(){
+  if(buildView) return renderBuilder();
+  if(pieceView) return renderPiece();
   var keep = items.filter(function(x){return status(x)==="own";});
   var listed = items.filter(function(x){return status(x)==="listed";});
   var sold = items.filter(function(x){return status(x)==="sold";});
@@ -2871,6 +2972,10 @@ function renderCloset(){
   var h = '<div class="stats"><div class="stat"><b>'+keep.length+'</b><span>Keeping</span></div><div class="stat"><b>'+listed.length+'</b><span>For sale</span></div><div class="stat"><b>'+needs+'</b><span>To check</span></div></div>';
   var chips = [{id:"all",label:"All"},{id:"check",label:"Check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
   h += '<div class="filters">'+chips.map(function(c){return '<button class="chipbtn" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.label+'</button>';}).join("")+'</div>';
+  if(filter!=="wish" && keep.length>=3){
+    if(pickMode) h += '<div class="card pickbar"><b>'+(picked.length? picked.length+" picked" : "Tap pieces to pick them")+'</b><p class="hint" style="margin:2px 0 0">Pick a top, bottoms, a jacket or shoes, in any mix. I will build the outfits around them.</p><div class="actions" style="margin-top:8px"><button class="primary" type="button" id="pickgo"'+(picked.length? "" : " disabled")+'>Build outfit</button><button class="ghost" type="button" id="pickcancel">Cancel</button></div></div>';
+    else h += '<div class="actions"><button class="ghost" type="button" id="pickstart">Pick pieces to build an outfit</button></div>';
+  }
   if(filter!=="wish"){
     var kc = {}; statusShown.forEach(function(x){ var k = kindOf(x); kc[k] = (kc[k]||0)+1; });
     var kinds = [["all","All types ("+statusShown.length+")"]].concat(KINDS.filter(function(k){ return kc[k[0]]; }).map(function(k){ return [k[0], k[1]+" ("+kc[k[0]]+")"]; }));
@@ -2894,7 +2999,7 @@ function renderCloset(){
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
   else h += '<div class="grid">'+shown.map(function(p){
     var st = status(p); var tag = st==="listed"? '<span class="tag new">'+esc(p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice):"")+'</span>' : st==="sold"? '<span class="tag">Sold'+(money(p.soldPrice)? " $"+money(p.soldPrice):"")+'</span>' : p.wears? '<span class="tag">Worn '+p.wears+'×</span>' : p.imported? '<span class="tag">Not tracked</span>' : '<span class="tag new">Never worn</span>';
-    return '<button class="tile" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+brandBit(p)+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
+    return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+'" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+brandBit(p)+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
@@ -2906,8 +3011,13 @@ function renderCloset(){
   var cs = document.getElementById("csort"); if(cs) cs.onchange = function(){ ctx.csort = cs.value; save(); render(); };
   var cbr = document.getElementById("cbrand"); if(cbr) cbr.onchange = function(){ ctx.cbrand = cbr.value; save(); render(); };
   var cgr = document.getElementById("cgar"); if(cgr) cgr.onchange = function(){ ctx.cgar = cgr.value; save(); render(); };
+  var pst = document.getElementById("pickstart"); if(pst) pst.onclick = function(){ pickMode = true; picked = []; render(); };
+  var pgo = document.getElementById("pickgo"); if(pgo) pgo.onclick = function(){ if(!picked.length) return; buildView = true; pvMax = 8; render(); window.scrollTo(0,0); };
+  var pcn = document.getElementById("pickcancel"); if(pcn) pcn.onclick = function(){ pickMode = false; picked = []; render(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function(b){ b.onclick=function(){ filter=b.getAttribute("data-f"); render(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll(".tile"), function(b){ b.onclick=function(){ var id=b.getAttribute("data-id"); editing=id; draft=JSON.parse(JSON.stringify(items.filter(function(x){return x.id===id;})[0])); tab="add"; render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".tile"), function(b){ b.onclick=function(){ var id=b.getAttribute("data-id");
+      if(pickMode){ var k = picked.indexOf(id); if(k>=0) picked.splice(k,1); else picked.push(id); var y = window.scrollY||0; renderCloset(); window.scrollTo(0,y); return; }
+      pieceView=id; pvMax=8; render(); window.scrollTo(0,0); }; });
 }
 
 function blank(){ return {id:"i"+Date.now().toString(36), name:"", cat:"top", color:"black", warmth:2, formal:1, waterproof:false, photo:"", wears:0, lastWorn:0, pattern:"solid", fabric:"cotton", role:"base", review:"", status:"own", platform:"Vinted", listPrice:"", soldPrice:"", lined:false, favorite:false, uniform:false, sockLength:"ankle"}; }
@@ -3941,6 +4051,7 @@ function insertSubseg(opts){
   Array.prototype.forEach.call(document.querySelectorAll("#subseg button"), function(b){ b.onclick = function(){ tab = b.getAttribute("data-tab"); render(); window.scrollTo(0,0); }; });
 }
 function render(){
+  if(tab!=="closet"){ pieceView = null; buildView = false; pickMode = false; picked = []; }
   expireNote(); expireMate(); applyTheme();
   var grp = NAVGROUP[tab] || tab; if(grp==="outfits") lastSub.outfits = tab; if(grp==="closet") lastSub.closet = tab;
   var nav = document.getElementById("nav");
