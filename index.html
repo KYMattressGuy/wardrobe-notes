@@ -295,6 +295,7 @@ nav button[aria-current="page"]{color:var(--accent);border:0}
 <style>#ptr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:center;pointer-events:none;transform:translateY(-60px);opacity:0}#ptr span{margin-top:calc(env(safe-area-inset-top,0px) + 10px);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.18)}body.ptron{overscroll-behavior-y:contain}</style>
 <style>.pvrow{display:flex;gap:6px;margin-bottom:8px}.pvt{flex:1;min-width:0;max-width:112px;aspect-ratio:3/4;border-radius:10px;background-size:cover;background-position:center;border:1px solid var(--line)}.pvt.me{outline:2px solid var(--accent);outline-offset:1px}.pvhead{display:flex;gap:12px;align-items:flex-start}.pvhead .pvbig{width:38%;max-width:150px;aspect-ratio:3/4;border-radius:12px;background-size:cover;background-position:center;border:1px solid var(--line);flex:none}.pvhead .pvinfo{flex:1;min-width:0}.pvhead .pvinfo b{font-size:17px;display:block}</style>
 <style>.tile.picked{outline:3px solid var(--accent);outline-offset:-3px;position:relative}.tile.picked::after{content:"\2713";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-weight:700;display:grid;place-items:center;font-size:14px}.pickbar{position:sticky;top:0;z-index:5}</style>
+<style>.qbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.qpill{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:13px;padding:8px 11px;cursor:pointer;white-space:nowrap}.qpill.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.qpill .qc{font-size:10px;opacity:.7}.qpanel{margin-bottom:12px}.qpanel .boldbox{border:0;margin:0;padding:0}.qpanel .seg[data-k="where"]{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0}.qpanel .seg[data-k="where"] button{flex:0 0 auto;background:var(--fill);border-radius:999px;padding:9px 14px;white-space:nowrap}.qpanel .seg[data-k="where"] button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff)}</style>
 <style>.dropping{outline:2px dashed var(--accent);outline-offset:4px;background:var(--tint);border-radius:16px}</style>
 <style>.sw{position:relative}.sw[data-name]:hover::after,.sw[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;font:600 13px/1 var(--body);padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.lbl b{color:var(--ink);font-weight:600}.tile .cn{display:block;font-size:13px;color:var(--muted);margin-top:1px}</style>
 <style>.sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.sortrow select{width:100%}.brandsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.brandsug:empty{display:none}</style>
@@ -2467,7 +2468,7 @@ function rulebookCard(){
   return h+'</details>';
 }
 function wireRulebook(){ var d = document.getElementById("rbook"); if(d) d.ontoggle = function(){ rbOpen = d.open; }; }
-var curSk = null, stepsOpen = false, adjustOpen = false, moreOpen = false;
+var curSk = null, stepsOpen = false, adjustOpen = false, moreOpen = false, todayPanel = null;
 /* ---- Add a layer: pick which layer, see the best pieces for this outfit, tap to add ---- */
 var layerOpen = false, layerSlot = "outer";
 var LAYER_SLOTS = [["under","Under layer (thermal)"],["mid","Middle layer (sweater, vest, flannel)"],["outer","Outer layer (jacket or coat)"]];
@@ -2723,28 +2724,32 @@ function renderToday(){
   if(ctx.req && !suggestions(ctx).length){ delete ctx.req; sugKey = null; }
   var list = suggestions(ctx), o = custom || (list.length? list[rank % list.length] : null);
   var wxc = weatherCard(), wxTop = (!ctx.wxLoc || wx.edit), plan = calCard()+noteCard()+mateCard();
-  var h = '<div class="card row">'+
-    '<div><div class="temp"><label for="temp" style="margin:0">Temperature</label><b id="tempv">'+ctx.temp+'°F</b></div>'+
-    '<input id="temp" type="range" min="10" max="105" value="'+ctx.temp+'"></div>'+
-    '<div><span class="lbl">Sky</span><div class="seg" data-k="sky">'+
-      ["clear","rain","snow"].map(function(v){return '<button type="button" data-v="'+v+'" aria-pressed="'+(ctx.sky===v)+'">'+v[0].toUpperCase()+v.slice(1)+'</button>';}).join("")+'</div></div>'+
-    '<div><span class="lbl">Where to</span><div class="seg" data-k="where">'+
-      CONTEXTS.map(function(p){return '<button type="button" data-v="'+p.id+'" aria-pressed="'+(ctx.where===p.id)+'">'+p.label+'</button>';}).join("")+'</div></div>'+
-    '<div><span class="lbl">Socks</span><div class="seg" data-k="socks"><button type="button" data-v="off" aria-pressed="'+((ctx.socks||"off")==="off")+'">Skip</button><button type="button" data-v="on" aria-pressed="'+(ctx.socks==="on")+'">Pick socks</button></div>'+
-      (ctx.socks==="on" && !items.some(function(x){return x.cat==="socks" && status(x)==="own";})? '<p class="hint">No socks in your closet yet. Use Add, choose Socks, and add each pair. No photo needed.</p>':"")+'</div>'+
-    '<div><span class="lbl">Under layer</span><div class="seg" data-k="under">'+[["none","None"],["undershirt","Undershirt"],["thermal","Thermal"]].map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+((ctx.under||"none")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+
+  var BT = '<div><div class="temp"><label for="temp" style="margin:0">Temperature</label><b id="tempv">'+ctx.temp+'°F</b></div>'+
+    '<input id="temp" type="range" min="10" max="105" value="'+ctx.temp+'"></div>',
+    BS = '<div><span class="lbl">Sky</span><div class="seg" data-k="sky">'+
+      ["clear","rain","snow"].map(function(v){return '<button type="button" data-v="'+v+'" aria-pressed="'+(ctx.sky===v)+'">'+v[0].toUpperCase()+v.slice(1)+'</button>';}).join("")+'</div></div>',
+    BW = '<div><span class="lbl">Where to</span><div class="seg" data-k="where">'+
+      CONTEXTS.map(function(p){return '<button type="button" data-v="'+p.id+'" aria-pressed="'+(ctx.where===p.id)+'">'+p.label+'</button>';}).join("")+'</div></div>',
+    BK = '<div><span class="lbl">Socks</span><div class="seg" data-k="socks"><button type="button" data-v="off" aria-pressed="'+((ctx.socks||"off")==="off")+'">Skip</button><button type="button" data-v="on" aria-pressed="'+(ctx.socks==="on")+'">Pick socks</button></div>'+
+      (ctx.socks==="on" && !items.some(function(x){return x.cat==="socks" && status(x)==="own";})? '<p class="hint">No socks in your closet yet. Use Add, choose Socks, and add each pair. No photo needed.</p>':"")+'</div>',
+    BU = '<div><span class="lbl">Under layer</span><div class="seg" data-k="under">'+[["none","None"],["undershirt","Undershirt"],["thermal","Thermal"]].map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+((ctx.under||"none")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+
       ((ctx.under||"none")==="none" && ctx.temp<=40? '<p class="hint">Cold out. A thermal base layer would help.</p>':"")+
-      (ctx.under==="thermal" && !items.some(function(x){return x.role==="under" && status(x)==="own";})? '<p class="hint">No thermal in your closet yet. Add one and set its layer role to Under layer only.</p>':"")+'</div>'+
-    (ctx.where==="client"? '<div><span class="lbl">Client</span><div class="seg" data-k="dressier"><button type="button" data-v="0" aria-pressed="'+(!ctx.dressier)+'">Standard</button><button type="button" data-v="1" aria-pressed="'+(!!ctx.dressier)+'">Dressier</button></div></div>':"")+
-    '</div>';
+      (ctx.under==="thermal" && !items.some(function(x){return x.role==="under" && status(x)==="own";})? '<p class="hint">No thermal in your closet yet. Add one and set its layer role to Under layer only.</p>':"")+'</div>',
+    BC = (ctx.where==="client"? '<div><span class="lbl">Client</span><div class="seg" data-k="dressier"><button type="button" data-v="0" aria-pressed="'+(!ctx.dressier)+'">Standard</button><button type="button" data-v="1" aria-pressed="'+(!!ctx.dressier)+'">Dressier</button></div></div>':"");
+  var h = '<div class="card row">'+BT+BS+BW+BK+BU+BC+'</div>';
   var ctl = h; h = planBanner();
   if(!o){
     h += starterCard()+wxc+ctl+plan;
   } else {
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
     h += firstOutfitCard()+lookBannerHTML(o)+(wxTop? wxc : "");
+    var qp = todayPanel, skyL = ctx.sky.charAt(0).toUpperCase()+ctx.sky.slice(1), moreOn = (ctx.socks==="on" || (ctx.under||"none")!=="none");
+    var pills = [["where", ctxInfo(ctx.where).label], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
+    h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
+    var panel = qp==="where"? BW+BC : qp==="wx"? BT+BS : qp==="style"? boldHTML() : qp==="more"? BK+BU : "";
+    if(panel) h += '<div class="card row qpanel">'+panel+'</div>';
     h += '<div class="card hero"><span class="cap">Suggested outfit</span>'+reqHTML()+'<div id="obox">'+outfitInner(o)+'</div></div>';
-    h += (wxTop? "" : wxc)+'<details class="card adjust" id="adjust"'+(adjustOpen? " open" : "")+'><summary><b>Adjust</b><span class="sum">'+esc(sumText)+'</span></summary>'+ctl.replace('<div class="card row">','<div class="row">')+boldHTML()+'</details>';
+    h += (wxTop? "" : wxc);
     h += fewPiecesCard()+'<div id="favhost">'+favCard()+'</div>';
     h += '<details class="card" id="moredet"'+(moreOpen? " open" : "")+'><summary><b>Plan the day</b><span class="sum">Where you are headed, calendar, a companion</span></summary>'+plan+'</details>';
     h += '<div id="askfhost">'+askFriendHTML()+'</div>';
@@ -2752,10 +2757,11 @@ function renderToday(){
   document.getElementById("view").innerHTML = h;
   wireWeather(); wireCal(); wireNote(); wireMate();
   var t = document.getElementById("temp");
-  t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
-  t.onchange = function(){ rank=0; resetPick(); save(); render(); };
+  if(t){ t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
+  t.onchange = function(){ rank=0; resetPick(); save(); render(); }; }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-qp]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-qp"); todayPanel = (todayPanel===k)? null : k; renderToday(); }; });
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(b){
-    b.onclick = function(){ var k=b.parentNode.getAttribute("data-k"), v=b.getAttribute("data-v"); ctx[k] = k==="dressier"? v==="1" : v; rank=0; resetPick(); save(); render(); };
+    b.onclick = function(){ var k=b.parentNode.getAttribute("data-k"), v=b.getAttribute("data-v"); ctx[k] = k==="dressier"? v==="1" : v; if(k==="where" && v!=="client") todayPanel = null; if(k==="sky") todayPanel = null; rank=0; resetPick(); save(); render(); };
   });
   wireOutfit(o); wireBold(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
   var ad = document.getElementById("adjust"); if(ad) ad.ontoggle = function(){ adjustOpen = ad.open; };
@@ -3428,7 +3434,7 @@ function starterCard(){
 }
 function firstOutfitCard(){
   if(ctx.onboarded!==true || ctx.firstOutfit) return "";
-  return '<div class="card" id="firstoutfit"><b>Here is your first outfit</b><p class="hint">Tap <b>I wore this</b> to log it, <b>Show another</b> for more, or <b>♡ Save</b> to keep it. Open <b>Adjust</b> to change the weather, the occasion or the style.</p><div class="actions"><button class="ghost" type="button" id="firstok">Got it</button></div></div>';
+  return '<div class="card" id="firstoutfit"><b>Here is your first outfit</b><p class="hint">Tap <b>I wore this</b> to log it, <b>Show another</b> for more, or <b>♡ Save</b> to keep it. Use the buttons above the outfit to change the occasion, the weather or the style.</p><div class="actions"><button class="ghost" type="button" id="firstok">Got it</button></div></div>';
 }
 function fewPiecesCard(){
   var n = ownCount(); if(n>=8 || ctx.nudgeOff || ctx.onboarded!==true) return "";
