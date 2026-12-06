@@ -2745,10 +2745,28 @@ function renderToday(){
 /* ---- Closet: show only a kind of piece, and sort ---- */
 var KINDS = [["shirt","Shirts"],["tee","Tees"],["sweater","Sweaters"],["sweatshirt","Sweatshirts & hoodies"],["pants","Pants"],["outer","Outerwear"],["shoes","Shoes"],["belt","Belts"],["socks","Socks"]];
 var SORTS = [["default","Order added"],["newest","Newest first"],["name","Name A to Z"],["worn","Most worn"],["least","Least worn"],["color","Color, dark to light"]];
+/* ---- Garment: the specific kind of piece (polo, graphic tee, blazer, jeans...) ---- */
+var GARMENTS = {
+  top:["T-shirt","Graphic tee","Long-sleeve tee","Tank top","Polo","Henley","Dress shirt","Button-down shirt","Flannel shirt","Sweater","Cardigan","Quarter-zip","Hoodie","Sweatshirt","Vest"],
+  bottom:["Jeans","Chinos","Dress pants","Cargo pants","Corduroys","Joggers","Sweatpants","Shorts"],
+  outer:["Blazer","Sport coat","Bomber jacket","Denim jacket","Leather jacket","Rain jacket","Windbreaker","Puffer jacket","Fleece jacket","Field jacket","Overcoat","Parka","Vest"],
+  shoes:["Sneakers","Running shoes","Boots","Work boots","Dress shoes","Loafers","Sandals","Slip-ons"]
+};
+var GKIND = {"T-shirt":"tee","Graphic tee":"tee","Long-sleeve tee":"tee","Tank top":"tee","Polo":"shirt","Henley":"shirt","Dress shirt":"shirt","Button-down shirt":"shirt","Flannel shirt":"shirt","Sweater":"sweater","Cardigan":"sweater","Quarter-zip":"sweater","Vest":"sweater","Hoodie":"sweatshirt","Sweatshirt":"sweatshirt"};
+var GGUESS = {
+  top:[["Graphic tee",/graphic|band tee|logo tee/i],["Long-sleeve tee",/long.?sleeve (tee|t-?shirt)/i],["T-shirt",/\btee\b|t-?shirt/i],["Tank top",/\btank\b/i],["Polo",/\bpolo/i],["Henley",/henley/i],["Dress shirt",/dress shirt/i],["Button-down shirt",/oxford|button.?(down|up)|chambray/i],["Flannel shirt",/flannel/i],["Cardigan",/cardigan/i],["Quarter-zip",/quarter.?zip|1\/4/i],["Hoodie",/hood/i],["Sweatshirt",/sweatshirt|crewneck sweat/i],["Sweater",/sweater|pullover|crewneck|knit/i],["Vest",/\bvest\b/i]],
+  bottom:[["Jeans",/jean|denim/i],["Chinos",/chino/i],["Dress pants",/dress pant|slacks|trouser/i],["Cargo pants",/cargo/i],["Corduroys",/\bcords?\b|corduroy/i],["Joggers",/jogger/i],["Sweatpants",/sweatpant/i],["Shorts",/short/i]],
+  outer:[["Blazer",/blazer/i],["Sport coat",/sport ?coat|sportcoat|sport jacket/i],["Bomber jacket",/bomber/i],["Denim jacket",/denim jacket|jean jacket|trucker/i],["Leather jacket",/leather jacket/i],["Rain jacket",/rain|shell/i],["Windbreaker",/windbreaker/i],["Puffer jacket",/puffer|down jacket|quilted/i],["Fleece jacket",/fleece/i],["Field jacket",/field|chore|barn|waxed/i],["Overcoat",/overcoat|topcoat|peacoat|pea coat/i],["Parka",/parka/i],["Vest",/\bvest\b/i]],
+  shoes:[["Slip-ons",/slip.?on/i],["Running shoes",/running/i],["Work boots",/work boot/i],["Boots",/boot|chelsea/i],["Dress shoes",/oxford|derby|dress shoe|brogue/i],["Loafers",/loafer|penny/i],["Sandals",/sandal|slide|flip/i],["Sneakers",/sneaker|trainer/i]]
+};
+function gtypeGuess(name, cat){ var l = GGUESS[cat]; if(!l) return ""; for(var i=0;i<l.length;i++){ if(l[i][1].test(name||"")) return l[i][0]; } return ""; }
+function gtypeValid(v, cat){ var l = GARMENTS[cat]; if(!l || !v) return ""; v = String(v).trim().toLowerCase(); for(var i=0;i<l.length;i++){ if(l[i].toLowerCase()===v) return l[i]; } return ""; }
+function gtypeOf(p){ return gtypeValid(p.gtype, p.cat) || gtypeGuess(p.name, p.cat); }
 function kindOf(p){
   if(p.cat==="bottom") return "pants"; if(p.cat==="outer") return "outer"; if(p.cat==="shoes") return "shoes"; if(p.cat==="belt") return "belt"; if(p.cat==="socks") return "socks";
   if(p.cat==="top"){
-    var n = p.name||"";
+    var n = p.name||"", gk = GKIND[gtypeValid(p.gtype, "top")];
+    if(gk) return gk;
     if(/\btee\b|t-shirt/i.test(n)) return "tee";
     if(/sweatshirt|hoodie|crewneck sweat/i.test(n)) return "sweatshirt";
     if(/sweater|cardigan|pullover|quarter.?zip|1\/4|fleece|vest/i.test(n) || p.fabric==="knit" || p.fabric==="merino" || p.fabric==="fleece" || (p.role==="mid" && p.warmth>=3)) return "sweater";
@@ -2826,6 +2844,10 @@ function renderCloset(){
   if(ctx.cbrand && ctx.cbrand!=="all" && !bc[ctx.cbrand]) ctx.cbrand = "all";
   var cbrand = ctx.cbrand || "all";
   if(cbrand!=="all") shown = shown.filter(function(x){ return x.brand===cbrand; });
+  var gc = {}; statusShown.forEach(function(x){ var g = gtypeOf(x); if(g) gc[g] = (gc[g]||0)+1; });
+  if(ctx.cgar && ctx.cgar!=="all" && !gc[ctx.cgar]) ctx.cgar = "all";
+  var cgar = ctx.cgar || "all";
+  if(cgar!=="all") shown = shown.filter(function(x){ return gtypeOf(x)===cgar; });
   shown = sortItems(shown, ctx.csort || "default");
   var h = '<div class="stats"><div class="stat"><b>'+keep.length+'</b><span>Keeping</span></div><div class="stat"><b>'+listed.length+'</b><span>For sale</span></div><div class="stat"><b>'+needs+'</b><span>To check</span></div></div>';
   var chips = [{id:"all",label:"All"},{id:"check",label:"Check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
@@ -2836,7 +2858,11 @@ function renderCloset(){
     if(ctype!=="all" && !kc[ctype]) { ctx.ctype = "all"; }
     h += '<div class="sortrow"><div><label for="ctype">Type</label><select id="ctype">'+kinds.map(function(k){ return '<option value="'+k[0]+'"'+((ctx.ctype||"all")===k[0]? " selected":"")+'>'+esc(k[1])+'</option>'; }).join("")+'</select></div>'+
       '<div><label for="csort">Sort</label><select id="csort">'+SORTS.map(function(o){ return '<option value="'+o[0]+'"'+((ctx.csort||"default")===o[0]? " selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div></div>';
-    if(Object.keys(bc).length) h += '<div class="sortrow"><div><label for="cbrand">Brand</label><select id="cbrand"><option value="all">All brands</option>'+Object.keys(bc).sort().map(function(b){ return '<option value="'+esc(b).replace(/"/g,"&quot;")+'"'+(cbrand===b? " selected":"")+'>'+esc(b)+' ('+bc[b]+')</option>'; }).join("")+'</select></div><div></div></div>';
+    if(Object.keys(bc).length || Object.keys(gc).length){
+      var bsel = Object.keys(bc).length? '<div><label for="cbrand">Brand</label><select id="cbrand"><option value="all">All brands</option>'+Object.keys(bc).sort().map(function(b){ return '<option value="'+esc(b).replace(/"/g,"&quot;")+'"'+(cbrand===b? " selected":"")+'>'+esc(b)+' ('+bc[b]+')</option>'; }).join("")+'</select></div>' : '<div></div>';
+      var gsel = Object.keys(gc).length? '<div><label for="cgar">Kind</label><select id="cgar"><option value="all">All kinds</option>'+Object.keys(gc).sort().map(function(g){ return '<option value="'+g+'"'+(cgar===g? " selected":"")+'>'+g+' ('+gc[g]+')</option>'; }).join("")+'</select></div>' : '<div></div>';
+      h += '<div class="sortrow">'+bsel+gsel+'</div>';
+    }
   }
   if(filter==="listed" || filter==="sold"){
     var askTotal = listed.reduce(function(a,x){return a+money(x.listPrice);},0);
@@ -2860,6 +2886,7 @@ function renderCloset(){
   var ct = document.getElementById("ctype"); if(ct) ct.onchange = function(){ ctx.ctype = ct.value; save(); render(); };
   var cs = document.getElementById("csort"); if(cs) cs.onchange = function(){ ctx.csort = cs.value; save(); render(); };
   var cbr = document.getElementById("cbrand"); if(cbr) cbr.onchange = function(){ ctx.cbrand = cbr.value; save(); render(); };
+  var cgr = document.getElementById("cgar"); if(cgr) cgr.onchange = function(){ ctx.cgar = cgr.value; save(); render(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function(b){ b.onclick=function(){ filter=b.getAttribute("data-f"); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll(".tile"), function(b){ b.onclick=function(){ var id=b.getAttribute("data-id"); editing=id; draft=JSON.parse(JSON.stringify(items.filter(function(x){return x.id===id;})[0])); tab="add"; render(); }; });
 }
@@ -3186,23 +3213,56 @@ function wireQuick(){
   var a = document.getElementById("qadd"); if(a) a.onclick = function(){ if(quickAdd()){ quick.open = true; toast("Added."); redo(); } };
 }
 function newItemId(){ return "i"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36); }
-function readPieceAI(photo, cb){
+function readPieceAI(photo, cb, big){
   var cats = ["top","bottom","outer","shoes","belt","socks"], ids = COLORS.map(function(c){ return c.id; });
-  var prompt = "This photo shows one piece of clothing. Look only at the clothing. Reply with only JSON: {\"name\":\"a short plain name like Navy wool blazer\",\"cat\":\"one of "+cats.join(", ")+"\",\"color\":\"the main color, one of "+ids.join(", ")+"\",\"pattern\":\"one of "+PATTERNS.join(", ")+"\",\"fabric\":\"one of "+FABRICS.join(", ")+"\",\"formal\":\"1 casual, 2 smart casual or 3 dressy\",\"warmth\":\"1 to 5, how warm\",\"role\":\"base, mid (layer over a shirt), outer or under\",\"fit\":\"fitted, regular or relaxed\",\"brand\":\"the brand name only if a logo or tag is clearly visible, otherwise an empty string\"}. If unsure, give your best guess, but never guess a brand.";
-  sampleFn.json(prompt, {images: dataToBlob(photo), modelTier:"default"}).then(function(r){ cb(r||{}); }, function(){ cb(null); });
+  var prompt = "This photo shows one piece of clothing. Look only at the clothing. Reply with only JSON: {\"name\":\"a short plain name like Navy wool blazer\",\"cat\":\"one of "+cats.join(", ")+"\",\"color\":\"the main color, one of "+ids.join(", ")+"\",\"pattern\":\"one of "+PATTERNS.join(", ")+"\",\"fabric\":\"one of "+FABRICS.join(", ")+"\",\"formal\":\"1 casual, 2 smart casual or 3 dressy\",\"warmth\":\"1 to 5, how warm\",\"role\":\"base, mid (layer over a shirt), outer or under\",\"fit\":\"fitted, regular or relaxed\",\"garment\":\"the specific kind of piece, taken from the list for the category you chose. top: "+GARMENTS.top.join(", ")+". bottom: "+GARMENTS.bottom.join(", ")+". outer: "+GARMENTS.outer.join(", ")+". shoes: "+GARMENTS.shoes.join(", ")+". Use an empty string for belt, socks, or if none fit\",\"brand\":\"the brand if you can read its name anywhere on the piece (tag, label, chest, sleeve, waistband, heel, tongue) or you clearly recognize its logo, such as the Ralph Lauren pony, the Nike swoosh, Adidas three stripes, the Lacoste crocodile, a Levi's red tab, the Patagonia or North Face logo, a Carhartt patch. Use the brand's usual name. Empty string if nothing identifies it\"}. Put the garment kind in the name too, like Navy polo shirt or Light wash jeans. Guess the other fields if unsure, but never invent a brand: a plain piece with no readable name or recognizable logo gets an empty brand.";
+  sampleFn.json(prompt, {images: dataToBlob(big || photo), modelTier:"default"}).then(function(r){ cb(r||{}); }, function(){ cb(null); });
 }
-function applyPieceRead(it, r){
+function applyPieceRead(it, r, opts){
   if(!r) return;
-  if(r.name) it.name = String(r.name).slice(0,60);
+  opts = opts || {};
+  if(r.name && !opts.keepName) it.name = String(r.name).slice(0,60);
   var cat = String(r.cat||"").toLowerCase(); if(["top","bottom","outer","shoes","belt","socks"].indexOf(cat)>=0) it.cat = cat;
+  var gt = gtypeValid(r.garment, it.cat) || gtypeGuess(it.name, it.cat); if(gt) it.gtype = gt; else delete it.gtype;
   var pt = String(r.pattern||"").toLowerCase(); if(PATTERNS.indexOf(pt)>=0 && pt!=="unknown") it.pattern = pt;
+  if(gt==="Graphic tee" && (!it.pattern || it.pattern==="solid")) it.pattern = "graphic";
   var fb = String(r.fabric||"").toLowerCase(); if(FABRICS.indexOf(fb)>=0 && fb!=="unknown") it.fabric = fb;
   var fm = parseInt(r.formal,10); if(fm>=1 && fm<=3) it.formal = fm;
   var wl = WARMTH_LABELS[it.cat], wm = parseInt(r.warmth,10); if(wl && wm>=1 && wm<wl.length && wl[wm]) it.warmth = wm; else if(wl && !wl[it.warmth]) it.warmth = 2;
   var rl = String(r.role||"").toLowerCase(); it.role = (it.cat==="outer")? "outer" : (it.cat==="top" && (rl==="mid" || rl==="base"))? rl : "base";
   var ft = String(r.fit||"").toLowerCase(); if(["fitted","regular","relaxed"].indexOf(ft)>=0) it.fit = ft;
   var bq = String(r.brand||"").trim(); if(bq && !it.brand && !/^(unknown|none|n\/a|unbranded|no brand|not visible|no logo)$/i.test(bq)) it.brand = brandCanon(bq);
-  if(!it._detected && COLORS.some(function(c){ return c.id===String(r.color).toLowerCase(); })) it.color = String(r.color).toLowerCase();
+  if(!it._detected && !opts.keepColor && COLORS.some(function(c){ return c.id===String(r.color).toLowerCase(); })) it.color = String(r.color).toLowerCase();
+}
+var readBusy = false, readBig = null;
+function readPhotoNow(d){
+  if(!sampleFn || !imgOK || !d.photo || readBusy) return;
+  readBusy = true; if(tab==="add" && draft===d) renderAdd();
+  var photo = d.photo;
+  var big = (readBig && readBig.id===d.id && readBig.of===photo)? readBig.data : null;
+  readPieceAI(photo, function(r){
+    readBusy = false;
+    if(draft!==d || d.photo!==photo) return;
+    if(!r){ toast("Could not read the photo. You can fill it in by hand."); if(tab==="add") renderAdd(); return; }
+    var typed = d.name && d.name.trim() && d.name.trim()!=="New piece";
+    applyPieceRead(d, r, {keepName: !!typed, keepColor: !!d.colorSet});
+    if(d.color && d.color!=="unknown") d.autoColor = d.color;
+    d.review = "Read from the photo. Check the name, type and color.";
+    toast("Read the photo: "+[d.brand, d.gtype || (CATS.filter(function(c){ return c.id===d.cat; })[0]||{label:"piece"}).label.toLowerCase()].filter(function(x){ return x; }).join(" ")+". Check the details.");
+    if(tab==="add") renderAdd();
+  }, big);
+}
+function autoCard(d){
+  if(editing) return "";
+  if(readBusy) return '<div class="card" id="autocard"><b>Reading your photo…</b><p class="hint">Working out what it is, the color and the brand. A few seconds.</p></div>';
+  if(!d.photo || !/^Read from the photo/.test(d.review||"")) return "";
+  var bits = [d.brand, gtypeOf(d), colorName(d.color)].filter(function(x){ return x; });
+  return '<div class="card" id="autocard"><b>'+esc(d.name||"New piece")+'</b><p class="hint">'+esc(bits.join(" · "))+'. Read from your photo. Change anything below, or tap Add.</p>'+
+    '<div class="actions"><button class="primary" type="button" id="autoadd">Looks right, add it</button><button class="ghost" type="button" id="autonext">Add it and do another</button></div></div>';
+}
+function readControls(d){
+  if(!(sampleFn && imgOK) || !d.photo) return "";
+  return '<div class="actions"><button class="ghost" type="button" id="readphoto"'+(readBusy? " disabled" : "")+'>'+(readBusy? "Reading the photo…" : "Read the photo (type, color, brand)")+'</button></div>';
 }
 function runBulk(fileList){
   var files = Array.prototype.filter.call(fileList, function(f){ return /^image\//.test(f.type); }).slice(0,40);
@@ -3213,7 +3273,7 @@ function runBulk(fileList){
   var chain = Promise.resolve();
   files.forEach(function(file){
     chain = chain.then(function(){ return new Promise(function(done){
-      shrink(file, 360, function(photo){
+      shrink(file, 1000, function(big){ shrink(file, 360, function(photo){
         var it = blank(); it.id = newItemId(); it.photo = photo; it.name = "New piece"; it.review = useAI? "Read from the photo. Check the name, type and color." : "Added from a photo. Set the name and type.";
         detectColor(photo, function(res){
           if(res){ it.color = res.id; it._detected = true; }
@@ -3221,9 +3281,9 @@ function runBulk(fileList){
             delete it._detected; applyDefaultSize(it); delete it.szFor;
             items.push(it); save(); bulk.done++; bulk.added++; upd(); done();
           }
-          if(useAI) readPieceAI(photo, function(r){ applyPieceRead(it, r); finish(); }); else finish();
+          if(useAI) readPieceAI(photo, function(r){ applyPieceRead(it, r); finish(); }, big); else finish();
         });
-      });
+      }); });
     }); });
   });
   chain.then(function(){ bulk.busy = false; bulk.msg = "Added "+bulk.added+" piece"+(bulk.added===1? "" : "s")+". "+(useAI? "Names and types were read from the photos." : "Open each one to set its name and type.")+" Each is marked Check."; if(tab==="add") renderAdd(); toast("Added "+bulk.added+" pieces."); });
@@ -3257,11 +3317,12 @@ function renderAdd(){
   var d = draft, wl = WARMTH_LABELS[d.cat];
   if(!editing) applyDefaultSize(d);
   var h = '<div class="card row">'+
-    '<div class="photo-pick">'+thumb(d)+'<div style="flex:1"><label for="file">Photo (optional)</label><input id="file" type="file" accept="image/*"><p class="hint">Drag a photo here, or choose a file. A plain background works best.</p>'+cutControls(d)+'</div></div>'+
+    '<div class="photo-pick">'+thumb(d)+'<div style="flex:1"><label for="file">Photo (optional)</label><input id="file" type="file" accept="image/*"><p class="hint">Drag a photo here, or choose a file. A plain background works best.</p>'+cutControls(d)+readControls(d)+'</div></div>'+
     closeupBlock(d)+
     '<div><label for="name">Name</label><input id="name" type="text" value="'+esc(d.name).replace(/"/g,"&quot;")+'" placeholder="e.g. Blue oxford shirt"></div>'+
     '<div><label for="brand">Brand (optional)</label><input id="brand" type="text" autocomplete="off" autocapitalize="words" maxlength="40" value="'+esc(d.brand||"").replace(/"/g,"&quot;")+'" placeholder="Start typing, like Ralph Lauren"><div class="brandsug" id="brandsug"></div><p class="hint" style="margin:6px 0 0">Not on the list? Just type it. Your own brands are saved for next time.</p></div>'+
     '<div><span class="lbl">Type</span><div class="seg" data-d="cat">'+CATS.map(function(c){return '<button type="button" data-v="'+c.id+'" aria-pressed="'+(d.cat===c.id)+'">'+c.label+'</button>';}).join("")+'</div></div>'+
+    (GARMENTS[d.cat]? '<div><label for="gtype">Kind of piece</label><select id="gtype"><option value="">Not sure</option>'+GARMENTS[d.cat].map(function(v){ var sel = gtypeOf(d)===v; return '<option value="'+v+'"'+(sel?" selected":"")+'>'+v+'</option>'; }).join("")+'</select></div>' : "")+
     '<div><span class="lbl">Main color · <b>'+colorName(d.color)+'</b>'+(d.autoColor && d.autoColor===d.color? ' (detected from the photo)' : '')+'</span><div class="swatches">'+COLORS.map(function(c){return '<button class="sw" type="button" data-c="'+c.id+'" data-name="'+colorName(c.id)+'" title="'+colorName(c.id)+'" aria-label="'+colorName(c.id)+'" aria-pressed="'+(d.color===c.id)+'" style="background:'+c.hex+'"></button>';}).join("")+'</div></div>'+
     '<div class="two"><div><label for="warmth">Warmth</label><select id="warmth">'+wl.map(function(l,i){return l? '<option value="'+i+'"'+(d.warmth===i?" selected":"")+'>'+l+'</option>':"";}).join("")+'</select></div>'+
     '<div><label for="formal">Dress level</label><select id="formal">'+[1,2,3].map(function(i){return '<option value="'+i+'"'+(d.formal===i?" selected":"")+'>'+FORMAL_LABELS[i]+'</option>';}).join("")+'</select></div></div>'+
@@ -3284,11 +3345,13 @@ function renderAdd(){
     '</div>'+
     '<div class="actions"><button class="ghost" id="cancel" type="button">Cancel</button><button class="primary" id="saveit" type="button">'+(editing?"Save changes":"Add to closet")+'</button></div>'+
     (editing? '<div class="actions"><button class="ghost danger" id="del" type="button">Remove from closet</button></div>':"");
+  h = autoCard(d) + h;
   if(!editing) h = quickCard() + bulkCard() + h;
   document.getElementById("view").innerHTML = h;
   wireBulk(); wireQuick();
   document.getElementById("name").oninput = function(e){ d.name = e.target.value; };
   var bri = document.getElementById("brand"); if(bri){ bri.oninput = function(e){ d.brand = e.target.value; paintBrandSug(); }; bri.onfocus = paintBrandSug; paintBrandSug(); }
+  var gts = document.getElementById("gtype"); if(gts) gts.onchange = function(e){ d.gtype = e.target.value; if(!d.gtype) delete d.gtype; };
   document.getElementById("warmth").onchange = function(e){ d.warmth = +e.target.value; };
   document.getElementById("pattern").onchange = function(e){ d.pattern = e.target.value; };
   document.getElementById("fabric").onchange = function(e){ d.fabric = e.target.value; };
@@ -3304,7 +3367,7 @@ function renderAdd(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-d]"), function(g){
     Array.prototype.forEach.call(g.querySelectorAll("button"), function(b){ b.onclick=function(){
       var k=g.getAttribute("data-d"), v=b.getAttribute("data-v");
-      if(k==="cat"){ d.cat=v; d.warmth = Math.min(Math.max(d.warmth, WARMTH_LABELS[v].findIndex(function(x){return x;})), WARMTH_LABELS[v].length-1); if(!WARMTH_LABELS[v][d.warmth]) d.warmth = 2; }
+      if(k==="cat"){ d.cat=v; if(d.gtype && !gtypeValid(d.gtype, v)) delete d.gtype; d.warmth = Math.min(Math.max(d.warmth, WARMTH_LABELS[v].findIndex(function(x){return x;})), WARMTH_LABELS[v].length-1); if(!WARMTH_LABELS[v][d.warmth]) d.warmth = 2; }
       else if(k==="waterproof") d.waterproof = v==="1";
       else if(k==="status") d.status = v;
       else if(k==="lined") d.lined = v==="1";
@@ -3322,19 +3385,28 @@ function renderAdd(){
       var m = 360, s = Math.min(1, m/Math.max(img.width,img.height)), c = document.createElement("canvas");
       c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      d.photo = c.toDataURL("image/jpeg",0.72); d.cut = false; delete d.orig; renderAdd();
+      d.photo = c.toDataURL("image/jpeg",0.72); d.cut = false; delete d.orig;
+      var bs = Math.min(1, 1000/Math.max(img.width,img.height)), bc = document.createElement("canvas"); bc.width = Math.round(img.width*bs); bc.height = Math.round(img.height*bs); bc.getContext("2d").drawImage(img,0,0,bc.width,bc.height);
+      readBig = {id:d.id, of:d.photo, data:bc.toDataURL("image/jpeg",0.8)};
+      renderAdd(); if(!editing) readPhotoNow(d);
     }; img.src = r.result; };
     r.readAsDataURL(f);
   };
+  var rp = document.getElementById("readphoto"); if(rp) rp.onclick = function(){ readPhotoNow(d); };
   wireCut(); wireCloseup(d); wireShape(d); wireSize(d);
   document.getElementById("cancel").onclick = function(){ draft=null; editing=null; tab="closet"; render(); };
-  document.getElementById("saveit").onclick = function(){
+  function saveCurrent(next){
     if(!d.name.trim()){ toast("Give the piece a name first."); return; }
-    d.name = d.name.trim(); d.brand = brandCanon(d.brand); if(d.brand) brandRemember(d.brand); else delete d.brand; d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
+    d.name = d.name.trim(); d.brand = brandCanon(d.brand); if(d.brand) brandRemember(d.brand); else delete d.brand; var gs = gtypeOf(d); if(gs) d.gtype = gs; else delete d.gtype; d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
     if(editing){ items = items.map(function(x){ return x.id===editing? d : x; }); }
     else items.push(d);
-    save(); toast(editing?"Saved.":"Added to your closet."); draft=null; editing=null; tab="closet"; render();
-  };
+    save();
+    if(next && !editing){ toast("Added. Ready for the next one."); draft = blank(); render(); window.scrollTo(0,0); return; }
+    toast(editing?"Saved.":"Added to your closet."); draft=null; editing=null; tab="closet"; render();
+  }
+  document.getElementById("saveit").onclick = function(){ saveCurrent(false); };
+  var aa = document.getElementById("autoadd"); if(aa) aa.onclick = function(){ saveCurrent(false); };
+  var an = document.getElementById("autonext"); if(an) an.onclick = function(){ saveCurrent(true); };
   var del = document.getElementById("del"); if(del) del.onclick = function(){
     if(del.getAttribute("data-sure")!=="1"){ del.setAttribute("data-sure","1"); del.textContent="Tap again to remove for good"; return; }
     sync.tomb["i_"+editing] = 1; items = items.filter(function(x){return x.id!==editing;}); save(); draft=null; editing=null; tab="closet"; render();
