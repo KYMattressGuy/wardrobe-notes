@@ -292,6 +292,7 @@ nav button[aria-current="page"]{color:var(--accent);border:0}
 </style>
 <style>.hint b{font-family:inherit;font-size:inherit;font-weight:600;letter-spacing:inherit}.card .hint+.hint{margin-top:6px}</style>
 <style>.flat{border:0;border-radius:18px;background:var(--fill);padding:10px;gap:8px}.flat .fp{aspect-ratio:1/1;border-radius:14px;border:0;background-color:var(--card)}.flat .fp.a-shoes{aspect-ratio:16/5}.flat .fp.wide{aspect-ratio:16/7}.flat .fp b{border-radius:8px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:8px;padding:4px 8px;font-size:12px;font-weight:600;color:#1c1c1e}</style>
+<style>#ptr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:center;pointer-events:none;transform:translateY(-60px);opacity:0}#ptr span{margin-top:calc(env(safe-area-inset-top,0px) + 10px);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.18)}body.ptron{overscroll-behavior-y:contain}</style>
 <style>.dropping{outline:2px dashed var(--accent);outline-offset:4px;background:var(--tint);border-radius:16px}</style>
 <style>.sw{position:relative}.sw[data-name]:hover::after,.sw[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;font:600 13px/1 var(--body);padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.lbl b{color:var(--ink);font-weight:600}.tile .cn{display:block;font-size:13px;color:var(--muted);margin-top:1px}</style>
 <style>.sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.sortrow select{width:100%}.brandsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.brandsug:empty{display:none}</style>
@@ -588,6 +589,24 @@ var MODES = {
   minimal:{label:"Relaxed Minimal", blurb:"Quiet and comfortable. Neutral colors, solids, relaxed fit.", pal:["white","cream","gray","black","navy","tan","olive"], palW:1.4, lean:0.3, pat:2, contrast:"low", fit:{relaxed:0.4, fitted:0.1}, tex:["cotton","knit"], lift:-0.3},
   creative:{label:"Creative", blurb:"The rule-bender. Color, pattern and proportion play, with the never-bend rules intact.", pal:[], palW:0, lean:0, pat:-0.3, contrast:null, fit:{}, tex:[], lift:0}
 };
+/* ---- Trends and decades: more style recipes. They lean your own pieces toward a look; the never-bend rules still apply. ---- */
+var ERAS = {
+  now:{label:"On trend now", blurb:"Today's runway mood: colorful preppy. Sorbet polos, cobalt and jewel tones, a pop of orange or pink, looser shapes and relaxed tailoring.", pal:["blue","orange","pink","purple","green","cream","white","navy","denim","olive"], palW:1.3, lean:-0.2, pat:-0.3, contrast:null, fit:{relaxed:0.3}, tex:["cotton","knit","denim","nylon","technical"], lift:0.1},
+  fifties:{label:"1950s", blurb:"Clean-cut and tailored. Crisp whites, navy and gray, wool and knits, fitted lines and a collar on everything.", pal:["navy","gray","white","cream","tan","burgundy","brown"], palW:1.4, lean:0.3, pat:0.6, contrast:"mid", fit:{fitted:0.3, relaxed:-0.5}, tex:["wool","cotton","knit"], lift:0.5},
+  sixties:{label:"1960s Mod", blurb:"Slim and sharp. Black, white and navy with a bit of red or blue, stripes welcome, close fit.", pal:["black","white","navy","gray","blue","red"], palW:1.5, lean:0, pat:-0.3, contrast:"high", fit:{fitted:0.6, relaxed:-0.7}, tex:["wool","cotton"], lift:0.3},
+  seventies:{label:"1970s", blurb:"Warm and a little groovy. Brown, rust, olive, cream and denim, suede and flannel, a relaxed easy shape.", pal:["brown","tan","olive","burgundy","orange","cream","denim","green"], palW:1.8, lean:1.2, pat:-0.4, contrast:null, fit:{relaxed:0.3}, tex:["suede","flannel","denim","knit","twill"], lift:-0.2},
+  eighties:{label:"1980s", blurb:"Bold and bright. Strong colors, big easy shapes, polos and pastels, with a power neutral to anchor it.", pal:["red","blue","pink","purple","green","white","black","navy"], palW:1.2, lean:-0.4, pat:-0.5, contrast:"high", fit:{relaxed:0.3}, tex:["cotton","synthetic"], lift:0},
+  nineties:{label:"1990s", blurb:"Baggy and laid-back. Denim, flannel and graphic tees in a muted palette, relaxed fit.", pal:["denim","black","gray","olive","white","burgundy","navy","green"], palW:1.4, lean:0.4, pat:-0.2, contrast:"low", fit:{relaxed:0.6, fitted:-0.6}, tex:["flannel","denim","cotton","knit"], lift:-0.5},
+  y2k:{label:"2000s", blurb:"Denim, bright pops and graphic tees. Trucker jackets, light-wash jeans, a little shine.", pal:["denim","white","black","pink","blue","purple","gray","orange"], palW:1.2, lean:-0.2, pat:-0.3, contrast:"high", fit:{fitted:0.2}, tex:["denim","synthetic","mesh","cotton"], lift:-0.3}
+};
+Object.keys(ERAS).forEach(function(k){ var e = ERAS[k]; e.era = true; e.blurb += " Built from the pieces you own."; MODES[k] = e; });
+function modeOptionsHTML(sel){
+  var base = [], era = [];
+  Object.keys(MODES).forEach(function(k){ (MODES[k].era? era : base).push(k); });
+  function opt(k){ return '<option value="'+k+'"'+(k===sel? " selected":"")+'>'+MODES[k].label+'</option>'; }
+  return base.map(opt).join("")+'<optgroup label="Trends and decades">'+era.map(opt).join("")+'</optgroup>';
+}
+function baseModeKeys(){ return Object.keys(MODES).filter(function(k){ return !MODES[k].era; }); }
 function modeFor(w){ return (ctx.modeBy && MODES[ctx.modeBy[w]])? ctx.modeBy[w] : "ivy"; }
 function effMode(){ return (ctx.modeNow && ctx.modeFor===ctx.where && MODES[ctx.modeNow])? ctx.modeNow : modeFor(ctx.where); }
 var _cl = {};
@@ -2666,7 +2685,7 @@ var BOLD = [
 ];
 function boldHTML(){
   var b = ctx.bold||0;
-  var em = effMode(), modeOpts = Object.keys(MODES).map(function(k){ return '<option value="'+k+'"'+(k===em? " selected":"")+'>'+MODES[k].label+'</option>'; }).join("");
+  var em = effMode(), modeOpts = modeOptionsHTML(em);
   var same = em===modeFor(ctx.where);
   return '<div class="boldbox"><label for="mode">Style</label><select id="mode">'+modeOpts+'</select><p class="hint" id="modeh">'+MODES[em].blurb+'</p><div class="actions" id="modeact"'+(same? " hidden":"")+'><button class="ghost" type="button" id="modedef">Use this for every '+esc(ctxInfo(ctx.where).label.toLowerCase())+'</button></div>'+
     '<div class="temp" style="margin-top:12px"><label for="bold" style="margin:0">Boldness</label><b id="boldv">'+BOLD[b].label+'</b></div>'+
@@ -3486,9 +3505,9 @@ function obDots(){ return '<div class="obdots" role="img" aria-label="Step '+(ob
 function onboardHTML(){
   var rules = obPick.rules || ctx.rules || "both", mode = obPick.mode || "ivy", h = '';
   if(obStep===0){
-    h = '<div class="card">'+obDots()+'<div style="margin:2px 0 10px">'+logoMark(56)+'</div><h2>Welcome to Fit Check</h2><p class="hint" style="margin-top:0">Outfits from the clothes you already own. Three quick questions, about a minute.</p>'+
+    h = '<div class="card">'+obDots()+'<div style="margin:2px 0 10px">'+logoMark(56)+'</div><h2>Welcome to Fit Check</h2><p class="hint" style="margin-top:0">Outfits from the clothes you already own. Three quick questions, about a minute.</p><p class="hint">Built by a colorblind guy who got tired of wondering whether it matches.</p>'+
       '<span class="lbl" style="margin-top:14px">I mostly dress in</span><div class="seg" id="obrules">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){ return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(rules===v[0])+'">'+v[1]+'</button>'; }).join("")+'</div>'+
-      '<span class="lbl" style="margin-top:14px">Pick a starting style</span><div class="obmodes">'+Object.keys(MODES).map(function(k){ return '<button type="button" class="modecard" data-mode="'+k+'" aria-pressed="'+(mode===k)+'"><b>'+MODES[k].label+'</b><span>'+MODES[k].blurb+'</span></button>'; }).join("")+'</div>'+
+      '<span class="lbl" style="margin-top:14px">Pick a starting style</span><div class="obmodes">'+baseModeKeys().map(function(k){ return '<button type="button" class="modecard" data-mode="'+k+'" aria-pressed="'+(mode===k)+'"><b>'+MODES[k].label+'</b><span>'+MODES[k].blurb+'</span></button>'; }).join("")+'</div>'+
       '<p class="hint">You can change both any time in the top-right menu under Settings, and set a different style for each kind of day.</p>'+
       '<div class="actions"><button class="primary" type="button" id="obnext">Next</button></div>'+
       '<div class="actions"><button class="ghost" type="button" id="wrestore">I have a backup file</button><button class="ghost" type="button" id="obskip">Skip setup</button></div><input type="file" id="wfile" accept=".json,application/json" hidden></div>';
@@ -3574,7 +3593,7 @@ function backupBody(){
 }
 function settingsBody(){
   return '<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
-    '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+Object.keys(MODES).map(function(k){ return '<option value="'+k+'"'+(modeFor(cx.id)===k? " selected":"")+'>'+MODES[k].label+'</option>'; }).join("")+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
+    '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
     '';
 }
 var FEEDBACK_TO = "6068023456"; /* the maker's phone number, digits only, e.g. "8595551234". Leave empty to let people choose who to send to. */
@@ -3632,7 +3651,7 @@ function logoMark(px){
   return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><rect width="512" height="512" rx="112" fill="#8a5a3b"/><path d="M256 186 V160 Q256 140 278 130 Q304 118 302 96 Q300 74 276 74 Q252 74 246 98" fill="none" stroke="#f6f0e6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polygon points="256,184 90,312 422,312" fill="#f6f0e6" stroke="#f6f0e6" stroke-width="22" stroke-linejoin="round"/><path d="M196 270 L232 298 L298 244" fill="none" stroke="#8a5a3b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 function aboutCard(){
-  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
+  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint"><b>Why I built this.</b> I am colorblind. Getting dressed meant asking someone whether things matched, or just hoping. So I built the helper I wanted: it knows what is in my closet, tells me the color of every piece in plain words, and explains why an outfit works, so I can trust it. If you have ever stood at your closet unsure, it is for you too. Colorblind or not.</p><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
 }
 function renderMore(){
   if(!moreSub){
@@ -3953,7 +3972,44 @@ function render(){
   });
 })();
 
-load(); setSyncNote(); startSync(); render(); startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
+/* ---- Pull down to refresh (home-screen app only; browsers already have their own) ---- */
+var ptr = {y0:null, d:0, busy:false, limit:80};
+function isStandaloneApp(){ try{ return !!(navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)); }catch(e){ return false; } }
+function ptrBlocked(target){
+  if(ptr.busy) return true;
+  if(tab==="add" || editing || draft) return true;
+  var t = target; while(t && t.nodeType===1){ var n = (t.tagName||"").toLowerCase(); if(n==="input" || n==="textarea" || n==="select") return true; t = t.parentNode; }
+  return false;
+}
+function ptrPaint(d, label){
+  var e = document.getElementById("ptr"); if(!e) return;
+  e.style.transform = "translateY("+Math.round(Math.min(d, 90)-60)+"px)"; e.style.opacity = d>8? "1" : "0";
+  var sp = e.querySelector("span"); if(sp) sp.textContent = label || (d>=ptr.limit? "Release to refresh" : "Pull down to refresh");
+}
+function ptrStart(y, target){ ptr.d = 0; ptr.y0 = null; if(ptrBlocked(target)) return false; if((window.scrollY||document.documentElement.scrollTop||0)>0) return false; ptr.y0 = y; return true; }
+function ptrMove(y){ if(ptr.y0===null) return 0; var d = (y-ptr.y0)*0.5; if(d<=0 || (window.scrollY||0)>0){ ptr.d = 0; ptrPaint(0); return 0; } ptr.d = d; ptrPaint(d); return d; }
+function ptrEnd(){
+  if(ptr.y0===null) return false; var go = ptr.d>=ptr.limit; ptr.y0 = null;
+  if(!go){ ptr.d = 0; ptrPaint(0); return false; }
+  ptr.busy = true; ptr.d = 0; ptrPaint(ptr.limit, "Refreshing…"); doRefresh(); return true;
+}
+function doRefresh(){
+  var done = false; function reload(){ if(done) return; done = true; location.reload(); }
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){ navigator.serviceWorker.getRegistration().then(function(r){ return r? r.update() : null; }).then(reload, reload); setTimeout(reload, 2500); }
+    else reload();
+  }catch(e){ reload(); }
+}
+function ptrInit(){
+  if(!isStandaloneApp()) return;
+  var el = document.createElement("div"); el.id = "ptr"; el.innerHTML = "<span>Pull down to refresh</span>"; document.body.appendChild(el); document.body.classList.add("ptron");
+  document.addEventListener("touchstart", function(e){ ptrStart(e.touches[0].clientY, e.target); }, {passive:true});
+  document.addEventListener("touchmove", function(e){ ptrMove(e.touches[0].clientY); }, {passive:true});
+  document.addEventListener("touchend", function(){ ptrEnd(); }, {passive:true});
+  document.addEventListener("touchcancel", function(){ ptr.y0 = null; ptr.d = 0; ptrPaint(0); }, {passive:true});
+}
+
+load(); ptrInit(); setSyncNote(); startSync(); render(); startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
 </html>
