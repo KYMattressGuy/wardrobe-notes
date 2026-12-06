@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fit Check</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%238a5a3b%22%2F%3E%3Cpath%20d%3D%22M256%20186%20V160%20Q256%20140%20278%20130%20Q304%20118%20302%2096%20Q300%2074%20276%2074%20Q252%2074%20246%2098%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpolygon%20points%3D%22256%2C184%2090%2C312%20422%2C312%22%20fill%3D%22%23f6f0e6%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M196%20270%20L232%20298%20L298%20244%22%20fill%3D%22none%22%20stroke%3D%22%238a5a3b%22%20stroke-width%3D%2222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -3340,7 +3341,7 @@ function applyTheme(){
     var strip = document.getElementById("strip");
     if(strip){ strip.innerHTML = p.rank.slice(0,6).map(function(k){ return '<i title="'+k+'" style="background:'+colorHex(k)+(p.cnt[k]? ";flex:"+p.cnt[k] : "")+'"></i>'; }).join(""); }
     var kk = document.getElementById("kicker");
-    if(kk){ var d = new Date(); kk.textContent = d.toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"}) + "  ·  The Wardrobe Journal"; }
+    if(kk){ var d = new Date(); kk.textContent = d.toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"}) + "  ·  Fit Check"; }
   }catch(e){}
 }
 try{ if(window.matchMedia){ var mq = window.matchMedia("(prefers-color-scheme: dark)"); if(mq.addEventListener) mq.addEventListener("change", applyTheme); } }catch(e){}
@@ -3366,7 +3367,7 @@ function obDots(){ return '<div class="obdots" role="img" aria-label="Step '+(ob
 function onboardHTML(){
   var rules = obPick.rules || ctx.rules || "both", mode = obPick.mode || "ivy", h = '';
   if(obStep===0){
-    h = '<div class="card">'+obDots()+'<h2>Welcome to Fit Check</h2><p class="hint" style="margin-top:0">Outfits from the clothes you already own. Three quick questions, about a minute.</p>'+
+    h = '<div class="card">'+obDots()+'<div style="margin:2px 0 10px">'+logoMark(56)+'</div><h2>Welcome to Fit Check</h2><p class="hint" style="margin-top:0">Outfits from the clothes you already own. Three quick questions, about a minute.</p>'+
       '<span class="lbl" style="margin-top:14px">I mostly dress in</span><div class="seg" id="obrules">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){ return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(rules===v[0])+'">'+v[1]+'</button>'; }).join("")+'</div>'+
       '<span class="lbl" style="margin-top:14px">Pick a starting style</span><div class="obmodes">'+Object.keys(MODES).map(function(k){ return '<button type="button" class="modecard" data-mode="'+k+'" aria-pressed="'+(mode===k)+'"><b>'+MODES[k].label+'</b><span>'+MODES[k].blurb+'</span></button>'; }).join("")+'</div>'+
       '<p class="hint">You can change both any time in the top-right menu under Settings, and set a different style for each kind of day.</p>'+
@@ -3402,7 +3403,7 @@ function welcomeHTML(){
   if(items.length) return "";
   if(sync.state==="connecting" && !sync.ready) return '<div class="card"><b>Loading your closet…</b><p class="hint">One moment.</p></div>';
   if(!ctx.onboarded) return onboardHTML();
-  return '<div class="card"><b style="font-family:var(--display);font-size:22px">Welcome to Fit Check</b>'+
+  return '<div class="card"><div style="margin:2px 0 10px">'+logoMark(56)+'</div><b style="font-family:var(--display);font-size:22px">Welcome to Fit Check</b>'+
     '<p class="hint">This is your own private closet. Nothing you add is shared with anyone else who opens this page. Add a few pieces and the app will suggest outfits from them.</p>'+
     '<div class="actions"><button class="primary" type="button" id="wstart">Add my first piece</button><button class="ghost" type="button" id="wsample">Try a sample closet</button></div>'+
     '<p class="hint">The sample closet is 15 made-up pieces with no photos, so you can see how the suggestions work. You can delete them anytime.</p>'+
@@ -3508,8 +3509,11 @@ function wireSettings(){
 /* ---- Menu (top-right button): Settings, Backup, Rulebook, About, Send feedback ---- */
 var moreSub = "", prevTab = "today";
 var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","The rulebook","Every rule the stylist follows"],["about","About","What this app is"],["feedback","Tester feedback","Tell me what you like and what you do not"]];
+function logoMark(px){
+  return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><rect width="512" height="512" rx="112" fill="#8a5a3b"/><path d="M256 186 V160 Q256 140 278 130 Q304 118 302 96 Q300 74 276 74 Q252 74 246 98" fill="none" stroke="#f6f0e6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polygon points="256,184 90,312 422,312" fill="#f6f0e6" stroke="#f6f0e6" stroke-width="22" stroke-linejoin="round"/><path d="M196 270 L232 298 L298 244" fill="none" stroke="#8a5a3b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 function aboutCard(){
-  return '<div class="card"><b>Fit Check</b><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
+  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
 }
 function renderMore(){
   if(!moreSub){
