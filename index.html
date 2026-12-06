@@ -1455,75 +1455,114 @@ function startCalendar(){
   }catch(e){ cal.state = "off"; }
 }
 
-/* ---- Live weather (AccuWeather connector) ---- */
-var WX_ON = false; /* live weather is parked until a weather connector works from inside the app */
-var wx = {state:"idle", cur:null, err:"", at:0};
-function wxJSON(v){ if(typeof v==="string"){ try{ return JSON.parse(v); }catch(e){ return null; } } return v; }
-function wxDeep(o, key, d){ if(!o || typeof o!=="object" || d>5) return undefined; if(o[key]!==undefined) return o[key]; var ks = Object.keys(o); for(var i=0;i<ks.length;i++){ var f = wxDeep(wxJSON(o[ks[i]]), key, d+1); if(f!==undefined) return f; } return undefined; }
-function wxFind(r, key){
-  if(!r) return undefined;
-  var spots = [r.payload, r.structuredContent, r.result, r];
-  if(Array.isArray(r.content)) r.content.forEach(function(c){ if(c && c.text) spots.push(c.text); });
-  if(r.payload && Array.isArray(r.payload.content)) r.payload.content.forEach(function(c){ if(c && c.text) spots.push(c.text); });
-  for(var i=0;i<spots.length;i++){ var f = wxDeep(wxJSON(spots[i]), key, 0); if(f!==undefined) return f; }
-  return undefined;
-}
-function wxCall(tool, args, opts){
-  /* the connector wants its arguments inside queryParams; if it errors upstream, retry once with them flat */
-  return cal.mcp.callTool("AccuWeather", tool, {queryParams:args}, opts).catch(function(e){
-    if(e && e.code==="upstream_error") return cal.mcp.callTool("AccuWeather", tool, args, opts);
-    throw e;
+/* ---- Live weather (Open-Meteo, no key needed). Weather data by Open-Meteo.com ---- */
+var WX_ON = true;
+var wx = {state:"idle", cur:null, err:"", at:0, edit:false};
+var WX_CODES = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Rain showers",82:"Heavy rain showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Thunderstorms with hail",99:"Thunderstorms with hail"};
+var US_ST = {al:"Alabama",ak:"Alaska",az:"Arizona",ar:"Arkansas",ca:"California",co:"Colorado",ct:"Connecticut",de:"Delaware",dc:"District of Columbia",fl:"Florida",ga:"Georgia",hi:"Hawaii",id:"Idaho",il:"Illinois",in:"Indiana",ia:"Iowa",ks:"Kansas",ky:"Kentucky",la:"Louisiana",me:"Maine",md:"Maryland",ma:"Massachusetts",mi:"Michigan",mn:"Minnesota",ms:"Mississippi",mo:"Missouri",mt:"Montana",ne:"Nebraska",nv:"Nevada",nh:"New Hampshire",nj:"New Jersey",nm:"New Mexico",ny:"New York",nc:"North Carolina",nd:"North Dakota",oh:"Ohio",ok:"Oklahoma",or:"Oregon",pa:"Pennsylvania",ri:"Rhode Island",sc:"South Carolina",sd:"South Dakota",tn:"Tennessee",tx:"Texas",ut:"Utah",vt:"Vermont",va:"Virginia",wa:"Washington",wv:"West Virginia",wi:"Wisconsin",wy:"Wyoming"};
+function wxSkyCode(c){ if((c>=71 && c<=77) || c===85 || c===86) return "snow"; if((c>=51 && c<=67) || (c>=80 && c<=82) || c>=95) return "rain"; return "clear"; }
+function wxFetchJSON(url, ms){
+  return new Promise(function(res, rej){
+    var done = false, t = setTimeout(function(){ if(!done){ done = true; rej(new Error("timeout")); } }, ms || 9000);
+    try{
+      fetch(url).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+        .then(function(j){ if(!done){ done = true; clearTimeout(t); res(j); } })
+        .catch(function(e){ if(!done){ done = true; clearTimeout(t); rej(e); } });
+    }catch(e){ done = true; clearTimeout(t); rej(e); }
   });
 }
-function wxWhy(e){ var c = e && (e.code || e.message); return c? " ("+String(c).slice(0,60)+")" : ""; }
-function wxSky(phrase){ var t = String(phrase||"").toLowerCase(); if(/snow|flurr|sleet|ice|wintry/.test(t)) return "snow"; if(/rain|shower|drizzle|storm|thunder/.test(t)) return "rain"; return "clear"; }
+function wxGeocode(name, st){
+  var url = "https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(name)+"&count=10&language=en&format=json&countryCode=US";
+  return wxFetchJSON(url).then(function(j){
+    var rs = (j && j.results) || [];
+    if(st){ var full = (US_ST[st] || st).toLowerCase(); rs = rs.filter(function(r){ return String(r.admin1||"").toLowerCase()===full; }); }
+    var h = rs[0]; if(!h || typeof h.latitude!=="number") throw new Error("nomatch");
+    return {name:h.name+(h.admin1? ", "+h.admin1 : ""), lat:h.latitude, lon:h.longitude};
+  });
+}
+function wxLookup(q){
+  q = String(q||"").trim();
+  if(/^\d{5}(-\d{4})?$/.test(q)){
+    var z = q.slice(0,5);
+    return wxFetchJSON("https://api.zippopotam.us/us/"+z).then(function(j){
+      var p = j && j.places && j.places[0]; if(!p) throw new Error("nozip");
+      var la = parseFloat(p.latitude), lo = parseFloat(p.longitude); if(!isFinite(la) || !isFinite(lo)) throw new Error("nozip");
+      return {name:p["place name"]+", "+p["state abbreviation"], lat:la, lon:lo};
+    }).catch(function(){ return wxGeocode(z, ""); });
+  }
+  var parts = q.split(","), city = parts[0].trim(), st = (parts[1]||"").trim().toLowerCase();
+  if(!city) return Promise.reject(new Error("nomatch"));
+  return wxGeocode(city, st);
+}
+function wxSetTown(q, say){
+  q = String(q||"").trim();
+  if(!q){ say("Type a ZIP code, or a city and state."); return; }
+  say("Looking…");
+  wxLookup(q).then(function(loc){
+    ctx.wxLoc = loc; delete ctx.wxAuto; wx.state = "idle"; wx.cur = null; wx.at = 0; wx.edit = false; save();
+    say("Found "+loc.name+"."); loadWeather(true);
+  }).catch(function(e){
+    var m = String(e && e.message || "");
+    say(/nomatch|nozip/.test(m)? "No match. Try a ZIP code, or City, ST." : "Could not look that up right now. Check your connection and try again.");
+  });
+}
 function applyWeather(say){
   if(!wx.cur) return;
   ctx.temp = Math.max(10, Math.min(105, wx.cur.temp)); ctx.sky = wx.cur.sky; rank = 0; resetPick(); save();
   if(say) toast("Set to "+ctx.temp+"°F and "+ctx.sky+" from the weather.");
 }
-function loadWeather(){
-  var loc = ctx.wxLoc; if(!WX_ON || !loc || !loc.key || !cal.mcp || wx.state==="loading") return;
+function loadWeather(force){
+  var loc = ctx.wxLoc; if(!WX_ON || !loc || typeof loc.lat!=="number" || wx.state==="loading") return;
+  if(!force && wx.cur && wx.at && Date.now()-wx.at < 1800000) return;
   wx.state = "loading"; wx.err = ""; if(tab==="today") render();
-  wxCall("widgets-current-claude", {locationKey:loc.key, unit:"imperial"}, {cache:{staleTime:600000, gcTime:1800000}})
-    .then(function(r){
-      var c = wxFind(r, "currentConditions");
-      if(!c || (typeof c.realFeelValue!=="number" && typeof c.temperatureValue!=="number")) throw new Error("shape");
-      var actual = typeof c.temperatureValue==="number"? c.temperatureValue : c.realFeelValue;
-      wx.cur = {temp:Math.round(typeof c.realFeelValue==="number"? c.realFeelValue : actual), actual:Math.round(actual), phrase:String(c.phrase||""), sky:wxSky(c.phrase), place:loc.name};
-      wx.state = "ok"; wx.at = Date.now();
-      var today = dkey(new Date());
-      if(ctx.wxAuto!==today){ ctx.wxAuto = today; applyWeather(true); }
-    })
-    .catch(function(e){ wx.state = "error"; wx.err = "Weather is not available right now"+wxWhy(e)+"."; })
+  var url = "https://api.open-meteo.com/v1/forecast?latitude="+loc.lat.toFixed(3)+"&longitude="+loc.lon.toFixed(3)+"&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=1";
+  wxFetchJSON(url).then(function(j){
+    var c = j && j.current; if(!c || typeof c.temperature_2m!=="number") throw new Error("shape");
+    var d = (j && j.daily) || {}, code = +c.weather_code, feels = typeof c.apparent_temperature==="number"? c.apparent_temperature : c.temperature_2m;
+    var hi = d.temperature_2m_max && typeof d.temperature_2m_max[0]==="number"? Math.round(d.temperature_2m_max[0]) : null;
+    var lo = d.temperature_2m_min && typeof d.temperature_2m_min[0]==="number"? Math.round(d.temperature_2m_min[0]) : null;
+    var pop = d.precipitation_probability_max && typeof d.precipitation_probability_max[0]==="number"? d.precipitation_probability_max[0] : null;
+    var sky = wxSkyCode(code); if(sky==="clear" && pop!==null && pop>=60) sky = "rain";
+    wx.cur = {temp:Math.round(feels), actual:Math.round(c.temperature_2m), phrase:WX_CODES[code] || "Mixed conditions", sky:sky, place:loc.name, hi:hi, lo:lo, pop:pop};
+    wx.state = "ok"; wx.at = Date.now();
+    var today = dkey(new Date());
+    if(ctx.wxAuto!==today){ ctx.wxAuto = today; applyWeather(true); }
+  }).catch(function(e){ wx.state = "error"; wx.err = "Weather is not available right now. You can still set the temperature and sky yourself under Adjust."; })
     .then(function(){ if(tab==="today" || tab==="closet") render(); });
 }
+function wxCredit(){ return '<p class="hint" style="margin:8px 0 0;font-size:11px">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>'; }
+function wxZipForm(msg){
+  return '<label for="wxzip">ZIP code, or City, ST</label><input id="wxzip" type="text" inputmode="text" autocomplete="postal-code" maxlength="40" placeholder="for example 40391">'+
+    '<div class="actions"><button class="primary" type="button" id="wxzipgo">Use this town</button>'+(wx.edit? '<button class="ghost" type="button" id="wxcancel">Cancel</button>' : '')+'</div><p class="hint" id="wxzipmsg">'+(msg||"")+'</p>';
+}
 function weatherCard(){
-  if(!WX_ON || !cal.mcp) return "";
+  if(!WX_ON) return "";
   var loc = ctx.wxLoc;
-  if(!loc) return '<div class="card"><b>Live weather</b><p class="hint">Add your town under Menu, then Settings, and the temperature and sky fill in for you.</p></div>';
-  if(wx.state==="loading") return '<div class="card"><b>Weather</b><p class="hint">Checking '+esc(loc.name)+'…</p></div>';
-  if(wx.state==="ok" && wx.cur) return '<div class="card"><b>'+esc(wx.cur.place)+'</b><p class="hint">'+wx.cur.actual+'°F, '+esc(wx.cur.phrase)+'. Feels like '+wx.cur.temp+'°F.</p><div class="actions"><button class="ghost" type="button" id="wxuse">Use this weather</button><button class="ghost" type="button" id="wxre">Refresh</button></div></div>';
-  if(wx.state==="error") return '<div class="card"><b>Weather</b><p class="hint bad">'+esc(wx.err)+'</p><div class="actions"><button class="ghost" type="button" id="wxre">Try again</button></div></div>';
-  return '<div class="card"><b>Weather</b><div class="actions"><button class="ghost" type="button" id="wxre">Get the weather for '+esc(loc.name)+'</button></div></div>';
+  if(!loc) return '<div class="card"><b>Live weather</b><p class="hint">Enter your ZIP code and the temperature and sky fill in for you each day. Your ZIP stays on this device and goes only to the weather lookup.</p>'+wxZipForm("")+wxCredit()+'</div>';
+  if(wx.edit) return '<div class="card"><b>Change town</b>'+wxZipForm("")+wxCredit()+'</div>';
+  if(wx.state==="loading" && !wx.cur) return '<div class="card"><b>Weather</b><p class="hint">Checking '+esc(loc.name)+'…</p></div>';
+  var change = '<button class="ghost" type="button" id="wxchange">Change town</button>';
+  if(wx.state==="error" && !wx.cur) return '<div class="card"><b>Weather</b><p class="hint bad">'+esc(wx.err)+'</p><div class="actions"><button class="ghost" type="button" id="wxre">Try again</button>'+change+'</div>'+wxCredit()+'</div>';
+  if(wx.cur){
+    var c = wx.cur, line = c.actual+"°F, "+c.phrase.toLowerCase()+". Feels like "+c.temp+"°F."+(c.hi!==null && c.lo!==null? " Today: high "+c.hi+"°, low "+c.lo+"°." : "")+(c.pop!==null && c.pop>=30? " Rain chance "+c.pop+"%." : "");
+    return '<div class="card"><b>'+esc(c.place)+'</b><p class="hint">'+esc(line)+'</p><div class="actions"><button class="ghost" type="button" id="wxuse">Use this weather</button><button class="ghost" type="button" id="wxre">Refresh</button>'+change+'</div>'+wxCredit()+'</div>';
+  }
+  return '<div class="card"><b>Weather</b><div class="actions"><button class="ghost" type="button" id="wxre">Get the weather for '+esc(loc.name)+'</button>'+change+'</div></div>';
 }
 function wireWeather(){
   var u = document.getElementById("wxuse"); if(u) u.onclick = function(){ applyWeather(true); render(); };
-  var r = document.getElementById("wxre"); if(r) r.onclick = function(){ wx.state = "idle"; loadWeather(); };
+  var r = document.getElementById("wxre"); if(r) r.onclick = function(){ wx.state = "idle"; loadWeather(true); };
+  var ch = document.getElementById("wxchange"); if(ch) ch.onclick = function(){ wx.edit = true; render(); };
+  var ca = document.getElementById("wxcancel"); if(ca) ca.onclick = function(){ wx.edit = false; render(); };
+  var go = document.getElementById("wxzipgo"), inp = document.getElementById("wxzip"), msg = document.getElementById("wxzipmsg");
+  function say(t){ if(msg) msg.textContent = t; }
+  if(go) go.onclick = function(){ wxSetTown(inp? inp.value : "", say); };
+  if(inp) inp.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); wxSetTown(inp.value, say); } };
 }
-function wxSettingsHTML(){ if(!WX_ON) return ''; return '<label for="wxq">Weather town</label><input id="wxq" type="text" placeholder="City, State or ZIP" value="'+esc(ctx.wxLoc? ctx.wxLoc.name : "").replace(/"/g,"&quot;")+'"><div class="actions"><button class="ghost" type="button" id="wxfind">Find my town</button></div><p class="hint" id="wxmsg">'+(ctx.wxLoc? "Using "+esc(ctx.wxLoc.name)+"." : "Fills in the temperature and sky on the Today tab.")+'</p>'; }
+function wxSettingsHTML(){ if(!WX_ON) return ''; return '<label for="wxq">Weather town</label><input id="wxq" type="text" placeholder="ZIP code, or City, ST" value="'+esc(ctx.wxLoc? ctx.wxLoc.name : "").replace(/"/g,"&quot;")+'"><div class="actions"><button class="ghost" type="button" id="wxfind">Find my town</button></div><p class="hint" id="wxmsg">'+(ctx.wxLoc? "Using "+esc(ctx.wxLoc.name)+"." : "Fills in the temperature and sky on the Today tab.")+'</p>'; }
 function findTown(){
   var q = (document.getElementById("wxq").value||"").trim(), msg = document.getElementById("wxmsg");
-  if(!q){ msg.textContent = "Type a city and state, or a ZIP code."; return; }
-  if(!cal.mcp){ msg.textContent = "Live weather works when you are signed in to Claude."; return; }
-  msg.textContent = "Looking…";
-  wxCall("widgets-search-claude", {query:q})
-    .then(function(r){
-      var rs = wxFind(r, "results"), hit = Array.isArray(rs) && rs[0];
-      if(!hit || !hit.locationKey){ msg.textContent = "No match. Try a ZIP code."; return; }
-      ctx.wxLoc = {name:String(hit.name||q), key:String(hit.locationKey)}; delete ctx.wxAuto; wx.state = "idle"; save();
-      msg.textContent = "Found "+ctx.wxLoc.name+"."; loadWeather();
-    }).catch(function(e){ msg.textContent = "Could not look that up right now"+wxWhy(e)+"."; });
+  wxSetTown(q, function(t){ if(msg) msg.textContent = t; });
 }
 function calCard(){
   if(cal.state==="off") return "";
@@ -2636,7 +2675,7 @@ function renderToday(){
   setHeader("Today", ctx.temp+"°F, "+ctx.sky+" · "+ctxInfo(ctx.where).label);
   if(ctx.req && !suggestions(ctx).length){ delete ctx.req; sugKey = null; }
   var list = suggestions(ctx), o = custom || (list.length? list[rank % list.length] : null);
-  var plan = weatherCard()+calCard()+noteCard()+mateCard();
+  var wxc = weatherCard(), wxTop = (!ctx.wxLoc || wx.edit), plan = calCard()+noteCard()+mateCard();
   var h = '<div class="card row">'+
     '<div><div class="temp"><label for="temp" style="margin:0">Temperature</label><b id="tempv">'+ctx.temp+'°F</b></div>'+
     '<input id="temp" type="range" min="10" max="105" value="'+ctx.temp+'"></div>'+
@@ -2653,12 +2692,12 @@ function renderToday(){
     '</div>';
   var ctl = h; h = planBanner();
   if(!o){
-    h += starterCard()+ctl+plan;
+    h += starterCard()+wxc+ctl+plan;
   } else {
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
-    h += firstOutfitCard()+lookBannerHTML(o);
+    h += firstOutfitCard()+lookBannerHTML(o)+(wxTop? wxc : "");
     h += '<div class="card hero"><span class="cap">Suggested outfit</span>'+reqHTML()+'<div id="obox">'+outfitInner(o)+'</div></div>';
-    h += '<details class="card adjust" id="adjust"'+(adjustOpen? " open" : "")+'><summary><b>Adjust</b><span class="sum">'+esc(sumText)+'</span></summary>'+ctl.replace('<div class="card row">','<div class="row">')+boldHTML()+'</details>';
+    h += (wxTop? "" : wxc)+'<details class="card adjust" id="adjust"'+(adjustOpen? " open" : "")+'><summary><b>Adjust</b><span class="sum">'+esc(sumText)+'</span></summary>'+ctl.replace('<div class="card row">','<div class="row">')+boldHTML()+'</details>';
     h += fewPiecesCard()+'<div id="favhost">'+favCard()+'</div>';
     h += '<details class="card" id="moredet"'+(moreOpen? " open" : "")+'><summary><b>Plan the day</b><span class="sum">Where you are headed, calendar, a companion</span></summary>'+plan+'</details>';
     h += '<div id="askfhost">'+askFriendHTML()+'</div>';
@@ -3740,7 +3779,7 @@ function render(){
   });
 })();
 
-load(); setSyncNote(); startSync(); render(); startStylist(); startCalendar();
+load(); setSyncNote(); startSync(); render(); startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
 </html>
