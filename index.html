@@ -294,7 +294,7 @@ nav button[aria-current="page"]{color:var(--accent);border:0}
 <style>.flat{border:0;border-radius:18px;background:var(--fill);padding:10px;gap:8px}.flat .fp{aspect-ratio:1/1;border-radius:14px;border:0;background-color:var(--card)}.flat .fp.a-shoes{aspect-ratio:16/5}.flat .fp.wide{aspect-ratio:16/7}.flat .fp b{border-radius:8px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:8px;padding:4px 8px;font-size:12px;font-weight:600;color:#1c1c1e}</style>
 <style>.dropping{outline:2px dashed var(--accent);outline-offset:4px;background:var(--tint);border-radius:16px}</style>
 <style>.sw{position:relative}.sw[data-name]:hover::after,.sw[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1c1c1e;color:#fff;font:600 13px/1 var(--body);padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.lbl b{color:var(--ink);font-weight:600}.tile .cn{display:block;font-size:13px;color:var(--muted);margin-top:1px}</style>
-<style>.sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.sortrow select{width:100%}</style>
+<style>.sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.sortrow select{width:100%}.brandsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.brandsug:empty{display:none}</style>
 <style>.favimg{display:block;width:100%;max-width:360px;padding:0;margin:0 0 10px;border:0;background:none;text-align:left;cursor:pointer}.favimg[disabled]{cursor:default;opacity:.7}.favimg .flat{margin:0;padding:8px;gap:6px}.favimg .flat .fp b{font-size:11px;margin:6px;padding:3px 6px}.favrow{padding:12px 0;border-top:.5px solid var(--line)}.favrow:first-of-type{border-top:0}.favname{font-weight:600}#favsave[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}</style>
 <style>.reqbox{margin-bottom:14px;padding-bottom:12px;border-bottom:.5px solid var(--line)}.reqrow{display:flex;gap:8px;align-items:stretch}.reqrow input[type=text]{width:auto;flex:1 1 0;min-width:0}.reqrow .primary{width:auto;flex:0 0 auto;padding:12px 20px}.reqchip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--tint);color:var(--accent);font-size:15px;font-weight:600}.reqchip[hidden]{display:none}.reqchip .ghost{background:var(--card);padding:7px 12px}</style>
 <style>.planbox{margin-top:12px;padding-top:12px;border-top:.5px solid var(--line)}.planbox[hidden]{display:none}.planbox input[type=date]{width:auto;flex:1 1 0;min-width:0}</style>
@@ -2765,6 +2765,44 @@ function sortItems(list, how){
   else if(how==="color") a.sort(function(x,y){ var lx = colorL(x.color), ly = colorL(y.color); return (lx===null||lx===undefined? 999 : lx)-(ly===null||ly===undefined? 999 : ly); });
   return a;
 }
+/* ---- Brands: a master list of known labels (suggestions only), plus any brand you type ---- */
+var BRAND_RAW = "Old Navy:e;Gap:e;Gap Factory:e;Banana Republic:e;Banana Republic Factory:e;J.Crew:e;J.Crew Factory:e;Madewell:e;Uniqlo:e;H&M:e;Zara:e;Mango:e;COS:e;& Other Stories:e;Massimo Dutti:e;Target:e;Goodfellow & Co:e;Universal Thread:e;A New Day:e;Wild Fable:e;Walmart:e;George:e;Time and Tru:e;Amazon Essentials:e;Kohl's:e;Sonoma Goods for Life:e;Croft & Barrow:e;Apt. 9:e;Nordstrom:e;Nordstrom Rack:e;Macy's:e;Alfani:e;Club Room:e;INC International Concepts:e;Charter Club:e;JCPenney:e;St. John's Bay:e;Arizona:e;Kirkland Signature:e;Member's Mark:e;Aeropostale:e;American Eagle:e;Abercrombie & Fitch:e;Hollister:e;Express:e;Forever 21:e;Shein:e;Fashion Nova:e;Boohoo:e;ASOS:e;Everlane:e;Quince:e;Mack Weldon:e;Bonobos:e;Todd Snyder:p;Faherty:p;Buck Mason:p;Taylor Stitch:p;Vuori:a;Tommy Bahama:e;Southern Tide:e;Vineyard Vines:e;Peter Millar:p;Johnnie-O:e;Southern Marsh:e;Rhoback:e;Chubbies:e;Duluth Trading:w;Lands' End:e;L.L.Bean:o;Eddie Bauer:o;Orvis:o;Brooks Brothers:t;Ralph Lauren:p;Polo Ralph Lauren:e;Lauren Ralph Lauren:e;Ralph Lauren Purple Label:d;RRL:p;Tommy Hilfiger:e;Calvin Klein:e;Nautica:e;Izod:e;Haggar:e;Dockers:e;Van Heusen:e;Arrow:e;Perry Ellis:e;Chaps:e;Jos. A. Bank:t;Men's Wearhouse:t;Joseph Abboud:t;Kenneth Cole:e;Hugo Boss:p;BOSS:p;Michael Kors:p;Coach:p;Kate Spade:p;Tory Burch:p;Ann Taylor:e;LOFT:e;Talbots:e;Chico's:e;White House Black Market:e;Eileen Fisher:p;Anthropologie:e;Free People:e;Urban Outfitters:e;Lucky Brand:j;Torrid:e;Lane Bryant:e;Eloquii:e;Universal Standard:e;Cabi:e;Vince:p;Theory:p;Reformation:p;Aritzia:p;Lululemon:a;Athleta:a;Alo Yoga:a;Sweaty Betty:a;Spanx:e;Skims:e;Lacoste:p;Fred Perry:p;Barbour:o;Gant:p;Hackett:p;Sunspel:p;Rag & Bone:p;Club Monaco:e;Reiss:p;Ted Baker:p;AllSaints:p;Frank & Oak:e;Alex Mill:p;Marine Layer:e;Flint and Tinder:e;Huckberry:e;Proper Cloth:t;Peter Manning NYC:t;Mizzen+Main:e;Ministry of Supply:e;Rhone:a;Public Rec:e;Under Armour:a;Nike:a;Adidas:a;Puma:a;Reebok:a;New Balance:a;Champion:a;Russell Athletic:a;Hanes:e;Fruit of the Loom:e;Carhartt:w;Dickies:w;Wrangler:j;Levi's:j;Lee:j;Pendleton:o;Woolrich:o;Filson:o;Patagonia:o;The North Face:o;Columbia:o;Arc'teryx:o;Marmot:o;Mountain Hardwear:o;Outdoor Research:o;REI Co-op:o;Cotopaxi:o;Helly Hansen:o;Canada Goose:o;Moncler:d;Burberry:d;Stone Island:d;CP Company:d;AG Jeans:j;Citizens of Humanity:j;7 For All Mankind:j;True Religion:j;Diesel:j;Mavi:j;Frame:j;Mother:j;Paige:j;Joe's Jeans:j;Silver Jeans:j;Kut from the Kloth:j;Naked & Famous:j;Raleigh Denim:j;Pointer Brand:w;Wolverine:w;Red Wing:f;Thorogood:f;Chippewa:f;Justin Boots:f;Ariat:f;Tecovas:f;Lucchese:f;Allen Edmonds:f;Alden:f;Johnston & Murphy:f;Florsheim:f;Cole Haan:f;Clarks:f;Rockport:f;Ecco:f;Sperry:f;Timberland:f;Dr. Martens:f;Blundstone:f;Vans:f;Converse:f;Keds:f;Skechers:f;Hoka:f;Brooks:f;ASICS:f;Saucony:f;On:f;Allbirds:f;Birkenstock:f;Crocs:f;Teva:f;Chaco:f;Merrell:f;Keen:f;Salomon:f;OOFOS:f;UGG:f;Steve Madden:f;Sam Edelman:f;Naturalizer:f;Aldo:f;Nine West:f;Dolce Vita:f;Vince Camuto:f;Stuart Weitzman:f;Jimmy Choo:d;Christian Louboutin:d;Manolo Blahnik:d;Common Projects:f;Greats:f;Oliver Cabell:f;Beckett Simonds:f;Thursday Boot Company:f;Nisolo:f;Meermin:f;Carmina:f;Crockett & Jones:f;Church's:f;Grenson:f;Tricker's:f;Magnanni:f;To Boot New York:f;Mephisto:f;Born:f;Dansko:f;Vionic:f;Sorel:f;Hunter:f;Bogs:f;Muck Boot:f;Kamik:f;Gucci:d;Prada:d;Louis Vuitton:d;Hermès:d;Chanel:d;Dior:d;Saint Laurent:d;Balenciaga:d;Versace:d;Fendi:d;Givenchy:d;Valentino:d;Bottega Veneta:d;Loewe:d;Celine:d;Armani:d;Giorgio Armani:d;Emporio Armani:d;Armani Exchange:p;Dolce & Gabbana:d;Salvatore Ferragamo:d;Ermenegildo Zegna:d;Zegna:d;Brunello Cucinelli:d;Loro Piana:d;Canali:d;Isaia:d;Kiton:d;Brioni:d;Tom Ford:d;Thom Browne:d;Paul Smith:p;Margaret Howell:p;Acne Studios:p;A.P.C.:p;Maison Kitsuné:p;Ami Paris:p;Max Mara:d;Marni:d;Jil Sander:d;Lemaire:p;The Row:d;Khaite:d;Ganni:p;Isabel Marant:p;Sandro:p;Maje:p;Zadig & Voltaire:p;Rails:p;ATM:p;Equipment:p;Nili Lotan:p;Veronica Beard:p;L'Agence:p;Tibi:p;Diane von Furstenberg:p;Hart Schaffner Marx:t;Hickey Freeman:t;Suitsupply:t;Spier & Mackay:t;Indochino:t;J.Press:t;Southwick:t;Samuelsohn:t;Ring Jacket:t;Tallia:t;Gieves & Hawkes:t;Turnbull & Asser:t;Charles Tyrwhitt:t;T.M.Lewin:t;Thomas Pink:t;Darn Tough:a;Smartwool:o;Bombas:e;Stance:a;Happy Socks:e;Gold Toe:e;Pact:e;Torino Leather:e;Trafalgar:e;Bill Adler:e;Eagle's Eye:e;Cutter & Buck:e;Greg Norman:e;Callaway:a;Travis Mathew:a;FootJoy:f;Stetson:e;Goorin Bros:e;Brixton:e;Kangol:e;New Era:a;Ray-Ban:e;Oakley:a;Persol:d;Warby Parker:e;Fossil:e;Timex:e;Seiko:p;Citizen:p;Tissot:p;Hamilton:p;Bulova:e;Shinola:p;Tumi:p;Herschel:e;Jansport:e;Roots:e;Tilley:o;Tommy John:e;Saxx:e;Cabela's:o;Bass Pro Shops:o;Sitka:o;Gitman Brothers:p;Gitman Vintage:p;Ledbury:t;Bugatchi:e;Robert Graham:p;Tori Richard:e;Reyn Spooner:e;Cotton On:e;Primark:e;Next:e;Marks & Spencer:e;Burton:e;Topman:e;Jack & Jones:e;Selected Homme:e;Superdry:e;Ben Sherman:e;Penguin:e;Original Penguin:e;Lyle & Scott:p;Pringle of Scotland:p;John Smedley:p;Drake's:p;Universal Works:p;Oliver Spencer:p;Norse Projects:p;Folk:p;YMC:p;Our Legacy:p;Wax London:p;Albam:p;Percival:p;Studio Nicholson:p;Kestin:p;De Bonne Facture:p;Auralee:p;Comoli:p;Visvim:p;Engineered Garments:p;Beams Plus:p;Nanamica:p;Snow Peak:o;Goldwin:o;Gramicci:o;Kavu:o;Topo Designs:o;Mystery Ranch:o;Kühl:o;Prana:o;Royal Robbins:o;Mountain Khakis:o;Icebreaker:o;Ibex:o;Minus33:o;Fjällräven:o;Haglöfs:o;Norrøna:o;Rab:o;Berghaus:o;Montbell:o;Black Diamond:o;Mammut:o;Jack Wolfskin:o";
+var BRANDS = BRAND_RAW.split(";").map(function(x){ var i = x.lastIndexOf(":"); return {n:x.slice(0,i), t:x.slice(i+1)}; });
+function brandKey(v){ return String(v||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function brandMine(){ var seen = {}, out = []; (ctx.customBrands||[]).concat(items.map(function(x){ return x.brand; })).forEach(function(b){ if(b && !seen[b]){ seen[b] = 1; out.push(b); } }); return out; }
+function brandCanon(v){
+  v = String(v||"").replace(/\s+/g," ").trim().slice(0,40); if(!v) return "";
+  var k = brandKey(v), all = BRANDS.map(function(b){ return b.n; }).concat(brandMine());
+  for(var i=0;i<all.length;i++){ if(brandKey(all[i])===k) return all[i]; }
+  return v;
+}
+function brandListed(v){ var k = brandKey(v); return BRANDS.some(function(b){ return brandKey(b.n)===k; }); }
+function brandRemember(v){
+  if(!v || brandListed(v)) return;
+  var k = brandKey(v); if((ctx.customBrands||[]).some(function(b){ return brandKey(b)===k; })) return;
+  ctx.customBrands = (ctx.customBrands||[]).concat([v]).slice(-200);
+}
+function brandSuggest(q, cat){
+  var k = brandKey(q), used = {}, pool = [], out = [];
+  items.forEach(function(x){ if(x.brand) used[x.brand] = (used[x.brand]||0)+1; });
+  Object.keys(used).forEach(function(n){ pool.push({n:n, s:1000+used[n]}); });
+  (ctx.customBrands||[]).forEach(function(n){ if(!used[n]) pool.push({n:n, s:900}); });
+  BRANDS.forEach(function(b){ if(!used[b.n]) pool.push({n:b.n, s:(cat==="shoes" && b.t==="f")? 100 : (cat==="outer" && b.t==="o")? 60 : 0}); });
+  if(!k){ pool.forEach(function(p){ if(p.s>=1000) out.push(p); }); }
+  else { pool.forEach(function(p){ var pk = brandKey(p.n), at = pk.indexOf(k); if(at===0) out.push({n:p.n, s:p.s+20000}); else if(at>0) out.push({n:p.n, s:p.s+10000}); }); }
+  out.sort(function(a,b){ return b.s-a.s; });
+  return out.slice(0,6).map(function(p){ return p.n; });
+}
+function brandBit(p){ return (p.brand && brandKey(p.name).indexOf(brandKey(p.brand))<0)? esc(p.brand)+" · " : ""; }
+function paintBrandSug(){
+  var box = document.getElementById("brandsug"); if(!box || !draft) return;
+  var q = String(draft.brand||"").trim(), k = brandKey(q), list = brandSuggest(q, draft.cat);
+  var exact = list.some(function(n){ return brandKey(n)===k; });
+  var h = exact? "" : list.map(function(n){ return '<button class="chipbtn" type="button" data-b="'+esc(n).replace(/"/g,"&quot;")+'">'+esc(n)+'</button>'; }).join("");
+  if(q && !exact && !brandListed(q)) h += '<button class="chipbtn" type="button" data-b="'+esc(q).replace(/"/g,"&quot;")+'">+ Add "'+esc(q)+'" as a new brand</button>';
+  box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll("[data-b]"), function(b){ b.onclick = function(){ draft.brand = brandCanon(b.getAttribute("data-b")); var bi = document.getElementById("brand"); if(bi) bi.value = draft.brand; paintBrandSug(); }; });
+}
 function renderCloset(){
   var keep = items.filter(function(x){return status(x)==="own";});
   var listed = items.filter(function(x){return status(x)==="listed";});
@@ -2784,6 +2822,10 @@ function renderCloset(){
   var statusShown = shown;
   var ctype = ctx.ctype || "all";
   if(ctype!=="all") shown = shown.filter(function(x){ return kindOf(x)===ctype; });
+  var bc = {}; statusShown.forEach(function(x){ if(x.brand) bc[x.brand] = (bc[x.brand]||0)+1; });
+  if(ctx.cbrand && ctx.cbrand!=="all" && !bc[ctx.cbrand]) ctx.cbrand = "all";
+  var cbrand = ctx.cbrand || "all";
+  if(cbrand!=="all") shown = shown.filter(function(x){ return x.brand===cbrand; });
   shown = sortItems(shown, ctx.csort || "default");
   var h = '<div class="stats"><div class="stat"><b>'+keep.length+'</b><span>Keeping</span></div><div class="stat"><b>'+listed.length+'</b><span>For sale</span></div><div class="stat"><b>'+needs+'</b><span>To check</span></div></div>';
   var chips = [{id:"all",label:"All"},{id:"check",label:"Check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
@@ -2794,6 +2836,7 @@ function renderCloset(){
     if(ctype!=="all" && !kc[ctype]) { ctx.ctype = "all"; }
     h += '<div class="sortrow"><div><label for="ctype">Type</label><select id="ctype">'+kinds.map(function(k){ return '<option value="'+k[0]+'"'+((ctx.ctype||"all")===k[0]? " selected":"")+'>'+esc(k[1])+'</option>'; }).join("")+'</select></div>'+
       '<div><label for="csort">Sort</label><select id="csort">'+SORTS.map(function(o){ return '<option value="'+o[0]+'"'+((ctx.csort||"default")===o[0]? " selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div></div>';
+    if(Object.keys(bc).length) h += '<div class="sortrow"><div><label for="cbrand">Brand</label><select id="cbrand"><option value="all">All brands</option>'+Object.keys(bc).sort().map(function(b){ return '<option value="'+esc(b).replace(/"/g,"&quot;")+'"'+(cbrand===b? " selected":"")+'>'+esc(b)+' ('+bc[b]+')</option>'; }).join("")+'</select></div><div></div></div>';
   }
   if(filter==="listed" || filter==="sold"){
     var askTotal = listed.reduce(function(a,x){return a+money(x.listPrice);},0);
@@ -2806,7 +2849,7 @@ function renderCloset(){
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
   else h += '<div class="grid">'+shown.map(function(p){
     var st = status(p); var tag = st==="listed"? '<span class="tag new">'+esc(p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice):"")+'</span>' : st==="sold"? '<span class="tag">Sold'+(money(p.soldPrice)? " $"+money(p.soldPrice):"")+'</span>' : p.wears? '<span class="tag">Worn '+p.wears+'×</span>' : p.imported? '<span class="tag">Not tracked</span>' : '<span class="tag new">Never worn</span>';
-    return '<button class="tile" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
+    return '<button class="tile" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+brandBit(p)+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
@@ -2816,6 +2859,7 @@ function renderCloset(){
   wireReceipts(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
   var ct = document.getElementById("ctype"); if(ct) ct.onchange = function(){ ctx.ctype = ct.value; save(); render(); };
   var cs = document.getElementById("csort"); if(cs) cs.onchange = function(){ ctx.csort = cs.value; save(); render(); };
+  var cbr = document.getElementById("cbrand"); if(cbr) cbr.onchange = function(){ ctx.cbrand = cbr.value; save(); render(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function(b){ b.onclick=function(){ filter=b.getAttribute("data-f"); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll(".tile"), function(b){ b.onclick=function(){ var id=b.getAttribute("data-id"); editing=id; draft=JSON.parse(JSON.stringify(items.filter(function(x){return x.id===id;})[0])); tab="add"; render(); }; });
 }
@@ -3144,7 +3188,7 @@ function wireQuick(){
 function newItemId(){ return "i"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36); }
 function readPieceAI(photo, cb){
   var cats = ["top","bottom","outer","shoes","belt","socks"], ids = COLORS.map(function(c){ return c.id; });
-  var prompt = "This photo shows one piece of clothing. Look only at the clothing. Reply with only JSON: {\"name\":\"a short plain name like Navy wool blazer\",\"cat\":\"one of "+cats.join(", ")+"\",\"color\":\"the main color, one of "+ids.join(", ")+"\",\"pattern\":\"one of "+PATTERNS.join(", ")+"\",\"fabric\":\"one of "+FABRICS.join(", ")+"\",\"formal\":\"1 casual, 2 smart casual or 3 dressy\",\"warmth\":\"1 to 5, how warm\",\"role\":\"base, mid (layer over a shirt), outer or under\",\"fit\":\"fitted, regular or relaxed\"}. If unsure, give your best guess.";
+  var prompt = "This photo shows one piece of clothing. Look only at the clothing. Reply with only JSON: {\"name\":\"a short plain name like Navy wool blazer\",\"cat\":\"one of "+cats.join(", ")+"\",\"color\":\"the main color, one of "+ids.join(", ")+"\",\"pattern\":\"one of "+PATTERNS.join(", ")+"\",\"fabric\":\"one of "+FABRICS.join(", ")+"\",\"formal\":\"1 casual, 2 smart casual or 3 dressy\",\"warmth\":\"1 to 5, how warm\",\"role\":\"base, mid (layer over a shirt), outer or under\",\"fit\":\"fitted, regular or relaxed\",\"brand\":\"the brand name only if a logo or tag is clearly visible, otherwise an empty string\"}. If unsure, give your best guess, but never guess a brand.";
   sampleFn.json(prompt, {images: dataToBlob(photo), modelTier:"default"}).then(function(r){ cb(r||{}); }, function(){ cb(null); });
 }
 function applyPieceRead(it, r){
@@ -3157,6 +3201,7 @@ function applyPieceRead(it, r){
   var wl = WARMTH_LABELS[it.cat], wm = parseInt(r.warmth,10); if(wl && wm>=1 && wm<wl.length && wl[wm]) it.warmth = wm; else if(wl && !wl[it.warmth]) it.warmth = 2;
   var rl = String(r.role||"").toLowerCase(); it.role = (it.cat==="outer")? "outer" : (it.cat==="top" && (rl==="mid" || rl==="base"))? rl : "base";
   var ft = String(r.fit||"").toLowerCase(); if(["fitted","regular","relaxed"].indexOf(ft)>=0) it.fit = ft;
+  var bq = String(r.brand||"").trim(); if(bq && !it.brand && !/^(unknown|none|n\/a|unbranded|no brand|not visible|no logo)$/i.test(bq)) it.brand = brandCanon(bq);
   if(!it._detected && COLORS.some(function(c){ return c.id===String(r.color).toLowerCase(); })) it.color = String(r.color).toLowerCase();
 }
 function runBulk(fileList){
@@ -3215,6 +3260,7 @@ function renderAdd(){
     '<div class="photo-pick">'+thumb(d)+'<div style="flex:1"><label for="file">Photo (optional)</label><input id="file" type="file" accept="image/*"><p class="hint">Drag a photo here, or choose a file. A plain background works best.</p>'+cutControls(d)+'</div></div>'+
     closeupBlock(d)+
     '<div><label for="name">Name</label><input id="name" type="text" value="'+esc(d.name).replace(/"/g,"&quot;")+'" placeholder="e.g. Blue oxford shirt"></div>'+
+    '<div><label for="brand">Brand (optional)</label><input id="brand" type="text" autocomplete="off" autocapitalize="words" maxlength="40" value="'+esc(d.brand||"").replace(/"/g,"&quot;")+'" placeholder="Start typing, like Ralph Lauren"><div class="brandsug" id="brandsug"></div><p class="hint" style="margin:6px 0 0">Not on the list? Just type it. Your own brands are saved for next time.</p></div>'+
     '<div><span class="lbl">Type</span><div class="seg" data-d="cat">'+CATS.map(function(c){return '<button type="button" data-v="'+c.id+'" aria-pressed="'+(d.cat===c.id)+'">'+c.label+'</button>';}).join("")+'</div></div>'+
     '<div><span class="lbl">Main color · <b>'+colorName(d.color)+'</b>'+(d.autoColor && d.autoColor===d.color? ' (detected from the photo)' : '')+'</span><div class="swatches">'+COLORS.map(function(c){return '<button class="sw" type="button" data-c="'+c.id+'" data-name="'+colorName(c.id)+'" title="'+colorName(c.id)+'" aria-label="'+colorName(c.id)+'" aria-pressed="'+(d.color===c.id)+'" style="background:'+c.hex+'"></button>';}).join("")+'</div></div>'+
     '<div class="two"><div><label for="warmth">Warmth</label><select id="warmth">'+wl.map(function(l,i){return l? '<option value="'+i+'"'+(d.warmth===i?" selected":"")+'>'+l+'</option>':"";}).join("")+'</select></div>'+
@@ -3242,6 +3288,7 @@ function renderAdd(){
   document.getElementById("view").innerHTML = h;
   wireBulk(); wireQuick();
   document.getElementById("name").oninput = function(e){ d.name = e.target.value; };
+  var bri = document.getElementById("brand"); if(bri){ bri.oninput = function(e){ d.brand = e.target.value; paintBrandSug(); }; bri.onfocus = paintBrandSug; paintBrandSug(); }
   document.getElementById("warmth").onchange = function(e){ d.warmth = +e.target.value; };
   document.getElementById("pattern").onchange = function(e){ d.pattern = e.target.value; };
   document.getElementById("fabric").onchange = function(e){ d.fabric = e.target.value; };
@@ -3283,7 +3330,7 @@ function renderAdd(){
   document.getElementById("cancel").onclick = function(){ draft=null; editing=null; tab="closet"; render(); };
   document.getElementById("saveit").onclick = function(){
     if(!d.name.trim()){ toast("Give the piece a name first."); return; }
-    d.name = d.name.trim(); d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
+    d.name = d.name.trim(); d.brand = brandCanon(d.brand); if(d.brand) brandRemember(d.brand); else delete d.brand; d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
     if(editing){ items = items.map(function(x){ return x.id===editing? d : x; }); }
     else items.push(d);
     save(); toast(editing?"Saved.":"Added to your closet."); draft=null; editing=null; tab="closet"; render();
