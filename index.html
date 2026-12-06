@@ -1093,8 +1093,33 @@ function askStylist(o, sk){
       done(); paintStylist(o);
     });
 }
+/* ---- Standalone AI: talks to our own server (/api/ai), which holds the private key ---- */
+function serverAI(){
+  var did = ""; try{ did = localStorage.getItem("fitcheck-did") || ""; if(!did){ did = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("fitcheck-did", did); } }catch(e){ did = "anon"; }
+  function blobB64(b){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok({type: b.type || "image/jpeg", data: String(r.result).split(",")[1]}); }; r.onerror = no; r.readAsDataURL(b); }); }
+  function call(prompt, o, wantJson){
+    o = o || {};
+    var list = o.images ? (Array.isArray(o.images)? o.images : [o.images]) : [];
+    return Promise.all(list.map(blobB64)).then(function(imgs){
+      return fetch("/api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({prompt: prompt, images: imgs, json: !!wantJson, device: did}), signal: o.signal})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e = new Error("ai"); e.code = j.code || "upstream"; throw e; } return j; }); });
+    }).catch(function(e){ if(e && e.name === "AbortError"){ var c = new Error("cancelled"); c.code = "cancelled"; throw c; } if(e && e.code) throw e; var n = new Error("net"); n.code = "upstream"; throw n; });
+  }
+  var f = function(prompt, o){ return call(prompt, o, false).then(function(j){ if(o && o.onText) o.onText({text: j.text}); return {text: j.text, truncated: !!j.truncated}; }); };
+  f.json = function(prompt, o){ return call(prompt, o, true).then(function(j){ return j.json; }); };
+  f.limits = function(){ return Promise.resolve({images: true}); };
+  return f;
+}
+function startServerAI(){
+  try{
+    if(!/^https?:$/.test(location.protocol)) return;
+    fetch("/api/ai", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+      if(j && j.ok){ sampleFn = serverAI(); imgOK = true; if(tab==="today" || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs") render(); }
+    }).catch(function(){});
+  }catch(e){}
+}
 function startStylist(){
-  try{ if(!(window.claude && window.claude.use)) return;
+  try{ if(!(window.claude && window.claude.use)){ startServerAI(); return; }
     window.claude.use("sample").then(function(f){ if(f){ sampleFn = f; var done = function(){ if((tab==="today" && !stylist.busy) || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs") render(); }; try{ f.limits().then(function(l){ imgOK = !!(l && l.images); done(); }, done); }catch(e){ done(); } } }).catch(function(){});
   }catch(e){}
 }
