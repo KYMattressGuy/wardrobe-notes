@@ -362,6 +362,15 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .tdtag{font-size:10px!important}.tdtag.use{color:var(--accent)!important;font-weight:700!important}.tdswipe .swc{flex-basis:128px;width:128px;max-width:128px}
 .suitsave{margin-top:14px;padding-top:12px;border-top:.5px solid var(--line)}
 .wkswipe{margin:8px -2px 0}.wkday .swipe{margin-top:8px}
+.cgrid{gap:0;margin:0 -4px;border-top:.5px solid var(--line)}
+.cgrid .tile{background:transparent!important;box-shadow:none!important;border-radius:0!important;border:0!important;border-right:.5px solid var(--line)!important;border-bottom:.5px solid var(--line)!important;position:relative}
+.cgrid .tile:nth-child(3n){border-right:0!important}
+.cgrid .tile .img{background-size:contain;background-repeat:no-repeat;background-position:center;margin:10px 8px 0;border-radius:0!important;background-color:transparent}
+.cgrid .tile .img.nophoto{background-size:cover;border-radius:10px!important}
+.cgrid .tile .meta{padding:6px 10px 12px!important;font-family:var(--body)!important}
+.cgrid .tile .meta b{font-weight:500!important;font-size:13px;color:var(--muted)}
+.cgrid .tile .meta .cn{display:block;font-size:13px;color:var(--muted);opacity:.8;margin-top:2px}
+.cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
 <body>
@@ -3122,6 +3131,12 @@ function renderBuilder(){
   document.getElementById("bdclear").onclick = function(){ picked = []; buildView = false; pickMode = true; render(); window.scrollTo(0,0); };
   wirePvCards(pvList, renderBuilder);
 }
+function itemDate(p){
+  var t = +p.added || 0;
+  if(!t && /^i[0-9a-z]{7,9}$/.test(p.id||"")){ var n = parseInt(p.id.slice(1), 36); if(n > 1577836800000 && n < 4102444800000) t = n; }
+  if(!t) return "";
+  var d = new Date(t); return (d.getMonth()+1)+"/"+d.getDate()+"/"+d.getFullYear();
+}
 function renderCloset(){
   if(buildView) return renderBuilder();
   if(pieceView) return renderPiece();
@@ -3190,9 +3205,9 @@ function renderCloset(){
   if(filter==="wish") h += wishHTML();
   else if(!shown.length && ctx.ctype && ctx.ctype!=="all") h += '<div class="empty">No pieces of that type here. Choose All types to see everything.</div>';
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
-  else h += '<div class="grid">'+shown.map(function(p){
-    var st = status(p); var tag = st==="listed"? '<span class="tag new">'+esc(p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice):"")+'</span>' : st==="sold"? '<span class="tag">Sold'+(money(p.soldPrice)? " $"+money(p.soldPrice):"")+'</span>' : p.wears? '<span class="tag">Worn '+p.wears+'×</span>' : p.imported? '<span class="tag">Not tracked</span>' : '<span class="tag new">Never worn</span>';
-    return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+'" type="button" data-id="'+p.id+'"><div class="img" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+brandBit(p)+colorName(p.color)+(sizeText(p)? ' · '+esc(sizeText(p)) : '')+'</span>'+tag+costTag(p)+(p.favorite?' <span class="tag new">★ Favorite</span>':'')+(p.uniform?' <span class="tag">Uniform</span>':'')+(p.lined?' <span class="tag">Lined</span>':'')+(p.review?' <span class="tag new">Check</span>':'')+'</div></button>';
+  else h += '<div class="grid cgrid">'+shown.map(function(p){
+    var st = status(p), sub = st==="listed"? (p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice) : "") : st==="sold"? "Sold"+(money(p.soldPrice)? " $"+money(p.soldPrice) : "") : (itemDate(p) || (p.wears? "Worn "+p.wears+"\u00d7" : "Never worn"));
+    return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+'" type="button" data-id="'+p.id+'"><div class="img'+(p.photo? "" : " nophoto")+'" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'">'+(p.favorite? '<span class="cfav" aria-label="Favorite">\u2605</span>' : '')+'</div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+esc(sub)+'</span></div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
@@ -3215,7 +3230,7 @@ function renderCloset(){
       pieceView=id; pvMax=8; render(); window.scrollTo(0,0); }; });
 }
 
-function blank(){ return {id:"i"+Date.now().toString(36), name:"", cat:"top", color:"black", warmth:2, formal:1, waterproof:false, photo:"", wears:0, lastWorn:0, pattern:"solid", fabric:"cotton", role:"base", review:"", status:"own", platform:"Vinted", listPrice:"", soldPrice:"", lined:false, favorite:false, uniform:false, sockLength:"ankle"}; }
+function blank(){ return {id:"i"+Date.now().toString(36), added:Date.now(), name:"", cat:"top", color:"black", warmth:2, formal:1, waterproof:false, photo:"", wears:0, lastWorn:0, pattern:"solid", fabric:"cotton", role:"base", review:"", status:"own", platform:"Vinted", listPrice:"", soldPrice:"", lined:false, favorite:false, uniform:false, sockLength:"ankle"}; }
 
 /* ---- Cutout: erase the plain background around a clothing photo, on this device, no AI ---- */
 function cutoutPixels(px, w, h, tol){
