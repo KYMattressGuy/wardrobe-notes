@@ -353,6 +353,8 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .fold b{display:block;margin:8px 4px 0;font-size:15px}.fold span{display:block;margin:1px 4px 4px;font-size:13px;color:var(--muted)}
 .foldnew{display:grid;place-items:center;border-style:dashed;min-height:150px;text-align:center}.foldnew .plus{font-size:34px;color:var(--muted);line-height:1}
 .favfoldrow{margin:6px 0 8px}.favfoldrow label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.favfoldrow select{flex:1;min-width:0}
+.favhead{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px}.favhead b{font-size:17px}.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:6px 2px}
+.swc[disabled]{opacity:.5;cursor:default}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
 <body>
@@ -1066,7 +1068,15 @@ function favRowsHTML(list){
 }
 function favCard(){
   if(!favs.length) return "";
-  return '<details class="card" id="favs"'+(favOpen? " open":"")+'><summary><b>Favorite outfits ('+favs.length+')</b></summary>'+favRowsHTML(favInFolder("all"))+'</details>';
+  var list = favInFolder("all").slice(0,12);
+  var cards = list.map(function(f){
+    var o = favLoose(f), ok = !!outfitFromIds(f.ids);
+    var ps = [o.outer || o.mid || o.top, o.outer? o.top : null, o.bottom, o.shoes].filter(Boolean);
+    if(ps.length<4 && o.mid && o.outer) ps.splice(1,0,o.mid);
+    var cells = ps.slice(0,4).map(function(q){ var st = q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q); return '<div class="sp" style="'+st+'"></div>'; }).join("");
+    return '<button type="button" class="swc" data-fuse="'+f.id+'"'+(ok? "" : " disabled")+' aria-label="Wear '+esc(f.name).replace(/"/g,"&quot;")+' today"><div class="sg">'+cells+'</div><span class="sn">'+esc(f.name)+'</span><span class="sn s2">'+esc(f.folder||"")+'&nbsp;</span></button>';
+  }).join("");
+  return '<div class="favhead"><b>Favorite outfits ('+favs.length+')</b><button type="button" class="linkbtn" id="favall">See all ›</button></div><div class="swipe" id="favswipe" role="list" aria-label="Favorite outfits. Swipe sideways.">'+cards+'</div>';
 }
 function folderTileHTML(key, label, list){
   var cells = list.slice(0,4).map(function(f){ var o = favLoose(f), q = o.top || o.outer || o.bottom || {}; var st = q.photo? "background-image:url('"+q.photo+"')" : (q.color? shapeStyle(q) : ""); return '<div class="sp" style="'+st+'"></div>'; });
@@ -1087,6 +1097,7 @@ function wireFavFolders(again){
 }
 function wireFavs(){
   var d = document.getElementById("favs"); if(d) d.ontoggle = function(){ favOpen = d.open; };
+  var fa = document.getElementById("favall"); if(fa) fa.onclick = function(){ favFolder = null; tab = "favs"; render(); window.scrollTo(0,0); };
   Array.prototype.forEach.call(document.querySelectorAll(".favname"), function(i){ i.onchange = function(){ var f = favs.filter(function(x){ return x.id===i.getAttribute("data-fid"); })[0]; if(f){ f.name = i.value.trim() || f.name; save(); toast("Saved."); } }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fuse]"), function(b){ b.onclick = function(){ var f = favs.filter(function(x){ return x.id===b.getAttribute("data-fuse"); })[0]; var o = f && outfitFromIds(f.ids); if(!o){ toast("That outfit has a piece that is no longer in your closet."); return; } resetPick(); custom = o; favOpen = false; tab = "today"; render(); window.scrollTo(0,0); toast("Showing "+f.name+"."); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fdel]"), function(b){ b.onclick = function(){ var id = b.getAttribute("data-fdel"); sync.tomb["f_"+id] = 1; favs = favs.filter(function(x){ return x.id!==id; }); favOpen = true; save(); render(); }; });
