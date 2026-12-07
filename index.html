@@ -339,6 +339,20 @@ nav button.navadd[aria-current="page"] .nb{box-shadow:0 0 0 3px var(--tint),0 4p
 nav button.navadd[aria-current="page"]{color:var(--ink)}
 nav button.navadd span{font-size:10px;margin-top:2px}
 .swc .sn.s2{color:var(--muted);font-weight:500;margin-top:0;margin-bottom:2px}
+.ctabs{display:flex;gap:2px;overflow-x:auto;border-bottom:.5px solid var(--line);margin:0 0 10px;scrollbar-width:none}.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:0 0 auto;background:none;border:0;border-bottom:2.5px solid transparent;padding:10px 12px 9px;font:inherit;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;margin-bottom:-.5px}
+.ctabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.ctabs .ccn{font-size:11px;font-weight:500;margin-left:4px;opacity:.7}
+details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);padding:2px 0 8px;list-style:none}details.fdet>summary::-webkit-details-marker{display:none}
+.fon{background:var(--accent);color:var(--accent-ink,#fff);border-radius:999px;font-size:11px;padding:2px 8px;margin-left:6px}
+.statline{margin:0 0 10px;font-size:14px;color:var(--muted)}.statline b{color:var(--ink)}
+.foldgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.fold{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:block}
+.fold .sg{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:12px;background:var(--fill);padding:4px}
+.fold .sp{aspect-ratio:1/1;border-radius:8px;background-size:contain;background-repeat:no-repeat;background-position:center;background-color:var(--card)}
+.fold b{display:block;margin:8px 4px 0;font-size:15px}.fold span{display:block;margin:1px 4px 4px;font-size:13px;color:var(--muted)}
+.foldnew{display:grid;place-items:center;border-style:dashed;min-height:150px;text-align:center}.foldnew .plus{font-size:34px;color:var(--muted);line-height:1}
+.favfoldrow{margin:6px 0 8px}.favfoldrow label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.favfoldrow select{flex:1;min-width:0}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
 <body>
@@ -984,7 +998,7 @@ function flatLay(o, compact){
   /* with no outer layer, let the top and the layer take the first row */
   var nMain = slots.filter(function(r){return r[0]!=="shoes";}).length;
   var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p);
-    return '<div class="fp a-'+r[0]+wide+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'"><b>'+esc(p.name)+'</b></div>'; }).join("");
+    return '<div class="fp a-'+r[0]+wide+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'">'+(p.photo? "" : '<b>'+esc(p.name)+'</b>')+'</div>'; }).join("");
   var missing = slots.filter(function(r){return !r[1].photo;}).length;
   return '<div class="flat">'+cells+'</div>'+((missing && !compact)? '<p class="hint">'+missing+(missing===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>' : "");
 }
@@ -1030,21 +1044,53 @@ function favLoose(f){
   });
   return o;
 }
-function favCard(){
-  if(!favs.length) return "";
-  var rows = favs.slice().sort(function(a,b){ return (b.saved||0)-(a.saved||0); }).map(function(f){
+function favFolderNames(){ var seen = {}, out = []; (ctx.favFolders||[]).concat(favs.map(function(f){ return f.folder; })).forEach(function(n){ if(n && !seen[n.toLowerCase()]){ seen[n.toLowerCase()] = 1; out.push(n); } }); return out; }
+function favInFolder(name){ return favs.filter(function(f){ return name==="all"? true : name==="none"? !f.folder : f.folder===name; }).sort(function(a,b){ return (b.saved||0)-(a.saved||0); }); }
+function cleanFolderName(v){
+  v = String(v||"").replace(/\s+/g," ").trim().slice(0,30); if(!v) return "";
+  var all = favFolderNames(); for(var i=0;i<all.length;i++){ if(all[i].toLowerCase()===v.toLowerCase()) return all[i]; }
+  return v;
+}
+function askFolderName(start){
+  var v; try{ v = window.prompt("Name this folder (for example Work or Weekends)", start||""); }catch(e){ v = ""; }
+  return cleanFolderName(v);
+}
+function favRowsHTML(list){
+  var names = favFolderNames();
+  return list.map(function(f){
     var ok = !!outfitFromIds(f.ids);
  
     var usable = ok, pic = flatLay(favLoose(f), true);
-    return '<div class="favrow"><button type="button" class="favimg" data-fuse="'+f.id+'"'+(usable? "" : " disabled")+' aria-label="Use '+esc(f.name).replace(/"/g,"&quot;")+' today">'+pic+'</button><input class="favname" data-fid="'+f.id+'" type="text" maxlength="80" value="'+esc(f.name).replace(/"/g,"&quot;")+'" aria-label="Outfit name"><p class="hint">'+(f.pieces||[]).map(function(p){ return esc(p.name); }).join(" · ")+(ok? "" : " (a piece is no longer in your closet)")+'</p><div class="actions"><button class="ghost" type="button" data-fuse="'+f.id+'"'+(ok? "" : " disabled")+'>Use today</button><button class="ghost danger" type="button" data-fdel="'+f.id+'">Remove</button></div></div>';
+    return '<div class="favrow"><button type="button" class="favimg" data-fuse="'+f.id+'"'+(usable? "" : " disabled")+' aria-label="Use '+esc(f.name).replace(/"/g,"&quot;")+' today">'+pic+'</button><input class="favname" data-fid="'+f.id+'" type="text" maxlength="80" value="'+esc(f.name).replace(/"/g,"&quot;")+'" aria-label="Outfit name"><p class="hint">'+(f.pieces||[]).map(function(p){ return esc(p.name); }).join(" · ")+(ok? "" : " (a piece is no longer in your closet)")+'</p><div class="favfoldrow"><label>Folder <select class="favfold" data-ffid="'+f.id+'" aria-label="Folder for this outfit"><option value="">No folder</option>'+names.map(function(n){ return '<option value="'+esc(n).replace(/"/g,"&quot;")+'"'+(f.folder===n? " selected" : "")+'>'+esc(n)+'</option>'; }).join("")+'<option value="__new">+ New folder…</option></select></label></div><div class="actions"><button class="ghost" type="button" data-fuse="'+f.id+'"'+(ok? "" : " disabled")+'>Use today</button><button class="ghost danger" type="button" data-fdel="'+f.id+'">Remove</button></div></div>';
   }).join("");
-  return '<details class="card" id="favs"'+(favOpen? " open":"")+'><summary><b>Favorite outfits ('+favs.length+')</b></summary>'+rows+'</details>';
+}
+function favCard(){
+  if(!favs.length) return "";
+  return '<details class="card" id="favs"'+(favOpen? " open":"")+'><summary><b>Favorite outfits ('+favs.length+')</b></summary>'+favRowsHTML(favInFolder("all"))+'</details>';
+}
+function folderTileHTML(key, label, list){
+  var cells = list.slice(0,4).map(function(f){ var o = favLoose(f), q = o.top || o.outer || o.bottom || {}; var st = q.photo? "background-image:url('"+q.photo+"')" : (q.color? shapeStyle(q) : ""); return '<div class="sp" style="'+st+'"></div>'; });
+  while(cells.length<4) cells.push('<div class="sp"></div>');
+  return '<button type="button" class="fold" data-fold="'+esc(key).replace(/"/g,"&quot;")+'" aria-label="'+esc(label).replace(/"/g,"&quot;")+', '+list.length+' outfit'+(list.length===1? "" : "s")+'"><div class="sg">'+cells.join("")+'</div><b>'+esc(label)+'</b><span>'+list.length+' outfit'+(list.length===1? "" : "s")+'</span></button>';
+}
+var favFolder = null;
+function setFavFolder(f, name){
+  if(name==="__new"){ name = askFolderName(""); if(!name) return false; ctx.favFolders = (ctx.favFolders||[]).filter(function(n){ return n.toLowerCase()!==name.toLowerCase(); }).concat([name]); }
+  f.folder = name || ""; return true;
+}
+function wireFavFolders(again){
+  Array.prototype.forEach.call(document.querySelectorAll(".favfold"), function(sel){ sel.onchange = function(){
+    var f = favs.filter(function(x){ return x.id===sel.getAttribute("data-ffid"); })[0]; if(!f) return;
+    if(!setFavFolder(f, sel.value)){ again(); return; }
+    save(); toast(f.folder? "Moved to "+f.folder+"." : "Taken out of its folder."); again();
+  }; });
 }
 function wireFavs(){
   var d = document.getElementById("favs"); if(d) d.ontoggle = function(){ favOpen = d.open; };
   Array.prototype.forEach.call(document.querySelectorAll(".favname"), function(i){ i.onchange = function(){ var f = favs.filter(function(x){ return x.id===i.getAttribute("data-fid"); })[0]; if(f){ f.name = i.value.trim() || f.name; save(); toast("Saved."); } }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fuse]"), function(b){ b.onclick = function(){ var f = favs.filter(function(x){ return x.id===b.getAttribute("data-fuse"); })[0]; var o = f && outfitFromIds(f.ids); if(!o){ toast("That outfit has a piece that is no longer in your closet."); return; } resetPick(); custom = o; favOpen = false; tab = "today"; render(); window.scrollTo(0,0); toast("Showing "+f.name+"."); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fdel]"), function(b){ b.onclick = function(){ var id = b.getAttribute("data-fdel"); sync.tomb["f_"+id] = 1; favs = favs.filter(function(x){ return x.id!==id; }); favOpen = true; save(); render(); }; });
+  wireFavFolders(render);
 }
 
 /* ---- Stylist follow-up: turn the advice into swaps you can apply ---- */
@@ -2886,7 +2932,7 @@ function paintBrandSug(){
   Array.prototype.forEach.call(box.querySelectorAll("[data-b]"), function(b){ b.onclick = function(){ draft.brand = brandCanon(b.getAttribute("data-b")); var bi = document.getElementById("brand"); if(bi) bi.value = draft.brand; paintBrandSug(); }; });
 }
 /* ---- Piece page: tap a piece to see every outfit it can go into ---- */
-var pieceView = null, pvAny = false, pvMax = 8, pvList = [];
+var pieceView = null, pvAny = false, pvMax = 8, pvList = [], fdetOpen = false;
 function pieceSlot(p){ return (p.cat==="top" || p.cat==="bottom" || p.cat==="outer" || p.cat==="shoes")? p.cat : ""; }
 function pieceCtx(p){
   var c = JSON.parse(JSON.stringify(ctx)); c.req = {}; c.req[pieceSlot(p)] = [p.id]; c.tripPool = 40;
@@ -3000,6 +3046,12 @@ function renderCloset(){
     if(filter==="check") return !!x.review;
     return filter==="all" || x.cat===filter;
   });
+  var ccat = ctx.ccat || "all", ccn = {}, CATS = [["all","All"],["top","Tops"],["bottom","Pants"],["outer","Outerwear"],["shoes","Shoes"],["other","Other"]];
+  function catOf(x){ return (x.cat==="top" || x.cat==="bottom" || x.cat==="outer" || x.cat==="shoes")? x.cat : "other"; }
+  shown.forEach(function(x){ var k = catOf(x); ccn[k] = (ccn[k]||0)+1; });
+  if(ccat!=="all" && !ccn[ccat]){ ccat = "all"; ctx.ccat = "all"; }
+  var catTotal = shown.length;
+  if(ccat!=="all") shown = shown.filter(function(x){ return catOf(x)===ccat; });
   var statusShown = shown;
   var ctype = ctx.ctype || "all";
   if(ctype!=="all") shown = shown.filter(function(x){ return kindOf(x)===ctype; });
@@ -3012,7 +3064,7 @@ function renderCloset(){
   var cgar = ctx.cgar || "all";
   if(cgar!=="all") shown = shown.filter(function(x){ return gtypeOf(x)===cgar; });
   shown = sortItems(shown, ctx.csort || "default");
-  var h = '<div class="stats"><div class="stat"><b>'+keep.length+'</b><span>Keeping</span></div><div class="stat"><b>'+listed.length+'</b><span>For sale</span></div><div class="stat"><b>'+needs+'</b><span>To check</span></div></div>';
+  var h = '<p class="statline"><b>'+keep.length+'</b> keeping · <b>'+listed.length+'</b> for sale · <b>'+needs+'</b> to check</p>';
   var chips = [{id:"all",label:"All"},{id:"check",label:"Check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
   h += '<div class="filters">'+chips.map(function(c){return '<button class="chipbtn" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.label+'</button>';}).join("")+'</div>';
   if(filter!=="wish" && keep.length>=3){
@@ -3020,6 +3072,9 @@ function renderCloset(){
     else h += '<div class="actions"><button class="ghost" type="button" id="pickstart">Pick pieces to build an outfit</button></div>';
   }
   if(filter!=="wish"){
+    h += '<div class="ctabs" role="tablist" aria-label="Kind of piece">'+CATS.filter(function(c){ return c[0]==="all" || ccn[c[0]]; }).map(function(c){ return '<button type="button" role="tab" data-cc="'+c[0]+'" aria-selected="'+(ccat===c[0])+'">'+c[1]+(c[0]==="all"? "" : '<span class="ccn">'+ccn[c[0]]+'</span>')+'</button>'; }).join("")+'</div>';
+    var nAct = (ctype!=="all"?1:0)+(cbrand!=="all"?1:0)+(cgar!=="all"?1:0)+((ctx.csort||"default")!=="default"?1:0);
+    h += '<details class="fdet" id="fdet"'+(fdetOpen? " open" : "")+'><summary>Filter and sort'+(nAct? ' <span class="fon">'+nAct+' on</span>' : '')+'</summary>';
     var kc = {}; statusShown.forEach(function(x){ var k = kindOf(x); kc[k] = (kc[k]||0)+1; });
     var kinds = [["all","All types ("+statusShown.length+")"]].concat(KINDS.filter(function(k){ return kc[k[0]]; }).map(function(k){ return [k[0], k[1]+" ("+kc[k[0]]+")"]; }));
     if(ctype!=="all" && !kc[ctype]) { ctx.ctype = "all"; }
@@ -3030,6 +3085,7 @@ function renderCloset(){
       var gsel = Object.keys(gc).length? '<div><label for="cgar">Kind</label><select id="cgar"><option value="all">All kinds</option>'+Object.keys(gc).sort().map(function(g){ return '<option value="'+g+'"'+(cgar===g? " selected":"")+'>'+g+' ('+gc[g]+')</option>'; }).join("")+'</select></div>' : '<div></div>';
       h += '<div class="sortrow">'+bsel+gsel+'</div>';
     }
+    h += '</details>';
   }
   if(filter==="listed" || filter==="sold"){
     var askTotal = listed.reduce(function(a,x){return a+money(x.listPrice);},0);
@@ -3050,6 +3106,8 @@ function renderCloset(){
   if(memoryOnly) h += '<p class="hint">Saving is unavailable in this viewer, so changes last only until you close the page.</p>';
   document.getElementById("view").innerHTML = h;
   wireReceipts(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cc]"), function(b){ b.onclick = function(){ ctx.ccat = b.getAttribute("data-cc"); save(); render(); }; });
+  var fd = document.getElementById("fdet"); if(fd) fd.ontoggle = function(){ fdetOpen = fd.open; };
   var ct = document.getElementById("ctype"); if(ct) ct.onchange = function(){ ctx.ctype = ct.value; save(); render(); };
   var cs = document.getElementById("csort"); if(cs) cs.onchange = function(){ ctx.csort = cs.value; save(); render(); };
   var cbr = document.getElementById("cbrand"); if(cbr) cbr.onchange = function(){ ctx.cbrand = cbr.value; save(); render(); };
@@ -4083,9 +4141,33 @@ var NAVICON = {"outfits":'<rect x="4" y="3.5" width="16" height="17" rx="3"/><pa
 var NAVGROUP = {more:"more", today:"today", closet:"closet", review:"closet", favs:"outfits", hist:"outfits", looks:"outfits", shop:"shop", add:"add"};
 var lastSub = {outfits:"favs", closet:"closet"};
 function favsPage(){
-  setHeader("Favorites", "Outfits you saved. Tap a picture to wear it today.");
   favOpen = true;
-  document.getElementById("view").innerHTML = favs.length? favCard() : '<div class="card empty">No favorites yet. On the Today tab, tap ♡ Save under an outfit you like and it shows up here.</div>';
+  if(!favs.length){
+    setHeader("Favorites", "Outfits you saved. Tap a picture to wear it today.");
+    document.getElementById("view").innerHTML = '<div class="card empty">No favorites yet. On the Today tab, tap ♡ Save under an outfit you like and it shows up here.</div>'; return;
+  }
+  var names = favFolderNames();
+  if(favFolder && favFolder!=="all" && favFolder!=="none" && names.indexOf(favFolder)<0) favFolder = null;
+  if(!favFolder){
+    setHeader("Favorites", "Sort your saved outfits into folders.");
+    var h = '<div class="foldgrid">'+folderTileHTML("all", "All outfits", favInFolder("all"));
+    names.forEach(function(n){ h += folderTileHTML(n, n, favInFolder(n)); });
+    var loose = favInFolder("none"); if(names.length && loose.length) h += folderTileHTML("none", "No folder", loose);
+    h += '<button type="button" class="fold foldnew" id="foldnew"><div class="plus">+</div><b>New folder</b></button></div>';
+    document.getElementById("view").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fold]"), function(b){ b.onclick = function(){ favFolder = b.getAttribute("data-fold"); render(); window.scrollTo(0,0); }; });
+    document.getElementById("foldnew").onclick = function(){ var n = askFolderName(""); if(!n) return; ctx.favFolders = (ctx.favFolders||[]).filter(function(x){ return x.toLowerCase()!==n.toLowerCase(); }).concat([n]); save(); favFolder = n; render(); };
+    return;
+  }
+  var label = favFolder==="all"? "All outfits" : favFolder==="none"? "No folder" : favFolder, list = favInFolder(favFolder);
+  setHeader(label, list.length+" outfit"+(list.length===1? "" : "s")+". Tap a picture to wear it today.");
+  var h2 = '<button type="button" class="backrow" id="foldback">‹ Folders</button>';
+  if(favFolder!=="all" && favFolder!=="none") h2 += '<div class="actions"><button class="ghost" type="button" id="foldren">Rename folder</button><button class="ghost danger" type="button" id="folddel">Delete folder</button></div>';
+  h2 += list.length? '<div class="card">'+favRowsHTML(list)+'</div>' : '<div class="card empty">Nothing in this folder yet. Open All outfits and use the Folder box under an outfit to move it here.</div>';
+  document.getElementById("view").innerHTML = h2;
+  document.getElementById("foldback").onclick = function(){ favFolder = null; render(); window.scrollTo(0,0); };
+  var fr = document.getElementById("foldren"); if(fr) fr.onclick = function(){ var n = askFolderName(favFolder); if(!n || n===favFolder) return; var old = favFolder; favs.forEach(function(f){ if(f.folder===old) f.folder = n; }); ctx.favFolders = (ctx.favFolders||[]).filter(function(x){ return x!==old && x.toLowerCase()!==n.toLowerCase(); }).concat([n]); favFolder = n; save(); render(); };
+  var fd = document.getElementById("folddel"); if(fd) fd.onclick = function(){ var old = favFolder; favs.forEach(function(f){ if(f.folder===old) f.folder = ""; }); ctx.favFolders = (ctx.favFolders||[]).filter(function(x){ return x!==old; }); favFolder = null; save(); toast("Folder deleted. Its outfits are still saved."); render(); window.scrollTo(0,0); };
   wireFavs();
 }
 function insertSubseg(opts){
@@ -4094,6 +4176,7 @@ function insertSubseg(opts){
   Array.prototype.forEach.call(document.querySelectorAll("#subseg button"), function(b){ b.onclick = function(){ tab = b.getAttribute("data-tab"); render(); window.scrollTo(0,0); }; });
 }
 function render(){
+  if(tab!=="favs") favFolder = null;
   if(tab!=="closet"){ pieceView = null; buildView = false; pickMode = false; picked = []; }
   expireNote(); expireMate(); applyTheme();
   var grp = NAVGROUP[tab] || tab; if(grp==="outfits") lastSub.outfits = tab; if(grp==="closet") lastSub.closet = tab;
