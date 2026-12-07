@@ -361,6 +361,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .tday{margin:6px 0 10px}.tdhead{display:flex;align-items:baseline;gap:8px;margin:8px 2px 4px}.tdhead b{font-size:16px}.tdhead .hint{margin:0}
 .tdtag{font-size:10px!important}.tdtag.use{color:var(--accent)!important;font-weight:700!important}.tdswipe .swc{flex-basis:128px;width:128px;max-width:128px}
 .suitsave{margin-top:14px;padding-top:12px;border-top:.5px solid var(--line)}
+.wkswipe{margin:8px -2px 0}.wkday .swipe{margin-top:8px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
 <body>
@@ -4212,7 +4213,8 @@ function wireWeek(){
 
 /* ---- Week: the real 7-day forecast, with an outfit picture for each day ---- */
 var fc = {state:"idle", days:[], at:0, loc:""};
-var weekV = {where:{}, rank:{}, edit:{}, msg:""};
+var weekV = {where:{}, rank:{}, pick:{}, edit:{}, msg:""};
+function wkSig(o){ return ["top","mid","outer","bottom","shoes"].map(function(k){ return o[k]? o[k].id : "-"; }).join("|"); }
 function fcParse(j){
   var d = j && j.daily; if(!d || !d.time || !d.time.length) return [];
   var out = [];
@@ -4254,8 +4256,9 @@ function weekPreview(){
         var fresh = list.filter(function(o){ return !used.top[o.top.id] && !used.bottom[o.bottom.id]; });
         var semi = list.filter(function(o){ return fresh.indexOf(o)<0 && !used.top[o.top.id]; });
         var rest = list.filter(function(o){ return fresh.indexOf(o)<0 && semi.indexOf(o)<0; });
-        var order = fresh.concat(semi, rest), r = (weekV.rank[d.key]||0) % order.length;
-        row.o = order[r]; used.top[row.o.top.id] = 1; used.bottom[row.o.bottom.id] = 1;
+        var order = fresh.concat(semi, rest), r = 0, ps = weekV.pick[d.key];
+        if(ps){ for(var q=0;q<order.length;q++) if(wkSig(order[q])===ps){ r = q; break; } }
+        row.order = order; row.sel = r; row.o = order[r]; used.top[row.o.top.id] = 1; used.bottom[row.o.bottom.id] = 1;
       }
     }
     rows.push(row);
@@ -4266,7 +4269,7 @@ function planDayRow(row){
   if(!row || !row.o) return false;
   var r = logPlan(row.o, null, null, row.day.key); if(r.error){ weekV.msg = r.error; return false; }
   var e = histEntry(row.day.key); if(e){ e.where = row.where; e.mode = modeFor(row.where); }
-  delete weekV.edit[row.day.key]; delete weekV.rank[row.day.key];
+  delete weekV.edit[row.day.key]; delete weekV.rank[row.day.key]; delete weekV.pick[row.day.key];
   return true;
 }
 function wkThumbsHTML(o){
@@ -4288,6 +4291,12 @@ function weekHeadCard(){
   if(weekV.msg) h += '<p class="hint" id="wkmsg">'+esc(weekV.msg)+'</p>';
   return h+'</div>';
 }
+function wkOptCard(o, key, i, on){
+  var ps = [o.outer || o.mid || o.top, o.outer? o.top : null, o.bottom, o.shoes].filter(Boolean);
+  if(ps.length<4 && o.mid && o.outer) ps.splice(1,0,o.mid);
+  var cells = ps.slice(0,4).map(function(q){ var st = q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q); return '<div class="sp" style="'+st+'"></div>'; }).join("");
+  return '<button type="button" class="swc'+(on? " on" : "")+'" data-wkopt="'+key+':'+i+'" aria-pressed="'+(!!on)+'" aria-label="Idea '+(i+1)+(on? ", chosen" : "")+'"><div class="sg">'+cells+'</div><span class="sn">'+esc((o.top||o.bottom||{}).name||"Outfit")+'</span><span class="sn s2">'+esc((o.top && o.bottom? o.bottom.name : (o.shoes||{}).name)||"")+'</span></button>';
+}
 function weekDayCard(row){
   var d = row.day, ex = row.ex, key = d.key, h = '<div class="card wkday" data-day="'+key+'"><div class="wkhead"><div><b>'+esc(d.label)+'</b> <span class="hint">'+esc(d.sub)+'</span></div><div class="wkwx">'+wkWxText(row.wx)+'</div></div>';
   h += '<select class="wkwhere" data-wkw="'+key+'" aria-label="What is '+esc(d.label)+'?">'+[["skip","Skip this day"]].concat(CONTEXTS.map(function(c){ return [c.id, c.label]; })).map(function(o){ return '<option value="'+o[0]+'"'+(row.where===o[0]? " selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select>';
@@ -4299,7 +4308,13 @@ function weekDayCard(row){
   }
   if(!row.o) return h+'<p class="hint" style="margin:8px 0 0">No outfit fits this weather with the pieces you have. Add a few more, or try another occasion.</p></div>';
   var o = row.o;
-  return h+wkThumbsHTML(o)+'<div class="nm" style="font-weight:600">'+esc([o.top,o.mid,o.bottom].filter(Boolean).map(function(p){ return p.name; }).join(" + "))+'</div><div class="why">'+esc((o.why||[]).slice(0,1).join(""))+'</div><div class="actions" style="margin-top:8px"><button class="primary" type="button" data-wkplan="'+key+'">'+(ex? "Replace plan" : "Plan this day")+'</button><button class="ghost" type="button" data-wkalt="'+key+'">Show another</button></div></div>';
+  var strip = "";
+  if(row.order && row.order.length>1){
+    var idx = []; for(var i=0;i<row.order.length && idx.length<10;i++) idx.push(i);
+    if(row.sel>=10) idx = [row.sel].concat(idx.slice(0,9));
+    strip = '<div class="swipe wkswipe" data-wkrow="'+key+'" role="list" aria-label="Outfit ideas for '+esc(d.label)+'. Swipe sideways.">'+idx.map(function(i){ return wkOptCard(row.order[i], key, i, i===row.sel); }).join("")+'</div><p class="hint" style="margin:2px 2px 6px">'+row.order.length+' ideas for '+esc((CONTEXTS.filter(function(c){ return c.id===row.where; })[0]||{label:"this day"}).label.toLowerCase())+' at about '+row.wx.temp+'°F'+(row.wx.sky==="rain"? ", with rain" : "")+'. Swipe, then tap one.</p>';
+  }
+  return h+strip+(strip? "" : wkThumbsHTML(o))+'<div class="nm" style="font-weight:600">'+esc([o.top,o.mid,o.bottom].filter(Boolean).map(function(p){ return p.name; }).join(" + "))+'</div><div class="why">'+esc((o.why||[]).slice(0,1).join(""))+'</div><div class="actions" style="margin-top:8px"><button class="primary" type="button" data-wkplan="'+key+'">'+(ex? "Replace plan" : "Plan this day")+'</button></div></div>';
 }
 function renderWeek(){
   setHeader("Week", "The forecast, and an outfit for each day.");
@@ -4311,7 +4326,7 @@ function renderWeek(){
 }
 function wireWeekPage(rows){
   function byKey(k){ return rows.filter(function(r){ return r.day.key===k; })[0]; }
-  var band = document.getElementById("wkband"); if(band) band.onchange = function(){ weekP.temp = band.value; weekV.rank = {}; render(); };
+  var band = document.getElementById("wkband"); if(band) band.onchange = function(){ weekP.temp = band.value; weekV.rank = {}; weekV.pick = {}; render(); };
   var rt = document.getElementById("wkretry"); if(rt) rt.onclick = function(){ fc.state = "idle"; loadForecast(true); render(); };
   var all = document.getElementById("wkall"); if(all) all.onclick = function(){
     var n = 0; rows.forEach(function(r){ if(r.o && r.where!=="skip" && planDayRow(r)) n++; });
@@ -4320,11 +4335,12 @@ function wireWeekPage(rows){
   };
   var tm = document.getElementById("wktom"); if(tm) tm.onclick = function(){
     var r = rows[1], ok = r && r.o && r.where!=="skip" && planDayRow(r);
-    weekV.msg = ok? "Planned tomorrow." : "Tomorrow is already planned, logged or skipped. Tap Show another or Pick another on its card to change it.";
+    weekV.msg = ok? "Planned tomorrow." : "Tomorrow is already planned, logged or skipped. Tap Pick another on its card to change it.";
     sugKey = null; save(); render(); if(ok) toast("Tomorrow planned.");
   };
-  Array.prototype.forEach.call(document.querySelectorAll("[data-wkw]"), function(sel){ sel.onchange = function(){ weekV.where[sel.getAttribute("data-wkw")] = sel.value; delete weekV.rank[sel.getAttribute("data-wkw")]; render(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-wkalt]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-wkalt"); weekV.rank[k] = (weekV.rank[k]||0)+1; var y = window.scrollY||0; render(); window.scrollTo(0,y); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-wkw]"), function(sel){ sel.onchange = function(){ weekV.where[sel.getAttribute("data-wkw")] = sel.value; delete weekV.rank[sel.getAttribute("data-wkw")]; delete weekV.pick[sel.getAttribute("data-wkw")]; render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-wkopt]"), function(b){ b.onclick = function(){ var kv = b.getAttribute("data-wkopt").split(":"), r = byKey(kv[0]); if(!r || !r.order || !r.order[+kv[1]]) return; weekV.pick[kv[0]] = wkSig(r.order[+kv[1]]); var y = window.scrollY||0, sl = {}; Array.prototype.forEach.call(document.querySelectorAll(".wkswipe"), function(sw){ sl[sw.getAttribute("data-wkrow")] = sw.scrollLeft; }); render(); window.scrollTo(0,y); Array.prototype.forEach.call(document.querySelectorAll(".wkswipe"), function(sw){ var k = sw.getAttribute("data-wkrow"); if(k===kv[0] && sl[k]!==undefined) sw.scrollLeft = sl[k]; }); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".wkswipe"), function(sw){ var on = sw.querySelector(".swc.on"); if(on && !sw.scrollLeft){ try{ sw.scrollLeft = Math.max(0, on.offsetLeft - 12); }catch(e){} } });
   Array.prototype.forEach.call(document.querySelectorAll("[data-wkplan]"), function(b){ b.onclick = function(){ var r = byKey(b.getAttribute("data-wkplan")); var ok = planDayRow(r); weekV.msg = ok? "Planned "+r.day.label+"." : (weekV.msg || ""); sugKey = null; save(); var y = window.scrollY||0; render(); window.scrollTo(0,y); if(ok) toast("Planned "+r.day.label+"."); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-wkedit]"), function(b){ b.onclick = function(){ weekV.edit[b.getAttribute("data-wkedit")] = true; var y = window.scrollY||0; render(); window.scrollTo(0,y); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-wkrm]"), function(b){ b.onclick = function(){ var k = b.getAttribute("data-wkrm"), e = histEntry(k); if(e && e.planned){ sync.tomb["w_"+e.id] = 1; wlog = wlog.filter(function(w){ return w.id!==e.id; }); save(); } var y = window.scrollY||0; render(); window.scrollTo(0,y); }; });
