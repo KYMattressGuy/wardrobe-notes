@@ -323,6 +323,23 @@ details.adjust .row{margin-bottom:4px}
 <style>.layerpanel{margin-top:12px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line,#e5e0d8)}.layerpanel select{width:100%;margin-bottom:8px}.layerpanel .piece button{flex:0 0 auto;margin-left:auto}</style>
 <style>header{position:relative}header .kicker{padding-right:52px}.menubtn{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 18px);width:38px;height:38px;border-radius:50%;border:0;background:var(--fill,rgba(118,118,128,.14));color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.menubtn svg{width:22px;height:22px;fill:currentColor}.menubtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff)}.menurow{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-top:.5px solid var(--line);padding:15px 2px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}.menurow:first-child{border-top:0}.menurow .chev{color:var(--muted);font-size:20px}.menurow small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.backrow{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;padding:4px 0 10px;cursor:pointer}</style>
 <style>.qkinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.qkind,.qcolor{border:0;border-radius:999px;padding:9px 14px;min-height:40px;font:inherit;font-size:15px;background:var(--fill,rgba(118,118,128,.14));color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px}.qkind[aria-pressed="true"],.qcolor[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff);font-weight:600}.qcolor i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(128,128,128,.5);display:inline-block}</style>
+<style>
+.swipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;margin:0 -2px 12px;padding:2px 2px 6px;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.swc{flex:0 0 132px;scroll-snap-align:start;border:1.5px solid var(--line);border-radius:16px;background:var(--card);padding:6px;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.swc.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--tint)}
+.swc .sg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.swc .sp{aspect-ratio:1/1;border-radius:9px;background-size:contain;background-repeat:no-repeat;background-position:center;background-color:var(--fill)}
+.swc .sn{display:block;font-size:11px;font-weight:600;color:var(--ink);margin:5px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .in{align-items:flex-end}
+nav button.navadd{padding:0 0 6px;color:var(--ink);position:relative}
+nav button.navadd .nb{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);margin-top:-18px;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+nav button.navadd .nb svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.2}
+nav button.navadd[aria-current="page"] .nb{box-shadow:0 0 0 3px var(--tint),0 4px 14px rgba(0,0,0,.28)}
+nav button.navadd[aria-current="page"]{color:var(--ink)}
+nav button.navadd span{font-size:10px;margin-top:2px}
+.swc .sn.s2{color:var(--muted);font-weight:500;margin-top:0;margin-bottom:2px}
+</style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
 <body>
 <div id="app">
@@ -2719,6 +2736,25 @@ function wireBold(){
     var act = document.getElementById("modeact"); if(act) act.hidden = true; toast("Saved. "+MODES[effMode()].label+" is now your default for "+ctxInfo(ctx.where).label.toLowerCase()+".");
   };
 }
+/* ---- Today: a row of outfit cards you swipe sideways, like flipping through a rack ---- */
+function swipeCardHTML(o, i, on){
+  var ps = [o.outer || o.mid || o.top, o.outer? o.top : null, o.bottom, o.shoes].filter(Boolean);
+  if(ps.length<4 && o.mid && o.outer) ps.splice(1,0,o.mid);
+  ps = ps.slice(0,4);
+  var cells = ps.map(function(q){ var st = q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q); return '<div class="sp" style="'+st+'"></div>'; }).join("");
+  return '<button type="button" class="swc'+(on? " on" : "")+'" data-sw="'+i+'" aria-label="Outfit '+(i+1)+(on? ", showing now" : "")+'" aria-pressed="'+(!!on)+'"><div class="sg">'+cells+'</div><span class="sn">'+esc((o.top||o.bottom||{}).name||"Outfit")+'</span><span class="sn s2">'+esc((o.top && o.bottom? o.bottom.name : (o.shoes||{}).name)||"")+'</span></button>';
+}
+function swipeStripHTML(list, sel){
+  if(!list || list.length<2) return "";
+  var idx = []; for(var i=0;i<list.length && idx.length<12;i++) idx.push(i);
+  if(sel>=12) idx = [sel].concat(idx.slice(0,11));
+  return '<div class="swipe" id="swipe" role="list" aria-label="Outfit ideas. Swipe sideways.">'+idx.map(function(i){ return swipeCardHTML(list[i], i, i===sel && !custom); }).join("")+'</div>';
+}
+function wireSwipe(list){
+  var el = document.getElementById("swipe"); if(!el) return;
+  var on = el.querySelector(".swc.on"); if(on){ try{ el.scrollLeft = Math.max(0, on.offsetLeft - 12); }catch(e){} }
+  Array.prototype.forEach.call(el.querySelectorAll("[data-sw]"), function(b){ b.onclick = function(){ rank = +b.getAttribute("data-sw"); resetPick(); render(); }; });
+}
 function renderToday(){
   setHeader("Today", ctx.temp+"°F, "+ctx.sky+" · "+ctxInfo(ctx.where).label);
   if(ctx.req && !suggestions(ctx).length){ delete ctx.req; sugKey = null; }
@@ -2748,6 +2784,7 @@ function renderToday(){
     h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
     var panel = qp==="where"? BW+BC : qp==="wx"? BT+BS : qp==="style"? boldHTML() : qp==="more"? BK+BU : "";
     if(panel) h += '<div class="card row qpanel">'+panel+'</div>';
+    h += swipeStripHTML(list, rank % list.length);
     h += '<div class="card hero"><span class="cap">Suggested outfit</span>'+reqHTML()+'<div id="obox">'+outfitInner(o)+'</div></div>';
     h += (wxTop? "" : wxc);
     h += fewPiecesCard()+'<div id="favhost">'+favCard()+'</div>';
@@ -2763,7 +2800,7 @@ function renderToday(){
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(b){
     b.onclick = function(){ var k=b.parentNode.getAttribute("data-k"), v=b.getAttribute("data-v"); ctx[k] = k==="dressier"? v==="1" : v; if(k==="where" && v!=="client") todayPanel = null; if(k==="sky") todayPanel = null; rank=0; resetPick(); save(); render(); };
   });
-  wireOutfit(o); wireBold(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
+  wireSwipe(list); wireOutfit(o); wireBold(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
   var ad = document.getElementById("adjust"); if(ad) ad.ontoggle = function(){ adjustOpen = ad.open; };
   var md = document.getElementById("moredet"); if(md) md.ontoggle = function(){ moreOpen = md.open; };
 }
@@ -4061,7 +4098,7 @@ function render(){
   expireNote(); expireMate(); applyTheme();
   var grp = NAVGROUP[tab] || tab; if(grp==="outfits") lastSub.outfits = tab; if(grp==="closet") lastSub.closet = tab;
   var nav = document.getElementById("nav");
-  nav.innerHTML = [["today","Today"],["closet","Closet"],["outfits","Outfits"],["shop","Shop"],["add","Add"]].map(function(t){ return '<button type="button" data-t="'+t[0]+'"'+(grp===t[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+NAVICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'; }).join("");
+  nav.innerHTML = [["today","Today"],["closet","Closet"],["add","Add"],["outfits","Outfits"],["shop","Shop"]].map(function(t){ if(t[0]==="add") return '<button type="button" class="navadd" data-t="add" aria-label="Add a piece"'+(grp==="add"?' aria-current="page"':"")+'><span class="nb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Add</span></button>'; return '<button type="button" data-t="'+t[0]+'"'+(grp===t[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+NAVICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'; }).join("");
   Array.prototype.forEach.call(nav.querySelectorAll("button"), function(b){ b.onclick=function(){ var t=b.getAttribute("data-t"); if(t!=="add"){ draft=null; editing=null; } var dest = t==="outfits"? lastSub.outfits : t==="closet"? lastSub.closet : t; if(dest!==tab) resetPick(); tab=dest; render(); window.scrollTo(0,0); }; });
   var mb = document.getElementById("menubtn"); if(mb){ mb.setAttribute("aria-pressed", String(tab==="more")); mb.onclick = toggleMenu; }
   if(tab==="more"){ renderMore(); return; }
