@@ -378,6 +378,8 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .tsheet p{font-size:16px;line-height:1.45;margin:0 0 12px;color:var(--ink)}
 .tstep{font-size:12px;color:var(--muted);text-align:center;margin-bottom:4px}
 .tdots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--accent);width:20px;border-radius:4px}
+.gaprow{padding:12px 0;border-top:1px solid var(--line)}.gaprow:first-of-type{border-top:0}
+.slinks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.slinks a{padding:6px 11px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
 .tdemo{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0 4px;min-height:60px;overflow:hidden}
 .tdchip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}.tdchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tdcard{width:54px;height:64px;border-radius:12px;border:1px solid var(--line);background:var(--fill);flex:none}.tdcard.on{border:2px solid var(--accent)}.tdcard.half{opacity:.5}
@@ -2052,13 +2054,14 @@ function localVerdict(ni, im, price){
   var pr = parseFloat(price); if(pr>0 && total>0) t += "\nPRICE: At $"+(pr%1? pr.toFixed(2) : pr)+", that is about $"+(pr/total<1? (pr/total).toFixed(2) : Math.round(pr/total))+" per outfit it adds.";
   return t+"\nThis is advice. You make the call.";
 }
-function runShopLocal(){
+function runShopLocal(done){
   var kind = shopQKind(); if(!kind || !shopQ.color || shop.busy) return;
   var a = kind.at, name = quickName(shopQ.color, kind.label);
   var ni = cleanShopItem({name:name, cat:shopQ.cat, color:shopQ.color, warmth:a.warmth, formal:a.formal, waterproof:!!a.waterproof, pattern:a.pattern, fabric:a.fabric, role:(shopQ.cat==="top" && a.role==="mid")? "mid" : "base"}, name);
   shop.photo = ""; shop.note = shopQ.price? "$"+shopQ.price : ""; shop.err = ""; shop.item = ni; shop.impact = null; shop.text = ""; shop.busy = "Counting outfits…"; if(tab==="shop") render();
   buyImpact(ni, function(n, t){ var g = document.getElementById("sqgo"); if(g) g.textContent = "Counting outfits ("+n+" of "+t+")…"; }).then(function(imp){
     shop.impact = imp; shop.text = localVerdict(ni, imp, shopQ.price); shop.busy = ""; if(tab==="shop") render();
+    if(done) done();
   });
 }
 function wireShopQ(){
@@ -2099,11 +2102,156 @@ function runShop(){
     });
   }).catch(function(e){ shop.err = shopErr(e); }).then(fin);
 }
+/* ---- Gaps: what your closet is missing, ranked by the new outfits a piece would add.
+   Every outgoing store link goes through storeUrl(). To earn affiliate commission later, fill in AFFILIATE for a store
+   (a function that takes the plain link and returns the tagged link). Nothing else needs to change. ---- */
+var AFFILIATE = {};
+var STORES = [
+  {id:"vinted", name:"Vinted", url:"https://www.vinted.com/catalog?search_text="},
+  {id:"poshmark", name:"Poshmark", url:"https://poshmark.com/search?type=listings&query="},
+  {id:"ebay", name:"eBay", url:"https://www.ebay.com/sch/i.html?_nkw="},
+  {id:"rack", name:"Nordstrom Rack", url:"https://www.nordstromrack.com/sr?keyword="},
+  {id:"amazon", name:"Amazon", url:"https://www.amazon.com/s?k="},
+  {id:"google", name:"Google Shopping", url:"https://www.google.com/search?tbm=shop&q="}
+];
+function storeUrl(st, q){ var u = st.url+encodeURIComponent(q), a = AFFILIATE[st.id]; return typeof a==="function"? a(u, q) : u; }
+function affiliateOn(){ return Object.keys(AFFILIATE).length>0; }
+function gapQuery(g){ var who = (ctx.rules||"both")==="men"? "men's " : ((ctx.rules||"both")==="women"? "women's " : ""); return who+colorName(g.color).toLowerCase()+" "+g.kind.toLowerCase(); }
+function gapColors(cat, label){
+  var by = {"Jeans":["denim","black","gray"], "Shorts":["tan","navy","olive"], "Dress shoes":["black","brown"], "Loafers":["brown","black","tan"], "Boots":["brown","black","tan"], "Hiking boots":["brown","tan","black"], "Sandals":["brown","tan","black"], "Sneakers":["white","black","gray","navy"], "Blazer":["navy","gray","black","tan"], "Overcoat":["navy","black","gray","tan"]};
+  if(by[label]) return by[label];
+  return {top:["white","navy","gray","black","cream","denim"], bottom:["navy","gray","tan","black","olive"], outer:["navy","black","tan","olive","gray","brown"], shoes:["black","brown","tan","white","gray"]}[cat] || ["navy","gray","black"];
+}
+function gapScenarios(){
+  var m = new Date().getMonth(), cold = (m>=10 || m<=2), hot = (m>=5 && m<=7);
+  var list = SCEN.map(function(sc){ return {label:sc.label, c:sc.c, w:hot? 0.4 : 1}; });
+  list.push({label:"Warm work day", c:{temp:84, sky:"clear", where:"store"}, w:cold? 0.4 : 1});
+  list.push({label:"Warm day off", c:{temp:84, sky:"clear", where:"dayoff"}, w:cold? 0.4 : 1});
+  return list;
+}
+var KINDRX = {
+  "Tee":/\btee\b|t-?shirt/i, "Polo":/polo/i, "Long-sleeve tee":/long[- ]?sleeve/i, "Henley":/henley/i, "Oxford shirt":/oxford/i, "Dress shirt":/dress shirt|button[- ]?(up|down)|poplin/i,
+  "Flannel shirt":/flannel/i, "Sweater":/sweater|jumper|pullover|crew ?neck|knit/i, "Cardigan":/cardigan/i, "Quarter-zip":/quarter|1\/4|qtr/i, "Hoodie":/hoodie|hooded|sweatshirt/i,
+  "Jeans":/jean/i, "Chinos":/chino|khaki/i, "Dress pants":/dress pant|slacks|trouser|wool pant/i, "Cargo pants":/cargo/i, "Joggers":/jogger|sweatpant/i, "Shorts":/short/i,
+  "Blazer":/blazer|sport ?coat/i, "Overcoat":/overcoat|topcoat|pea ?coat/i, "Field jacket":/field|chore|barn|waxed|canvas jacket/i, "Denim jacket":/denim jacket|jean jacket|trucker/i,
+  "Leather jacket":/leather jacket|bomber|moto/i, "Rain jacket":/rain|shell|waterproof|windbreaker/i, "Winter coat":/parka|winter|puffer|down jacket|insulated|coat/i,
+  "Sneakers":/sneaker|trainer|runner|running/i, "Loafers":/loafer|moccasin|slip[- ]?on/i, "Dress shoes":/dress shoe|derby|brogue|wingtip|oxford/i, "Boots":/boot/i, "Hiking boots":/hik|trail/i, "Sandals":/sandal|slide|flip/i
+};
+function kindOwned(cat, label, at){
+  var rx = KINDRX[label];
+  return items.some(function(x){
+    if(status(x)!=="own" || x.cat!==cat) return false;
+    if(rx && rx.test(x.name||"")){ if(label==="Boots" && /hik|trail/i.test(x.name)) return false; return true; }
+    var fab = String(x.fabric||"").toLowerCase();
+    return !!at.fabric && ["cotton","unknown","synthetic"].indexOf(at.fabric)<0 && fab===at.fabric && (x.formal||2)===at.formal && Math.abs((x.warmth||2)-at.warmth)<=0;
+  });
+}
+function gapSig(){ return items.filter(function(x){ return status(x)==="own"; }).map(function(x){ return x.id; }).join(","); }
+var gaps = {busy:"", list:null, thin:[], early:false, sig:"", err:false};
+function gapFind(prog){
+  return new Promise(function(resolve){
+    try{
+      if(!ownCount("top") || !ownCount("bottom")) return resolve({early:true});
+      var scen = gapScenarios().map(function(sc){
+        var c = {temp:sc.c.temp, sky:sc.c.sky, where:sc.c.where, dressier:!!sc.c.dressier, under:"none", socks:"off"};
+        var b = enumWith(c, null).filter(function(o){ return o.warn.length===0; });
+        return {label:sc.label, w:sc.w, c:c, top:b.reduce(function(m,o){ return o.score>m? o.score : m; }, 0), n:b.length};
+      });
+      var cands = [];
+      ["top","bottom","outer","shoes"].forEach(function(cat){
+        quickList(cat).forEach(function(k){
+          gapColors(cat, k.label).forEach(function(col){
+            var a = k.at, name = quickName(col, k.label);
+            var ni = cleanShopItem({name:name, cat:cat, color:col, warmth:a.warmth, formal:a.formal, waterproof:!!a.waterproof, pattern:a.pattern, fabric:a.fabric, role:(cat==="top" && a.role==="mid")? "mid" : "base"}, name);
+            var dup = items.some(function(x){ return status(x)==="own" && !x.uniform && x.cat===ni.cat && x.color===ni.color && (x.role||"base")===ni.role && (x.formal||2)===ni.formal && Math.abs((x.warmth||2)-ni.warmth)<=1; });
+            if(dup || onWishlist(name) || kindOwned(cat, k.label, a)) return;
+            cands.push({ni:ni, cat:cat, kind:k.label, color:col, name:name, at:a});
+          });
+        });
+      });
+      var dressyThin = scen.filter(function(sc){ return sc.n<=2 && sc.w>=1 && (sc.c.where==="client" || sc.c.where==="dinner"); }).map(function(sc){ return sc.label; });
+      var i = 0;
+      (function next(){
+        var stop = Math.min(cands.length, i+4);
+        for(; i<stop; i++){
+          var cd = cands[i]; cd.rows = []; cd.val = 0; cd.total = 0; cd.fills = [];
+          cd.dressy = dressyThin && cd.at.formal===3 && !items.some(function(x){ return status(x)==="own" && x.cat===cd.cat && (x.formal||2)>=3; });
+          scen.forEach(function(sc){
+            var all = enumWith(sc.c, cd.ni).filter(function(o){ return o.warn.length===0; });
+            var cnt = all.filter(function(o){ return o.score >= sc.top-1.0; }).length;
+            cd.rows.push({label:sc.label, count:cnt, w:sc.w});
+            cd.total += cnt; cd.val += sc.w*Math.min(cnt, 15);
+            if(sc.n<=2 && sc.w>=1 && cnt>=3) cd.fills.push(sc.label);
+          });
+        }
+        if(prog) prog(Math.round(i/Math.max(1,cands.length)*100));
+        if(i<cands.length) return setTimeout(next, 0);
+        var maxCat = {}, maxAll = 1;
+        cands.forEach(function(cd){ maxCat[cd.cat] = Math.max(maxCat[cd.cat]||1, cd.val); maxAll = Math.max(maxAll, cd.val); });
+        cands.forEach(function(cd){ cd.score = (cd.total<3 && !cd.dressy)? -1 : (cd.dressy? 50 : 0) + cd.fills.length*100 + 20 + (cd.val/maxCat[cd.cat])*10 + (cd.val/maxAll)*3; });
+        var bestKind = {};
+        cands.forEach(function(cd){ var k = cd.cat+"|"+cd.kind; if(cd.score>=0 && (!bestKind[k] || cd.score>bestKind[k].score)) bestKind[k] = cd; });
+        var ranked = Object.keys(bestKind).map(function(k){ return bestKind[k]; }).sort(function(a,b){ return b.score-a.score; });
+        var perCat = {}, out = [], dressyN = 0;
+        ranked.forEach(function(cd){ if(out.length>=5) return; if(cd.dressy && dressyN>=3) return; perCat[cd.cat] = perCat[cd.cat]||0; if(perCat[cd.cat]>=2) return; perCat[cd.cat]++; if(cd.dressy) dressyN++; out.push(cd); });
+        out.forEach(function(cd){
+          var useful = cd.rows.filter(function(r){ return r.count>0; }).sort(function(a,b){ return b.count-a.count; }).slice(0,2);
+          var catWord = {top:"tops", bottom:"pants", outer:"outerwear", shoes:"shoes"}[cd.cat];
+          cd.why = (cd.dressy? "You own no dressy "+catWord+", and "+dressyThin.join(" and ").toLowerCase()+" come up thin. " : "") + (cd.fills.length? "You have little or nothing for: "+cd.fills.join(", ").toLowerCase()+". This helps there. " : "") +
+            (cd.total>=3? "It adds "+cd.total+" outfit"+(cd.total===1? "" : "s")+" that match or come close to your best, mostly for "+useful.map(function(r){ return r.label.toLowerCase()+" ("+r.count+")"; }).join(" and ")+"." : "It works best together with other dressy pieces.");
+        });
+        resolve({list:out, thin:scen.filter(function(sc){ return sc.n<=2 && sc.w>=1; }).map(function(sc){ return sc.label; })});
+      })();
+    }catch(e){ resolve({list:[], thin:[], err:true}); }
+  });
+}
+function gapsRun(){
+  if(gaps.busy) return;
+  gaps.busy = "Trying pieces…"; if(tab==="shop") render();
+  gapFind(function(p){ var g = document.getElementById("gapgo"); if(g) g.textContent = "Trying pieces… "+p+"%"; }).then(function(res){
+    gaps.busy = ""; gaps.early = !!res.early; gaps.err = !!res.err; gaps.list = res.list || []; gaps.thin = res.thin || []; gaps.sig = gapSig(); if(tab==="shop") render();
+  });
+}
+function gapSizeText(cat){ var D = ctx.sizeDef || {}; if(cat==="shoes") return D.shoes? "size "+D.shoes : ""; if(cat==="bottom") return D.waist? "waist "+D.waist+(D.inseam? ", inseam "+D.inseam : "") : ""; return D.top? "size "+D.top : ""; }
+function gapsHTML(){
+  var h = '<div class="card"><b>What is your closet missing?</b><p class="hint">I try many kinds of pieces against what you own, count the new outfits each would make, and list the ones that help most. Then you can search the stores for them.</p>';
+  h += '<div class="actions"><button class="primary" type="button" id="gapgo"'+(gaps.busy? " disabled" : "")+'>'+(gaps.busy? esc(gaps.busy) : (gaps.list? "Look again" : "Find my gaps"))+'</button></div>';
+  if(gaps.early) h += '<p class="hint">Add at least one top and one bottom first, ideally shoes, so I have something to count against.</p>';
+  else if(gaps.err) h += '<p class="hint">Something went wrong while looking. Try again in a moment.</p>';
+  else if(gaps.list){
+    if(gaps.sig!==gapSig()) h += '<p class="hint">Your closet has changed since this look. Tap Look again for fresh results.</p>';
+    if(gaps.thin.length) h += '<p class="hint">Right now you are thin for: <b>'+gaps.thin.map(function(t){ return esc(t.toLowerCase()); }).join(", ")+'</b>.</p>';
+    if(!gaps.list.length) h += '<p class="why">Your closet is well covered. Nothing I tried would add much.</p>';
+    gaps.list.forEach(function(g, i){
+      var sz = gapSizeText(g.cat), q = gapQuery(g);
+      h += '<div class="gaprow"><div class="nm"><b>'+esc(g.name)+'</b> <span class="rvpri">'+esc(["top","bottom","outer","shoes"].indexOf(g.cat)>=0? {top:"top",bottom:"pants",outer:"outerwear",shoes:"shoes"}[g.cat] : g.cat)+'</span></div><div class="why">'+esc(g.why)+'</div>'+
+        (sz? '<div class="why">Your usual '+esc(sz)+'.</div>' : "")+
+        '<div class="actions" style="margin-top:6px"><button class="ghost" type="button" data-gc="'+i+'">Check this one</button><button class="ghost" type="button" data-gw="'+i+'"'+(onWishlist(g.name)? " disabled" : "")+'>'+(onWishlist(g.name)? "On your wishlist" : "Save to wishlist")+'</button></div>'+
+        '<div class="slinks"><span class="hint" style="margin:0">Search:</span>'+STORES.map(function(st){ return '<a href="'+esc(storeUrl(st, q)).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener noreferrer'+(AFFILIATE[st.id]? " sponsored" : "")+'">'+esc(st.name)+'</a>'; }).join("")+'</div></div>';
+    });
+    if(gaps.list.length && affiliateOn()) h += '<p class="hint">Some store links may earn Fit Check a small commission. That never changes what I recommend.</p>';
+  }
+  return h+'</div>';
+}
+function wireGaps(){
+  var g = document.getElementById("gapgo"); if(g) g.onclick = gapsRun;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gc]"), function(b){ b.onclick = function(){
+    var cd = gaps.list && gaps.list[+b.getAttribute("data-gc")]; if(!cd || shop.busy) return;
+    var idx = quickList(cd.cat).filter(function(k){ return k.label===cd.kind; })[0];
+    if(!idx) return;
+    shopQ = {cat:cd.cat, kind:idx.i, color:cd.color, price:"", keep:true};
+    runShopLocal(function(){ var e = document.getElementById("shopres"); if(e && e.scrollIntoView) e.scrollIntoView({behavior:"smooth", block:"start"}); });
+  }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gw]"), function(b){ b.onclick = function(){
+    var cd = gaps.list && gaps.list[+b.getAttribute("data-gw")]; if(!cd) return; var a = cd.at;
+    if(wishAdd({name:cd.name, cat:cd.cat, color:cd.color, warmth:a.warmth, formal:a.formal, waterproof:!!a.waterproof, pattern:a.pattern, fabric:a.fabric, role:(cd.cat==="top" && a.role==="mid")? "mid" : "base", why:cd.why})) render();
+  }; });
+}
 function renderShop(){
-  setHeader("Should I buy this?", "Pick a piece and I check it against your closet before you spend.");
+  setHeader("Shop smart", "See what your closet is missing, or check a piece before you spend.");
   var can = !!sampleFn, waiting = pendingReceipts().length;
   var h = (waiting? '<div class="card"><b>First, add your recent buys</b><p class="hint">'+waiting+' purchase'+(waiting===1? " is" : "s are")+' waiting in Closet under Purchases to add. Add them first so these outfit counts include what you just bought.</p><div class="actions"><button class="ghost" type="button" id="gorcpt">Go to purchases</button></div></div>' : "")+
-    '<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, Fit Check will not appear in the Share list. Instead, tap Share on the listing, then Copy, open Fit Check, and paste the link below.</p><label for="shoplink">Listing link or text</label><input id="shoplink" type="text" inputmode="url" autocomplete="off" placeholder="Press and hold here, then tap Paste"><div class="actions"><button class="primary" type="button" id="shoplinkgo">Use this listing</button><button class="ghost" type="button" id="shoppaste">Paste from clipboard</button></div>'+
+    gapsHTML()+'<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, Fit Check will not appear in the Share list. Instead, tap Share on the listing, then Copy, open Fit Check, and paste the link below.</p><label for="shoplink">Listing link or text</label><input id="shoplink" type="text" inputmode="url" autocomplete="off" placeholder="Press and hold here, then tap Paste"><div class="actions"><button class="primary" type="button" id="shoplinkgo">Use this listing</button><button class="ghost" type="button" id="shoppaste">Paste from clipboard</button></div>'+
     (shop.link? '<p class="hint">Checking: <a href="'+esc(shop.link).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+esc(shop.site || "the listing")+' listing</a></p>' : "")+'</div>' + shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
     (shop.photo? '<div class="photo-pick"><img class="lookimg" src="'+shop.photo+'" alt="The piece you are checking"></div>' : "")+
     '<div><label for="shopnote">Brand, name and price</label><input id="shopnote" type="text" maxlength="160" placeholder="for example: Faherty navy merino crew, $98" value="'+esc(shop.note).replace(/"/g,"&quot;")+'"></div>'+
@@ -2111,7 +2259,7 @@ function renderShop(){
     (shop.photo && can && !imgOK? '<p class="hint">Photo reading is not available in this viewer, so I will use your note only.</p>' : "")+
     (shop.err? '<p class="hint">'+esc(shop.err)+'</p>' : "")+'<p class="hint">Tip: for an online item, paste the name and price. I cannot open links.</p></div>');
   if(shop.item){
-    h += '<div class="card"><b>'+esc(shop.item.name)+'</b><p class="hint">'+esc(shop.item.color)+' · '+esc(shop.item.cat)+(shop.item.pattern!=="solid"? " · "+esc(shop.item.pattern) : "")+' · '+["","casual","smart casual","dressy"][shop.item.formal]+'</p>';
+    h += '<div class="card" id="shopres"><b>'+esc(shop.item.name)+'</b><p class="hint">'+esc(shop.item.color)+' · '+esc(shop.item.cat)+(shop.item.pattern!=="solid"? " · "+esc(shop.item.pattern) : "")+' · '+["","casual","smart casual","dressy"][shop.item.formal]+'</p>';
     if(shop.impact){
       var im = shop.impact, mx = Math.max(1, Math.max.apply(null, im.rows.map(function(r){return r.count;})));
       h += '<p class="hint" style="margin-top:10px">Outfits it makes that match or nearly match your best</p>'+im.rows.map(function(r){ return '<div class="rvrow"><span class="rvl" style="width:150px">'+esc(r.label)+'</span><span class="rvbar"><i style="width:'+Math.round(r.count/mx*100)+'%"></i></span><span class="rvn">'+r.count+'</span></div>'; }).join("");
@@ -2125,7 +2273,7 @@ function renderShop(){
   document.getElementById("view").innerHTML = h;
   var f = document.getElementById("shopfile"); if(f) f.onchange = function(e){ if(e.target.files && e.target.files[0]) shrink(e.target.files[0], 640, function(u){ shop.photo = u; shop.item = null; shop.impact = null; shop.text = ""; render(); }); };
   var g = document.getElementById("shopgo"); if(g) g.onclick = runShop;
-  wireShopQ();
+  wireShopQ(); wireGaps();
   var sw = document.getElementById("shopwish"); if(sw) sw.onclick = function(){
     var it = shop.item, why = (shop.text.match(/VERDICT:\s*([^\n]*)/)||[])[1] || "";
     if(wishAdd({name:it.name, cat:it.cat, color:it.color, warmth:it.warmth, formal:it.formal, waterproof:it.waterproof, pattern:it.pattern, fabric:it.fabric, role:it.role, photo:shop.photo, note:shop.note, why:why})) render();
@@ -4089,6 +4237,7 @@ var TOUR = [
   {tab:"review", rel:"2026-12-07", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
   {tab:"more", sub:"backup", rel:"2026-12-07", title:"Keep your closet safe", body:"Your closet lives on this phone, so back it up. Under Backup and restore, turn on Automatic backup and choose every day or every week. The app keeps recent copies on the phone and reminds you to save one to your Files. A home-screen app cannot run while it is closed, so this happens when you open it.", demo:"backup"},
   {tab:"shop", rel:"2026-12-08", title:"Share a listing to Fit Check", body:"Spotted something on Vinted or Poshmark? On Android, tap Share on the listing and choose Fit Check. On iPhone, copy the listing, then tap Paste a listing here. Fit Check fills in the name, price and color, and counts how many new outfits it would make.", demo:"share"},
+  {tab:"shop", rel:"2026-12-08b", title:"Find what your closet is missing", body:"On Shop, tap Find my gaps. Fit Check tries many kinds of pieces against your closet and lists the ones that would make the most new outfits, plus any situations you are thin for. Each one has quick search buttons for Vinted, Poshmark and other stores. Tap Check this one for a full verdict.", demo:"gaps"},
   {tab:"closet", rel:"2026-12-08", title:"Your purchases count right away", body:"In Closet, tap Check my purchase emails. Fit Check reads only your Vinted and Poshmark emails, finds what you bought, and lets you add each one with a tap, so outfit counts include it before you shop again.", demo:"mail"},
   {tab:"more", sub:"settings", rel:"2026-12-07", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
 ];
@@ -4104,6 +4253,7 @@ function tourDemoHTML(k){
   if(k==="bag") return '<div class="tdemo">'+chip("Day 1")+chip("Day 2",1)+chip("Day 3")+chip("Save my suitcase",1)+'</div>';
   if(k==="backup") return '<div class="tdemo">'+chip("Off")+chip("Every day")+chip("Every week",1)+'</div>';
   if(k==="share") return '<div class="tdemo">'+chip("Share")+chip("Fit Check",1)+'</div>';
+  if(k==="gaps") return '<div class="tdemo">'+chip("Find my gaps",1)+chip("Navy blazer")+chip("Vinted")+chip("Poshmark")+'</div>';
   if(k==="mail") return '<div class="tdemo">'+chip("Check my purchase emails",1)+chip("Add as new")+'</div>';
   if(k==="look") return '<div class="tdemo">'+chip("Auto")+chip("Light")+chip("Dark")+chip("Custom",1)+'</div>';
   return "";
@@ -4150,6 +4300,9 @@ var RELEASES = [
     ["Purchases from your emails","Check my purchase emails finds what you just bought on Vinted and Poshmark, so it counts before you shop again."],
     ["Add a purchase as a new piece","Purchases to add now has an Add as new button."],
     ["A box to paste listing links","On Shop, paste a Vinted or Poshmark link straight into the new box. This works on iPhone too."]
+  ]},
+  {id:"2026-12-08b", items:[
+    ["What is your closet missing?","On Shop, Find my gaps ranks the kinds of pieces that would make the most new outfits, with one-tap searches on Vinted, Poshmark, eBay and more."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
