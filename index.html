@@ -373,7 +373,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
-.tsheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:62vh;overflow:auto}
+.tsheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:82vh;overflow:auto}
 .tsheet h2{font-size:21px;margin:6px 0 6px;font-family:var(--display)}
 .tsheet p{font-size:16px;line-height:1.45;margin:0 0 12px;color:var(--ink)}
 .tstep{font-size:12px;color:var(--muted);text-align:center;margin-bottom:4px}
@@ -383,6 +383,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .tdcard{width:54px;height:64px;border-radius:12px;border:1px solid var(--line);background:var(--fill);flex:none}.tdcard.on{border:2px solid var(--accent)}.tdcard.half{opacity:.5}
 .tdplus{width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:32px;line-height:1}
 .tsheet .actions{display:flex;gap:10px}.tsheet .actions button{flex:1}
+.wnlist{list-style:none;margin:0 0 12px;padding:0}.wnlist li{padding:8px 0;border-top:.5px solid var(--line)}.wnlist li b{display:block;font-size:15px}.wnlist li span{display:block;font-size:14px;color:var(--muted);margin-top:1px}
 .tlink{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;padding:6px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
@@ -3848,14 +3849,14 @@ var TOUR = [
   {tab:"today", title:"Welcome to Fit Check", body:"This app keeps your closet in your pocket and suggests what to wear from the pieces you already own. This quick tour takes about a minute. You can leave at any time.", demo:"logo"},
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
   {tab:"today", title:"The big + button", body:"The round button in the middle of the bottom bar adds a piece to your closet. Take a photo, and the app guesses the type and color and cuts out the background. You always get to review and change anything before it saves.", demo:"plus"},
-  {tab:"closet", title:"Closet: your pieces", body:"Every piece you own lives here. Use the tabs under the title to jump between Tops, Pants, Outerwear and Shoes. Open Filter and sort to narrow things down. Tap any piece to see its page and build an outfit around it.", demo:"tabs"},
-  {tab:"week", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
+  {tab:"closet", rel:"2026-12-07", title:"Closet: your pieces", body:"Every piece you own lives here. Use the tabs under the title to jump between Tops, Pants, Outerwear and Shoes. Open Filter and sort to narrow things down. Tap any piece to see its page and build an outfit around it.", demo:"tabs"},
+  {tab:"week", rel:"2026-12-07", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
   {tab:"favs", title:"Favorites and folders", body:"Save outfits you love in Favorites and sort them into folders, such as Work or Dinner. Your favorites also show up as a swipe row at the bottom of Today.", demo:"folders"},
-  {tab:"review", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
-  {tab:"more", sub:"backup", title:"Keep your closet safe", body:"Your closet lives on this phone, so back it up. Under Backup and restore, turn on Automatic backup and choose every day or every week. The app keeps recent copies on the phone and reminds you to save one to your Files. A home-screen app cannot run while it is closed, so this happens when you open it.", demo:"backup"},
-  {tab:"more", sub:"settings", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
+  {tab:"review", rel:"2026-12-07", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
+  {tab:"more", sub:"backup", rel:"2026-12-07", title:"Keep your closet safe", body:"Your closet lives on this phone, so back it up. Under Backup and restore, turn on Automatic backup and choose every day or every week. The app keeps recent copies on the phone and reminds you to save one to your Files. A home-screen app cannot run while it is closed, so this happens when you open it.", demo:"backup"},
+  {tab:"more", sub:"settings", rel:"2026-12-07", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
 ];
-var tourI = -1;
+var tourI = -1, tourList = null;
 function tourDemoHTML(k){
   var chip = function(t,on){ return '<span class="tdchip'+(on? " on" : "")+'">'+t+'</span>'; };
   if(k==="logo") return '<div class="tdemo">'+logoMark(56)+'</div>';
@@ -3871,25 +3872,59 @@ function tourDemoHTML(k){
 }
 function tourGo(i){
   var el = document.getElementById("tour"); if(!el) return;
-  if(i<0 || i>=TOUR.length){ tourEnd(); return; }
-  tourI = i; var st = TOUR[i];
+  var L = tourList || TOUR;
+  if(i<0 || i>=L.length){ tourEnd(); return; }
+  tourI = i; var st = L[i];
   tab = st.tab; if(st.tab==="more"){ moreSub = st.sub || ""; }
   try{ render(); window.scrollTo(0,0); }catch(e){}
-  var last = i===TOUR.length-1;
+  var last = i===L.length-1;
   el.hidden = false;
-  el.innerHTML = '<div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ttl"><div class="tdots" aria-hidden="true">'+TOUR.map(function(_,j){ return '<i'+(j===i? ' class="on"' : '')+'></i>'; }).join("")+'</div><div class="tstep">Step '+(i+1)+' of '+TOUR.length+'</div>'+tourDemoHTML(st.demo)+'<h2 id="ttl">'+esc(st.title)+'</h2><p>'+esc(st.body)+'</p><div class="actions">'+(i>0? '<button class="ghost" type="button" id="tback">Back</button>' : '<button class="ghost" type="button" id="tskip">Skip tour</button>')+'<button class="primary" type="button" id="tnext">'+(last? "Done" : "Next")+'</button></div>'+(i>0 && !last? '<button class="tlink" type="button" id="tskip2">Skip tour</button>' : '')+'</div>';
+  el.innerHTML = '<div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ttl"><div class="tdots" aria-hidden="true">'+L.map(function(_,j){ return '<i'+(j===i? ' class="on"' : '')+'></i>'; }).join("")+'</div><div class="tstep">Step '+(i+1)+' of '+L.length+'</div>'+tourDemoHTML(st.demo)+'<h2 id="ttl">'+esc(st.title)+'</h2><p>'+esc(st.body)+'</p><div class="actions">'+(i>0? '<button class="ghost" type="button" id="tback">Back</button>' : '<button class="ghost" type="button" id="tskip">Skip tour</button>')+'<button class="primary" type="button" id="tnext">'+(last? "Done" : "Next")+'</button></div>'+(i>0 && !last? '<button class="tlink" type="button" id="tskip2">Skip tour</button>' : '')+'</div>';
   document.getElementById("tnext").onclick = function(){ tourGo(i+1); };
   var b = document.getElementById("tback"); if(b) b.onclick = function(){ tourGo(i-1); };
   var s1 = document.getElementById("tskip"), s2 = document.getElementById("tskip2"); if(s1) s1.onclick = tourEnd; if(s2) s2.onclick = tourEnd;
   try{ document.getElementById("tnext").focus(); }catch(e){}
 }
-function tourStart(){ tourGo(0); }
+function tourStart(){ tourList = null; seenNow(); tourGo(0); }
 function tourEnd(){
   var el = document.getElementById("tour"); if(el){ el.hidden = true; el.innerHTML = ""; }
-  tourI = -1; ctx.tourDone = true; save();
+  tourI = -1; tourList = null; ctx.tourDone = true; seenNow(); save();
   tab = "today"; moreSub = ""; try{ render(); window.scrollTo(0,0); }catch(e){}
 }
 try{ document.addEventListener("keydown", function(e){ if(e.key==="Escape" && tourI>=0) tourEnd(); }); }catch(e){}
+
+
+/* ---- What is new: when the app has been updated, say what changed and offer a short tour of just the new parts.
+   To add a release: put a new entry at the END of RELEASES, and tag the matching tour steps with rel:"<id>". ---- */
+var RELEASES = [
+  {id:"2026-12-07", items:[
+    ["Swipe rows on the Week page","Each day shows outfit ideas for its weather and occasion. Swipe and tap one."],
+    ["Trip packing, day by day","Swipe a row of outfits for each travel day, pick your favorites, and save your suitcase."],
+    ["Light, Dark and Custom looks","Custom colors the app from the shades in your own closet. Find it in Settings."],
+    ["Automatic backup","Choose every day or every week. Copies are kept on your phone, with a reminder to save one to your Files."],
+    ["A cleaner Closet","Bigger photos with the name and date added underneath."],
+    ["A tour of the app","Replay it any time from the menu, under Take the tour."]
+  ]}
+];
+function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
+function seenNow(){ ctx.seenRel = RELEASES[RELEASES.length-1].id; }
+function unseenReleases(){ var si = ctx.seenRel? relIndex(ctx.seenRel) : -1; return RELEASES.slice(si+1); }
+function whatsNewShow(all){
+  var el = document.getElementById("tour"); if(!el) return;
+  var rel = all? RELEASES.slice(-1) : unseenReleases(); if(!rel.length) return;
+  var items = []; rel.forEach(function(r){ items = items.concat(r.items); });
+  var ids = {}; rel.forEach(function(r){ ids[r.id] = 1; });
+  var steps = TOUR.filter(function(t){ return t.rel && ids[t.rel]; });
+  el.hidden = false; tourI = 99;
+  el.innerHTML = '<div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ttl"><h2 id="ttl" style="margin-top:2px">What is new</h2><p style="margin-bottom:8px">Fit Check has been updated. Here is what changed:</p><ol class="wnlist">'+items.map(function(it){ return '<li><b>'+esc(it[0])+'</b><span>'+esc(it[1])+'</span></li>'; }).join("")+'</ol><div class="actions"><button class="ghost" type="button" id="wngot">Got it</button>'+(steps.length? '<button class="primary" type="button" id="wnshow">Show me</button>' : '')+'</div></div>';
+  function close(){ el.hidden = true; el.innerHTML = ""; tourI = -1; seenNow(); save(); }
+  document.getElementById("wngot").onclick = close;
+  var sh = document.getElementById("wnshow"); if(sh) sh.onclick = function(){ close(); tourList = steps; tourGo(0); };
+  try{ (sh || document.getElementById("wngot")).focus(); }catch(e){}
+}
+function whatsNewCheck(){
+  try{ if(ctx.onboarded && items.length && tourI<0 && unseenReleases().length) whatsNewShow(false); }catch(e){}
+}
 
 /* ---- First run, sample closet, backup and restore, "about you" ---- */
 function fixTaste(){ if(ctx.taste===undefined && items.some(function(x){ return /^cap\d/.test(x.id); })) ctx.taste = "earth tones, cream and oatmeal, wine and burgundy, charcoal and black"; if(ctx.rules===undefined && items.some(function(x){ return /^cap\d/.test(x.id); })) ctx.rules = "men"; }
@@ -4147,7 +4182,7 @@ function wireSettings(){
 
 /* ---- Menu (top-right button): Settings, Backup, Rulebook, About, Send feedback ---- */
 var moreSub = "", prevTab = "today";
-var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","The rulebook","Every rule the stylist follows"],["tour","Take the tour","A one-minute walk through the app"],["about","About","What this app is"],["feedback","Tester feedback","Tell me what you like and what you do not"]];
+var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","The rulebook","Every rule the stylist follows"],["new","What is new","The latest additions"],["tour","Take the tour","A one-minute walk through the app"],["about","About","What this app is"],["feedback","Tester feedback","Tell me what you like and what you do not"]];
 function logoMark(px){
   return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><rect width="512" height="512" rx="112" fill="#8a5a3b"/><path d="M256 186 V160 Q256 140 278 130 Q304 118 302 96 Q300 74 276 74 Q252 74 246 98" fill="none" stroke="#f6f0e6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polygon points="256,184 90,312 422,312" fill="#f6f0e6" stroke="#f6f0e6" stroke-width="22" stroke-linejoin="round"/><path d="M196 270 L232 298 L298 244" fill="none" stroke="#8a5a3b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
@@ -4158,7 +4193,7 @@ function renderMore(){
   if(!moreSub){
     setHeader("Menu", "Settings and extras");
     document.getElementById("view").innerHTML = '<div class="card" style="padding:4px 16px">'+MENU_ROWS.map(function(r){ return '<button type="button" class="menurow" data-m="'+r[0]+'"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><span class="chev">›</span></button>'; }).join("")+'</div><div class="actions"><button class="ghost" type="button" id="menuclose">Close menu</button></div>';
-    Array.prototype.forEach.call(document.querySelectorAll("[data-m]"), function(b){ b.onclick = function(){ var m = b.getAttribute("data-m"); if(m==="tour"){ tourStart(); return; } moreSub = m; render(); window.scrollTo(0,0); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-m]"), function(b){ b.onclick = function(){ var m = b.getAttribute("data-m"); if(m==="tour"){ tourStart(); return; } if(m==="new"){ whatsNewShow(true); return; } moreSub = m; render(); window.scrollTo(0,0); }; });
     document.getElementById("menuclose").onclick = closeMenu;
     return;
   }
@@ -4676,7 +4711,7 @@ function ptrInit(){
   document.addEventListener("touchcancel", function(){ ptr.y0 = null; ptr.d = 0; ptrPaint(0); }, {passive:true});
 }
 
-load(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
+load(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
 </html>
