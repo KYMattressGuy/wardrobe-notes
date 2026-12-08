@@ -2940,7 +2940,7 @@ function renderToday(){
     h += starterCard()+wxc+ctl+plan;
   } else {
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
-    h += firstOutfitCard()+lookBannerHTML(o)+(wxTop? wxc : "");
+    h += bkRemHTML()+firstOutfitCard()+lookBannerHTML(o)+(wxTop? wxc : "");
     var qp = todayPanel, skyL = ctx.sky.charAt(0).toUpperCase()+ctx.sky.slice(1), moreOn = (ctx.socks==="on" || (ctx.under||"none")!=="none");
     var pills = [["where", ctxInfo(ctx.where).label], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
     h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
@@ -2962,7 +2962,7 @@ function renderToday(){
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(b){
     b.onclick = function(){ var k=b.parentNode.getAttribute("data-k"), v=b.getAttribute("data-v"); ctx[k] = k==="dressier"? v==="1" : v; if(k==="where" && v!=="client") todayPanel = null; if(k==="sky") todayPanel = null; rank=0; resetPick(); save(); render(); };
   });
-  wireGoWeek(); if(ctx.wxLoc && fc.state==='idle') loadForecast();
+  wireGoWeek(); wireBkRem(); if(ctx.wxLoc && fc.state==='idle') loadForecast();
   wireSwipe(list); wireOutfit(o); wireBold(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
   var ad = document.getElementById("adjust"); if(ad) ad.ontoggle = function(){ adjustOpen = ad.open; };
   var md = document.getElementById("moredet"); if(md) md.ontoggle = function(){ moreOpen = md.open; };
@@ -3852,7 +3852,8 @@ var TOUR = [
   {tab:"week", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
   {tab:"favs", title:"Favorites and folders", body:"Save outfits you love in Favorites and sort them into folders, such as Work or Dinner. Your favorites also show up as a swipe row at the bottom of Today.", demo:"folders"},
   {tab:"review", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
-  {tab:"more", sub:"settings", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. Backup and restore keeps your closet safe. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
+  {tab:"more", sub:"backup", title:"Keep your closet safe", body:"Your closet lives on this phone, so back it up. Under Backup and restore, turn on Automatic backup and choose every day or every week. The app keeps recent copies on the phone and reminds you to save one to your Files. A home-screen app cannot run while it is closed, so this happens when you open it.", demo:"backup"},
+  {tab:"more", sub:"settings", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
 ];
 var tourI = -1;
 function tourDemoHTML(k){
@@ -3864,6 +3865,7 @@ function tourDemoHTML(k){
   if(k==="week") return '<div class="tdemo">'+chip("Today")+chip("Tomorrow",1)+chip("Wed")+chip("Thu")+'</div>';
   if(k==="folders") return '<div class="tdemo">'+chip("Work")+chip("Dinner",1)+chip("Weekend")+'</div>';
   if(k==="bag") return '<div class="tdemo">'+chip("Day 1")+chip("Day 2",1)+chip("Day 3")+chip("Save my suitcase",1)+'</div>';
+  if(k==="backup") return '<div class="tdemo">'+chip("Off")+chip("Every day")+chip("Every week",1)+'</div>';
   if(k==="look") return '<div class="tdemo">'+chip("Auto")+chip("Light")+chip("Dark")+chip("Custom",1)+'</div>';
   return "";
 }
@@ -3961,15 +3963,97 @@ function wireWelcome(){
   if(r && f){ r.onclick = function(){ f.click(); }; f.onchange = function(){ readBackupFile(f); }; }
 }
 function backupJSON(){ return JSON.stringify({app:"wardrobe-notes", v:1, saved:new Date().toISOString(), items:items, looks:looks, ratings:ratings, wlog:wlog, favs:favs, ctx:{taste:ctx.taste||""}}); }
-function downloadBackup(){
-  var name = "wardrobe-notes-backup-"+new Date().toISOString().slice(0,10)+".json";
+
+/* ---- Automatic backup: copies kept on this phone, plus a reminder to save a file copy. It runs when the app is opened, because a home-screen app cannot run while closed. ---- */
+var AB_KEEP = 7, abMem = [];
+function abDB(){
+  return new Promise(function(res, rej){
+    try{
+      if(typeof indexedDB==="undefined" || !indexedDB) return rej(new Error("no idb"));
+      var rq = indexedDB.open("wn-autobackups", 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore("b", {keyPath:"t"}); };
+      rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function abList(){
+  return abDB().then(function(db){ return new Promise(function(res, rej){ var r = db.transaction("b","readonly").objectStore("b").getAll(); r.onsuccess = function(){ res((r.result||[]).sort(function(x,y){ return y.t-x.t; })); }; r.onerror = function(){ rej(r.error); }; }); }, function(){ return abMem.slice().sort(function(x,y){ return y.t-x.t; }); });
+}
+function abAdd(rec){
+  return abDB().then(function(db){ return new Promise(function(res, rej){
+    var tx = db.transaction("b","readwrite"), st = tx.objectStore("b"); st.put(rec);
+    var all = st.getAll(); all.onsuccess = function(){ (all.result||[]).sort(function(x,y){ return y.t-x.t; }).slice(AB_KEEP).forEach(function(o){ st.delete(o.t); }); };
+    tx.oncomplete = function(){ res(true); }; tx.onerror = function(){ rej(tx.error); };
+  }); }, function(){ abMem.push(rec); abMem.sort(function(x,y){ return y.t-x.t; }); abMem = abMem.slice(0, AB_KEEP); return true; });
+}
+function abMode(){ var m = ctx.autoBk; return (m==="daily" || m==="weekly")? m : "off"; }
+function abDue(mode, last, now){
+  if(mode==="off") return false; if(!last) return true;
+  if(mode==="daily") return dkey(new Date(last)) !== dkey(new Date(now));
+  return now - last >= 7*86400000 - 3600000;
+}
+function abSnapshot(manual){
+  if(!items.length) return Promise.resolve(false);
+  var rec = {t:Date.now(), n:items.length, json:backupJSON(), manual:!!manual};
+  return abAdd(rec).then(function(){ ctx.autoBkAt = rec.t; save(); return true; }, function(){ return false; });
+}
+function abCheck(){
+  try{ if(abDue(abMode(), ctx.autoBkAt||0, Date.now())) return abSnapshot(false).then(function(ok){ if(ok && tab==="more" && moreSub==="backup") render(); return ok; }); }catch(e){}
+  return Promise.resolve(false);
+}
+function abFileDue(){
+  var m = abMode(); if(m==="off" || ctx.autoBkRemind===false || !items.length) return false;
+  return abDue(m, ctx.autoBkFileAt||0, Date.now());
+}
+function bkRemHTML(){
+  if(!abFileDue()) return "";
+  var m = abMode();
+  return '<div class="card" id="bkrem"><b>Your '+m+' backup is ready</b><p class="hint">A copy is already kept on this phone. Save one to your Files too, so you are covered if you lose the phone.</p><div class="actions"><button class="primary" type="button" id="bkrsave">Save a copy</button><button class="ghost" type="button" id="bkrlater">Not now</button></div></div>';
+}
+function wireBkRem(){
+  var sv = document.getElementById("bkrsave"); if(sv) sv.onclick = function(){ downloadBackup(function(ok){ if(ok){ ctx.autoBkFileAt = Date.now(); save(); render(); } }); };
+  var lt = document.getElementById("bkrlater"); if(lt) lt.onclick = function(){ ctx.autoBkFileAt = Date.now() - (abMode()==="weekly"? 5*86400000 : 0); save(); render(); };
+}
+var abListCache = null;
+function autoBackupHTML(){
+  var m = abMode();
+  var h = '<span class="lbl">Automatic backup</span><div class="seg" id="abseg">'+[["off","Off"],["daily","Every day"],["weekly","Every week"]].map(function(v){ return '<button type="button" data-ab="'+v[0]+'" aria-pressed="'+(m===v[0])+'">'+v[1]+'</button>'; }).join("")+'</div>';
+  if(m==="off") return h+'<p class="hint" style="margin-top:8px">Off. When on, the app keeps your last '+AB_KEEP+' copies on this phone, and nudges you to save a file copy too.</p>';
+  h += '<p class="hint" style="margin-top:8px">The app saves a copy the first time you open it each '+(m==="daily"? "day" : "week")+'. It keeps the last '+AB_KEEP+'. A home-screen app cannot run while it is closed, so this happens when you open it.</p>';
+  h += '<label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="abremind"'+(ctx.autoBkRemind===false? "" : " checked")+'> Also remind me to save a copy to my Files</label>';
+  h += '<div class="actions"><button class="ghost" type="button" id="abnow">Back up now</button></div>';
+  h += '<div id="ablist">'+(abListCache===null? '<p class="hint">Loading copies…</p>' : abListCache.length? '<b style="display:block;margin-top:10px">Copies on this phone</b>'+abListCache.map(function(r){ var d = new Date(r.t); return '<div class="rvout"><b>'+esc(d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+" at "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))+'</b><div class="why">'+r.n+' pieces'+(r.manual? " · saved by you" : "")+'</div><div class="actions"><button class="ghost" type="button" data-abr="'+r.t+'">Restore this copy</button></div></div>'; }).join("") : '<p class="hint">No copies yet. One is saved the next time you open the app, or tap Back up now.</p>')+'</div>';
+  return h;
+}
+function wireAutoBackup(){
+  Array.prototype.forEach.call(document.querySelectorAll("#abseg button"), function(b){ b.onclick = function(){ ctx.autoBk = b.getAttribute("data-ab"); save(); abListCache = null; render(); if(ctx.autoBk!=="off") abCheck().then(function(){ abRefreshList(); }); }; });
+  var rm = document.getElementById("abremind"); if(rm) rm.onchange = function(){ ctx.autoBkRemind = rm.checked; save(); };
+  var nw = document.getElementById("abnow"); if(nw) nw.onclick = function(){ abSnapshot(true).then(function(ok){ toast(ok? "Copy saved on this phone." : "Could not save a copy."); abRefreshList(); }); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-abr]"), function(b){ b.onclick = function(){
+    var t = +b.getAttribute("data-abr"), r = (abListCache||[]).filter(function(x){ return x.t===t; })[0]; if(r) restoreFrom(r.json);
+  }; });
+  if(m_needsList()) abRefreshList();
+}
+function m_needsList(){ return abMode()!=="off" && abListCache===null; }
+function abRefreshList(){ abList().then(function(l){ abListCache = l; var el = document.getElementById("ablist"); if(el && tab==="more" && moreSub==="backup"){ render(); } }); }
+function browserDownload(name, text){
   try{
-    if(!(window.claude && window.claude.use)){ toast("Downloads are not available here. Use Copy backup instead."); return; }
+    var blob = new Blob([text], {type:"application/json"}), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; a.style.display = "none"; document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ document.body.removeChild(a); URL.revokeObjectURL(url); }catch(e){} }, 4000);
+    return true;
+  }catch(e){ return false; }
+}
+function downloadBackup(cb){
+  var name = "wardrobe-notes-backup-"+new Date().toISOString().slice(0,10)+".json", done = (typeof cb==="function")? cb : function(){};
+  function fallback(){ if(browserDownload(name, backupJSON())){ toast("Backup saved. Look in your Downloads or Files."); done(true); } else { toast("Downloads are not available here. Use Copy backup instead."); done(false); } }
+  try{
+    if(!(window.claude && window.claude.use)){ fallback(); return; }
     window.claude.use("downloads").then(function(dl){
-      if(!dl){ toast("Downloads are not available here. Use Copy backup instead."); return; }
-      return dl.save({filename:name, data:backupJSON()}).then(function(){ toast("Backup saved."); }, function(e){ if(e && e.code==="declined") return; toast("Could not save the file. Use Copy backup instead."); });
-    }, function(){ toast("Downloads are not available here. Use Copy backup instead."); });
-  }catch(e){ toast("Downloads are not available here. Use Copy backup instead."); }
+      if(!dl){ fallback(); return; }
+      return dl.save({filename:name, data:backupJSON()}).then(function(){ toast("Backup saved."); done(true); }, function(e){ if(e && e.code==="declined") return; fallback(); });
+    }, fallback);
+  }catch(e){ fallback(); }
 }
 function copyBackup(){
   try{ navigator.clipboard.writeText(backupJSON()).then(function(){ toast("Backup copied. Paste it into a note or email to yourself."); }, function(){ toast("Copy was blocked here. Try Download backup."); }); }
@@ -3994,7 +4078,7 @@ function backupBody(){
   return '<p class="hint" style="margin-top:0">'+store+'</p>'+
     '<div class="actions"><button class="ghost" type="button" id="bkd">Download backup</button><button class="ghost" type="button" id="bkc">Copy backup</button><button class="ghost" type="button" id="bkr">Restore from file</button></div>'+
     '<input type="file" id="bkf" accept=".json,application/json" hidden>'+
-    '<label for="bkt">Or paste a backup here</label><textarea id="bkt" rows="3" placeholder="Paste backup text"></textarea><div class="actions"><button class="ghost" type="button" id="bkp">Restore pasted backup</button></div>';
+    '<label for="bkt">Or paste a backup here</label><textarea id="bkt" rows="3" placeholder="Paste backup text"></textarea><div class="actions"><button class="ghost" type="button" id="bkp">Restore pasted backup</button></div>'+autoBackupHTML();
 }
 function lookHTML(){
   var ch = themeChoice(), p = palette(), names = p.rank.slice(0,5);
@@ -4055,7 +4139,7 @@ function wireSettings(){
   var cv = document.getElementById("covsel"); if(cv) cv.onchange = function(){ if(cv.value==="any") delete ctx.cover; else ctx.cover = cv.value; setOpen = true; save(); toast("Saved."); };
   var fb = document.getElementById("fbsend"); if(fb) fb.onclick = sendFeedback;
   var bd = document.getElementById("bkd"); if(bd){
-    bd.onclick = downloadBackup; document.getElementById("bkc").onclick = copyBackup;
+    bd.onclick = function(){ downloadBackup(function(ok){ if(ok){ ctx.autoBkFileAt = Date.now(); save(); } }); }; document.getElementById("bkc").onclick = copyBackup; wireAutoBackup();
     var f = document.getElementById("bkf"); document.getElementById("bkr").onclick = function(){ f.click(); }; f.onchange = function(){ readBackupFile(f); };
     document.getElementById("bkp").onclick = function(){ restoreFrom(document.getElementById("bkt").value); };
   }
@@ -4592,7 +4676,7 @@ function ptrInit(){
   document.addEventListener("touchcancel", function(){ ptr.y0 = null; ptr.d = 0; ptrPaint(0); }, {passive:true});
 }
 
-load(); ptrInit(); setSyncNote(); startSync(); render(); startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
+load(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
 </html>
