@@ -2103,7 +2103,7 @@ function renderShop(){
   setHeader("Should I buy this?", "Pick a piece and I check it against your closet before you spend.");
   var can = !!sampleFn, waiting = pendingReceipts().length;
   var h = (waiting? '<div class="card"><b>First, add your recent buys</b><p class="hint">'+waiting+' purchase'+(waiting===1? " is" : "s are")+' waiting in Closet under Purchases to add. Add them first so these outfit counts include what you just bought.</p><div class="actions"><button class="ghost" type="button" id="gorcpt">Go to purchases</button></div></div>' : "")+
-    '<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, tap Share, then Copy, and come back here.</p><div class="actions"><button class="ghost" type="button" id="shoppaste">Paste a listing</button></div>'+
+    '<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, Fit Check will not appear in the Share list. Instead, tap Share on the listing, then Copy, open Fit Check, and paste the link below.</p><label for="shoplink">Listing link or text</label><input id="shoplink" type="text" inputmode="url" autocomplete="off" placeholder="Press and hold here, then tap Paste"><div class="actions"><button class="primary" type="button" id="shoplinkgo">Use this listing</button><button class="ghost" type="button" id="shoppaste">Paste from clipboard</button></div>'+
     (shop.link? '<p class="hint">Checking: <a href="'+esc(shop.link).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+esc(shop.site || "the listing")+' listing</a></p>' : "")+'</div>' + shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
     (shop.photo? '<div class="photo-pick"><img class="lookimg" src="'+shop.photo+'" alt="The piece you are checking"></div>' : "")+
     '<div><label for="shopnote">Brand, name and price</label><input id="shopnote" type="text" maxlength="160" placeholder="for example: Faherty navy merino crew, $98" value="'+esc(shop.note).replace(/"/g,"&quot;")+'"></div>'+
@@ -2132,6 +2132,10 @@ function renderShop(){
   };
   var nt = document.getElementById("shopnote"); if(nt) nt.oninput = function(){ shop.note = nt.value; };
   var sp = document.getElementById("shoppaste"); if(sp) sp.onclick = pasteShared;
+  var sl = document.getElementById("shoplinkgo"); if(sl) sl.onclick = function(){
+    var v = (document.getElementById("shoplink")||{}).value || "";
+    if(applyShared(parseShared("", v, ""))){ render(); toast("Got it. Check the type and color, then tap Check."); } else toast("Paste the listing link or text first.");
+  };
   var gr = document.getElementById("gorcpt"); if(gr) gr.onclick = function(){ tab = "closet"; filter = "all"; rcptOpen = true; render(); window.scrollTo(0,0); };
 }
 
@@ -3581,7 +3585,7 @@ var detBusy = false;
 function closeupBlock(d){
   var can = !!(sampleFn && imgOK), dt = d.detail;
   var info = dt? '<p class="hint"><b>Details:</b> '+esc(dt.summary||"read")+((dt.accents && dt.accents.length)? ' Accent colors: '+dt.accents.map(esc).join(", ")+'.' : "")+'</p>' : "";
-  return '<div class="photo-pick">'+thumb({photo:d.photo2||"", color:"unknown", cat:d.cat, name:""})+'<div style="flex:1"><label for="file2">Close-up (optional)</label><input id="file2" type="file" accept="image/*"><p class="hint">One photo of the whole piece above, one close-up here. Fill the frame with the fabric so thin stripes, flecks and trim colors show.</p>'+
+  return '<div class="photo-pick">'+thumb({photo:d.photo2||"", color:"unknown", cat:d.cat, name:""})+'<div style="flex:1"><label for="file2">Fabric close-up (optional, helps the app read color and pattern)</label><input id="file2" type="file" accept="image/*"><p class="hint">The photo above shows the whole piece. This one is only for the AI and is not shown in your closet. Fill the frame with the fabric so thin stripes, flecks and trim colors show. Skip it for plain solid pieces.</p>'+
     (d.photo2? '<div class="actions"><button class="ghost" id="detread" type="button"'+((can && !detBusy)? "" : " disabled")+'>'+(detBusy? "Reading…" : "Read the details")+'</button><button class="ghost danger" id="detclear" type="button">Remove close-up</button></div>'+(can? "" : '<p class="hint">Reading details needs a signed-in Claude view.</p>') : "")+info+'</div></div>';
 }
 function wireCloseup(d){
@@ -4144,7 +4148,8 @@ var RELEASES = [
   {id:"2026-12-08", items:[
     ["Share a listing to Fit Check","Share from the Vinted or Poshmark app on Android, or copy and paste on iPhone. Fit Check counts the outfits it would make."],
     ["Purchases from your emails","Check my purchase emails finds what you just bought on Vinted and Poshmark, so it counts before you shop again."],
-    ["Add a purchase as a new piece","Purchases to add now has an Add as new button."]
+    ["Add a purchase as a new piece","Purchases to add now has an Add as new button."],
+    ["A box to paste listing links","On Shop, paste a Vinted or Poshmark link straight into the new box. This works on iPhone too."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
