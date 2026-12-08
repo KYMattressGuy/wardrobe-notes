@@ -2679,12 +2679,53 @@ function wireRulebook(){ var d = document.getElementById("rbook"); if(d) d.ontog
 var curSk = null, stepsOpen = false, adjustOpen = false, moreOpen = false, todayPanel = null;
 /* ---- Add a layer: pick which layer, see the best pieces for this outfit, tap to add ---- */
 var layerOpen = false, layerSlot = "outer";
-var LAYER_SLOTS = [["under","Under layer (thermal)"],["mid","Middle layer (sweater, vest, flannel)"],["outer","Outer layer (jacket or coat)"]];
+var LAYER_SLOTS = [["under","Under layer (undershirt or thermal)"],["mid","Middle layer (sweater, vest, flannel)"],["outer","Outer layer (jacket or coat)"]];
 function copyOutfit(o){ var c = {}; Object.keys(o).forEach(function(k){ c[k] = o[k]; }); return c; }
 function rescoreOutfit(oc){ var r = scoreOutfit(oc, ctx); oc.score = r.score; oc.why = r.why; oc.warn = r.warn; oc.bent = r.bent; return oc; }
+/* Undershirts from your own closet: tees, tanks, crew necks and the like, ranked by how well they hide under the top. */
+var UNDER_NAME = /\b(tee|t-shirt|tshirt|undershirt|crew|tank|v-neck|vneck|henley|base layer)\b/i;
+var LIGHT_TOPS = ["white","cream","tan","pink","yellow","multi"];
+function undershirtFit(u, top){
+  var light = !top || LIGHT_TOPS.indexOf(top.color)>=0, c = u.color, sc = 0, note = "";
+  if(light){
+    if(c==="tan"){ sc = 3.2; note = "Skin tone, so it disappears under a light top"; }
+    else if(c==="white" || c==="cream"){ sc = 3; note = "Clean and light under a light top"; }
+    else if(c==="gray"){ sc = 2; note = "Soft gray, mostly hidden"; }
+    else if(c==="pink"){ sc = 1; note = "Light enough to blend"; }
+    else { sc = -3; note = "Dark, so it may show through a light top"; }
+  } else {
+    if(c==="white" || c==="gray"){ sc = 2.6; note = "Easy under a darker top"; }
+    else if(c==="black"){ sc = 2; note = "Hides well under a darker top"; }
+    else if(top && c===top.color){ sc = 2; note = "Matches your top, so nothing shows"; }
+    else if(c==="navy"){ sc = 1.5; note = "Dark, blends with your top"; }
+    else if(c==="tan"){ sc = 1; note = "Neutral under a darker top"; }
+    else { sc = 0; note = "Fine, though the color is bold"; }
+  }
+  if(/\b(tee|t-shirt|tshirt|undershirt|tank)\b/i.test(u.name)) sc += 0.5;
+  if(/henley/i.test(u.name)){ sc -= 0.5; note += ". A henley placket can peek out"; }
+  if((u.formal||1)>1) sc -= 2;
+  return {score:sc, note:note};
+}
+function undershirtList(o){
+  var top = o.top || null;
+  return items.filter(function(x){
+    if(status(x)!=="own" || (x.uniform && ctx.where!=="store")) return false;
+    if(x.role==="under") return false;
+    if(x.cat!=="top" || x.role==="mid") return false;
+    if(top && x.id===top.id) return false;
+    return UNDER_NAME.test(x.name);
+  });
+}
 function layerCands(o, slot){
   var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store"); }), list;
-  if(slot==="under") list = items.filter(function(x){ return x.role==="under" && status(x)==="own"; });
+  if(slot==="under"){
+    var th = items.filter(function(x){ return x.role==="under" && status(x)==="own"; }), us = undershirtList(o), fit = {};
+    us.forEach(function(u){ fit[u.id] = undershirtFit(u, o.top); });
+    var cold = (+ctx.temp||62) <= 40, curU = o.under || null;
+    var rows = us.filter(function(u){ return !curU || u.id!==curU.id; }).map(function(u){ var oc = copyOutfit(o); oc.under = u; rescoreOutfit(oc); return {p:u, o:oc, note:fit[u.id].note, rank:fit[u.id].score + (cold? -1 : 1)}; })
+      .concat(th.filter(function(u){ return !curU || u.id!==curU.id; }).map(function(u){ var oc = copyOutfit(o); oc.under = u; rescoreOutfit(oc); return {p:u, o:oc, note:"Thermal base layer", rank:(cold? 3 : 0.5)}; }));
+    return rows.sort(function(a,b){ return b.rank - a.rank; }).slice(0,8);
+  }
   else if(slot==="mid") list = (o.top && o.top.role==="mid")? [] : pool.filter(function(x){ return x.cat==="top" && x.role==="mid" && !(o.top && x.id===o.top.id); });
   else list = pool.filter(function(x){ return x.cat==="outer"; });
   var cur = o[slot] || null;
@@ -2719,12 +2760,12 @@ function layerPanel(o){
   var h = '<div class="layerpanel">'+layerAdviceBox(o)+'<div class="actions"><button class="ghost" type="button" id="layerkeep">'+(o.userLayers? "Layers are as I want them" : "Keep it as it is")+'</button></div><label for="layersel">Or choose a layer to add</label><select id="layersel">'+LAYER_SLOTS.map(function(l){ return '<option value="'+l[0]+'"'+(layerSlot===l[0]? " selected":"")+'>'+l[1]+(o[l[0]]? " (on now)" : "")+'</option>'; }).join("")+'</select>';
   if(cur) h += '<div class="piece">'+thumb(cur)+'<div><div class="nm">'+esc(cur.name)+'</div><div class="why">On this outfit now</div></div><button class="ghost" type="button" id="layerrm">Remove</button></div>';
   if(!cands.length){
-    h += '<p class="hint">'+(layerSlot==="mid" && o.top && o.top.role==="mid"? "Your top is already a layer. Try an outer layer instead." : layerSlot==="under"? "No thermal under layers in your closet yet. Add one in the Closet tab and set its type to Under layer." : "Nothing else in your closet fits this slot. Add one in the Closet tab.")+'</p>';
+    h += '<p class="hint">'+(layerSlot==="mid" && o.top && o.top.role==="mid"? "Your top is already a layer. Try an outer layer instead." : layerSlot==="under"? "No undershirts or thermals found. Add a tee, tank or crew-neck undershirt in the Closet tab, or set a thermal's type to Under layer." : "Nothing else in your closet fits this slot. Add one in the Closet tab.")+'</p>';
   } else {
     h += '<p class="hint">Best fits for this outfit, best first.</p>';
     cands.forEach(function(c,i){
       var hw = c.o.warn.filter(function(w){ return !LAYER_WARN.test(w); }), sw = c.o.warn.filter(function(w){ return LAYER_WARN.test(w); });
-      var note = hw.length? '<span class="bad">'+esc(hw[0])+'</span>' : (sw.length? esc(sw[0]) : esc(c.o.why[0] || "Fits the outfit"));
+      var note = c.note? esc(c.note) : hw.length? '<span class="bad">'+esc(hw[0])+'</span>' : (sw.length? esc(sw[0]) : esc(c.o.why[0] || "Fits the outfit"));
       h += '<div class="piece">'+thumb(c.p)+'<div><div class="nm">'+esc(c.p.name)+'</div><div class="why">'+colorName(c.p.color)+' · '+note+'</div></div><button class="ghost" type="button" data-la="'+i+'">'+(cur? "Use this" : "Add")+'</button></div>';
     });
   }
@@ -2749,7 +2790,7 @@ function outfitInner(o){
     h += flatLay(o, true);
     var nph = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
-    if(ctx.under==="undershirt" && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name)){
+    if(ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
       var light = ["white","cream","tan","pink"].indexOf(o.top.color)>=0 || o.top.color==="multi";
       pcs += '<div class="piece"><div class="thumb" aria-hidden="true">U</div><div><div class="nm">'+(light? "Skin-tone or gray crew undershirt" : "White crew-neck undershirt")+'</div><div class="why">Under layer · '+(light? "so it does not show through a light shirt" : "keeps the shirt clean and smooth")+'</div></div></div>';
     }
@@ -3931,6 +3972,8 @@ var RELEASES = [
     ["Light, Dark and Custom looks","Custom colors the app from the shades in your own closet. Find it in Settings."],
     ["Automatic backup","Choose every day or every week. Copies are kept on your phone, with a reminder to save one to your Files."],
     ["A cleaner Closet","Bigger photos with the name and date added underneath."],
+    ["Undershirts from your closet","Add a layer now offers your own tees and tanks, ranked by how well they hide under the top."],
+    ["Ask the stylist swap buttons","The stylist's suggested swaps now show as one-tap buttons more reliably."],
     ["A tour of the app","Replay it any time from the menu, under Take the tour."]
   ]}
 ];
