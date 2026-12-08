@@ -1137,22 +1137,50 @@ function wireFavs(){
 
 /* ---- Stylist follow-up: turn the advice into swaps you can apply ---- */
 function slotOf(p){ return p.cat==="outer"? "outer" : p.cat==="bottom"? "bottom" : p.cat==="shoes"? "shoes" : (p.role==="mid"? "mid" : "top"); }
+function findPiece(list, str){
+  var q = String(str||"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^a-z0-9' -]/g," ").replace(/\s+/g," ").trim(); if(!q) return null;
+  function nm(x){ return String(x.name).toLowerCase().replace(/[^a-z0-9' -]/g," ").replace(/\s+/g," ").trim(); }
+  var ex = list.filter(function(x){ return nm(x)===q; })[0]; if(ex) return ex;
+  var inside = list.filter(function(x){ var n = nm(x); return n && q.indexOf(n)>=0; }).sort(function(x,y){ return nm(y).length-nm(x).length; })[0]; if(inside) return inside;
+  var wrap = list.filter(function(x){ var n = nm(x); return q.length>=6 && n.indexOf(q)>=0; }).sort(function(x,y){ return nm(x).length-nm(y).length; })[0]; if(wrap) return wrap;
+  var qt = q.split(" ").filter(function(w){ return w.length>2; }), best = null, bs = 0;
+  list.forEach(function(x){ var xt = nm(x).split(" ").filter(function(w){ return w.length>2; }); if(!xt.length) return; var hit = xt.filter(function(w){ return qt.indexOf(w)>=0; }).length; if(hit===xt.length && hit>=2 && hit>bs){ best = x; bs = hit; } });
+  return best;
+}
 function stylistSwaps(text, o){
-  var m = /SWAPS:\s*(\[[\s\S]*\])/i.exec(text||""); if(!m) return [];
-  var arr; try{ arr = JSON.parse(m[1]); }catch(e){ return []; }
-  if(!Array.isArray(arr)) return [];
   var pool = items.filter(function(x){ return status(x)==="own" && x.role!=="under" && (!x.uniform || ctx.where==="store"); });
   var cur = ["top","mid","outer","bottom","shoes"].map(function(k){ return [k, o[k]]; }).filter(function(r){ return r[1]; });
-  function byName(list, nm){ nm = String(nm||"").toLowerCase().trim(); return list.filter(function(x){ return String(x.name).toLowerCase().trim()===nm; })[0]; }
+  var curList = cur.map(function(c){ return c[1]; });
   var out = [];
-  arr.slice(0,2).forEach(function(r){
-    var inn = byName(pool, r && r.in); if(!inn) return;
-    var slot = slotOf(inn), outName = String(r.out||"").toLowerCase().trim(), outP = null;
-    if(outName && outName!=="none"){ var hit = cur.filter(function(c){ return String(c[1].name).toLowerCase().trim()===outName; })[0]; if(!hit || hit[0]!==slot) return; outP = hit[1]; }
+  function add(inn, outP){
+    if(!inn) return; var slot = slotOf(inn);
+    if(outP){ var hit = cur.filter(function(c){ return c[1].id===outP.id; })[0]; if(!hit || hit[0]!==slot) return; }
     else if(o[slot]) return;
     if(outP && outP.id===inn.id) return;
-    out.push({slot:slot, out:outP, inn:inn});
-  });
+    out.push({slot:slot, out:outP||null, inn:inn});
+  }
+  var m = /SWAPS:\s*(\[[\s\S]*\])/i.exec(text||""), arr = null;
+  if(m){ try{ arr = JSON.parse(m[1]); }catch(e){ arr = null; } }
+  if(Array.isArray(arr)){
+    arr.slice(0,2).forEach(function(r){
+      var inn = findPiece(pool, r && r.in), on = String((r && r.out)||"").trim();
+      var outP = (on && on.toLowerCase()!=="none")? findPiece(curList, on) : null;
+      if(on && on.toLowerCase()!=="none" && !outP) return;
+      add(inn, outP);
+    });
+  }
+  if(!out.length){
+    /* Fallback: read the written SWAP line, such as "Replace A with B" or "Swap A for B" */
+    var sm = /SWAP:\s*([^\n]+(?:\n(?!\s*\n|\s*SWAPS:)[^\n]+)*)/i.exec(text||"");
+    if(sm){
+      var line = sm[1].trim().replace(/\.$/,"");
+      if(!/^none\b/i.test(line)){
+        var parts = line.replace(/^(replace|swap|change|trade)\s+/i,"").split(/\s+(?:with|for|to|by)\s+/i);
+        if(parts.length>=2){ add(findPiece(pool, parts[1]), findPiece(curList, parts[0])); }
+        else { var ad = /^add\s+(.+)$/i.exec(line); if(ad) add(findPiece(pool, ad[1]), null); }
+      }
+    }
+  }
   var seen = {}; return out.filter(function(w){ if(seen[w.slot]) return false; seen[w.slot] = 1; return true; });
 }
 function applyStylistSwaps(o, list){
