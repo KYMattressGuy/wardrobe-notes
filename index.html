@@ -465,20 +465,21 @@ function costTag(p){
 function pendingReceipts(){
   var done = {}; items.forEach(function(x){ (x.rcpt||[]).forEach(function(i){ done[i]=1; }); });
   var skip = ctx.skipRcpt || [];
-  return RECEIPTS.filter(function(r){ return !r.m && !done[r.id] && skip.indexOf(r.id)<0; });
+  return allRcpts().filter(function(r){ return !r.m && !done[r.id] && skip.indexOf(r.id)<0; });
 }
+function allRcpts(){ return RECEIPTS.concat(ctx.mailRcpts || []); }
 var rcptOpen = false;
 function receiptCard(){
   var list = pendingReceipts(); if(!list.length) return "";
   var own = items.filter(function(x){return status(x)==="own";}).sort(function(a,b){return a.name<b.name?-1:1;});
-  var h = '<details class="card" id="rcpt"'+(rcptOpen?" open":"")+'><summary><b>Receipts to check ('+list.length+')</b></summary><p class="hint">From Vinted and Poshmark emails in the last 3 months. Pick the piece each one belongs to, or skip it (kids, gifts, things you no longer have).</p>';
+  var h = '<details class="card" id="rcpt"'+(rcptOpen?" open":"")+'><summary><b>Purchases to add ('+list.length+')</b></summary><p class="hint">From your Vinted and Poshmark emails. Tap Add as new for something you just bought, pick the piece it belongs to if it is already in your closet, or skip it (kids, gifts, things you no longer have). New pieces count in your outfits right away.</p>';
   list.forEach(function(r){
     var likely = r.c.map(function(id){return items.filter(function(x){return x.id===id;})[0];}).filter(Boolean);
     var opts = '<option value="">Which piece?</option>' + (likely.length? '<optgroup label="Likely">'+likely.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+'</option>';}).join("")+'</optgroup>':"") +
       '<optgroup label="All pieces">'+own.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+'</option>';}).join("")+'</optgroup>';
     h += '<div class="piece" style="flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="nm">'+esc(r.t)+'</div><div class="why">'+(r.p!=null? "$"+r.p.toFixed(2)+" · ":"")+esc(r.d)+" · "+esc(r.s)+'</div></div>'+
       '<select data-rs="'+r.id+'" aria-label="Piece for '+esc(r.t).replace(/"/g,"&quot;")+'">'+opts+'</select>'+
-      '<button class="ghost" type="button" data-ra="'+r.id+'">Assign</button><button class="ghost" type="button" data-rk="'+r.id+'">Skip</button></div>';
+      '<button class="ghost" type="button" data-ra="'+r.id+'">Assign</button><button class="ghost" type="button" data-rn="'+r.id+'">Add as new</button><button class="ghost" type="button" data-rk="'+r.id+'">Skip</button></div>';
   });
   return h + '</details>';
 }
@@ -486,13 +487,21 @@ function wireReceipts(){
   var det = document.getElementById("rcpt"); if(!det) return;
   det.ontoggle = function(){ rcptOpen = det.open; };
   Array.prototype.forEach.call(det.querySelectorAll("[data-ra]"), function(b){ b.onclick = function(){
-    var id = b.getAttribute("data-ra"), sel = det.querySelector('[data-rs="'+id+'"]'), r = RECEIPTS.filter(function(x){return x.id===id;})[0];
+    var id = b.getAttribute("data-ra"), sel = det.querySelector('[data-rs="'+id+'"]'), r = allRcpts().filter(function(x){return x.id===id;})[0];
     var it = sel && items.filter(function(x){return x.id===sel.value;})[0];
     if(!it){ toast("Pick a piece first."); return; }
     it.rcpt = it.rcpt || []; it.rcpt.push(id);
     if(r.p!=null && !money(it.paid)) it.paid = r.p; else if(r.p!=null) toast("That piece already has a price. Edit it on the piece if needed.");
     if(!it.bought) it.bought = r.d; if(!it.boughtFrom) it.boughtFrom = r.s;
     save(); render();
+  }; });
+  Array.prototype.forEach.call(det.querySelectorAll("[data-rn]"), function(b){ b.onclick = function(){
+    var r = allRcpts().filter(function(x){return x.id===b.getAttribute("data-rn");})[0]; if(!r) return;
+    var it = blank(); it.id = newItemId(); it.name = String(r.t||"New piece").slice(0,80); it.cat = guessCat(it.name); it.color = guessColor(it.name);
+    it.review = "Added from a "+(r.s||"purchase")+" email. Check the name, type and color, and add a photo when it arrives.";
+    it.rcpt = [r.id]; if(r.p!=null) it.paid = r.p; it.bought = r.d; it.boughtFrom = r.s;
+    try{ applyDefaultSize(it); delete it.szFor; }catch(e){}
+    items.push(it); save(); render(); toast("Added. It now counts in your outfits.");
   }; });
   Array.prototype.forEach.call(det.querySelectorAll("[data-rk]"), function(b){ b.onclick = function(){
     ctx.skipRcpt = (ctx.skipRcpt || []).concat([b.getAttribute("data-rk")]); save(); render();
@@ -1349,6 +1358,7 @@ function guessCat(t){
 var COLOR_WORDS = {charcoal:"gray", grey:"gray", slate:"gray", oatmeal:"cream", ivory:"cream", ecru:"cream", camel:"tan", khaki:"tan", sand:"tan", stone:"tan", wine:"burgundy", maroon:"burgundy", oxblood:"burgundy", cognac:"brown", chocolate:"brown", espresso:"brown", tobacco:"brown", forest:"green", sage:"olive", rust:"orange", indigo:"denim"};
 function guessColor(t){
   t = String(t).toLowerCase();
+  if(/\boff[- ]?white\b|\bnatural\b|\bbone\b/.test(t)) return "cream";
   var word = Object.keys(COLOR_WORDS).filter(function(w){ return new RegExp("\\b"+w+"\\b").test(t); })[0];
   var direct = COLORS.filter(function(c){ return c.id!=="unknown" && c.id!=="multi" && new RegExp("\\b"+c.id+"\\b").test(t); })[0];
   return direct? direct.id : (word? COLOR_WORDS[word] : "unknown");
@@ -1856,6 +1866,153 @@ function buyImpact(ni, step){
   });
 }
 
+
+/* ---- Purchase emails (Gmail, read-only). Runs only on the Vercel version, and only when GOOGLE_CLIENT_ID is set there.
+   The sign-in pass stays in memory on this phone and is never saved. Only Vinted and Poshmark emails are searched. ---- */
+var mail = {cid:"", ready:false, token:"", exp:0, busy:"", msg:""};
+function mailInit(){
+  try{
+    if(!/^https?:$/.test(location.protocol)) return;
+    fetch("/api/config", {cache:"no-store"}).then(function(r){ return r.ok? r.json() : {}; }).then(function(j){
+      if(!j || !j.googleClientId) return;
+      mail.cid = j.googleClientId;
+      var s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = function(){ mail.ready = true; if(tab==="closet" || tab==="shop") render(); };
+      document.head.appendChild(s);
+    }).catch(function(){});
+  }catch(e){}
+}
+function mailToken(){
+  return new Promise(function(ok, no){
+    if(mail.token && mail.exp > Date.now()) return ok(mail.token);
+    try{
+      var tc = google.accounts.oauth2.initTokenClient({client_id:mail.cid, scope:"https://www.googleapis.com/auth/gmail.readonly",
+        callback:function(r){ if(r && r.access_token){ mail.token = r.access_token; mail.exp = Date.now() + ((+r.expires_in||3600) - 60)*1000; ok(r.access_token); } else no(r); },
+        error_callback:function(e){ no(e); }});
+      tc.requestAccessToken();
+    }catch(e){ no(e); }
+  });
+}
+function gmailGet(path, tok){
+  return fetch("https://gmail.googleapis.com/gmail/v1/users/me/"+path, {headers:{Authorization:"Bearer "+tok}})
+    .then(function(r){ if(r.status===401){ mail.token = ""; } if(!r.ok) throw new Error("gmail "+r.status); return r.json(); });
+}
+function b64u(s){ s = String(s||"").replace(/-/g,"+").replace(/_/g,"/"); try{ return decodeURIComponent(escape(atob(s))); }catch(e){ try{ return atob(s); }catch(e2){ return ""; } } }
+function mailText(payload){
+  var plain = "", html = "";
+  (function walk(p){ if(!p) return; var mt = p.mimeType||"";
+    if(p.body && p.body.data){ if(mt==="text/plain" && !plain) plain = b64u(p.body.data); else if(mt==="text/html" && !html) html = b64u(p.body.data); }
+    (p.parts||[]).forEach(walk); })(payload);
+  if(!plain && html){ try{ plain = new DOMParser().parseFromString(html, "text/html").body.textContent || ""; }catch(e){ plain = html.replace(/<[^>]+>/g," "); } }
+  return plain.replace(/\s+/g," ").trim();
+}
+function mailHeader(m, name){ var h = ((m.payload||{}).headers||[]).filter(function(x){ return String(x.name).toLowerCase()===name; })[0]; return h? h.value : ""; }
+var SELLER_RX = /\b(you sold|has sold|item sold|sold!|ship (it|your|this)|shipping label|your earnings|payout|balance|offer on your|liked your|new follower|price drop|listed|bundle offer from)\b/i;
+var BUYER_RX = /\b(you bought|your order|order (confirmation|confirmed|details)|purchase|receipt|thanks for (your )?(order|buying|shopping)|payment (received|confirmed|successful)|on its way to you)\b/i;
+function mailGuess(e){
+  var both = e.subject+" "+e.text.slice(0,400);
+  if(SELLER_RX.test(e.subject) || !BUYER_RX.test(both)) return null;
+  var pm = e.text.match(/\$\s?(\d{1,4}(?:\.\d{2})?)/);
+  var t = e.subject.replace(/^(re|fwd?):\s*/i,"").replace(/\b(your )?(order|purchase|receipt)( confirmation| confirmed)?( for| of)?:?\s*/i,"").trim();
+  return {title:t || "Purchase from "+e.site, price:pm? +pm[1] : null};
+}
+function mailClassifyAI(list){
+  var prompt = "Below are emails from Vinted and Poshmark. For each one, decide if it confirms that the reader BOUGHT something (not sold, not an offer, not a promotion). If it is a purchase, give a short item name with brand, color and size if stated, the item price in dollars, and whether it is adult clothing or shoes (false for kids items, toys, hats count as true).\n"+
+    "Reply with only JSON: {\"items\":[{\"i\":0,\"purchase\":true,\"title\":\"Banana Republic burgundy chinos 34x30\",\"price\":4.8,\"adult_clothing\":true}]}\n\n"+
+    list.map(function(e, i){ return "EMAIL "+i+" ("+e.site+", "+e.d+")\nSubject: "+e.subject+"\n"+e.text.slice(0,550); }).join("\n\n");
+  return sampleFn.json(prompt, {modelTier:"default"}).then(function(j){ return (j && Array.isArray(j.items))? j.items : []; });
+}
+function mailCheck(){
+  if(!mail.ready || mail.busy) return;
+  mail.busy = "Waiting for Google…"; mail.msg = ""; render();
+  var days = ctx.mailAt? Math.min(90, Math.max(2, Math.ceil((Date.now()-ctx.mailAt)/DAY)+1)) : 30;
+  var seen = {}; (ctx.mailSeen||[]).forEach(function(id){ seen[id] = 1; }); (ctx.mailRcpts||[]).forEach(function(r){ seen[r.id.slice(1)] = 1; });
+  var tok, found = [], skippedKids = 0;
+  mailToken().then(function(t){
+    tok = t; mail.busy = "Looking for purchase emails…"; render();
+    return gmailGet("messages?maxResults=40&q="+encodeURIComponent("from:(vinted OR poshmark) newer_than:"+days+"d -in:sent -in:chats"), tok);
+  }).then(function(j){
+    var ids = (j.messages||[]).map(function(m){ return m.id; }).filter(function(id){ return !seen[id]; }).slice(0, 30), out = [];
+    var chain = Promise.resolve();
+    ids.forEach(function(id, n){ chain = chain.then(function(){ mail.busy = "Reading email "+(n+1)+" of "+ids.length+"…"; var b = document.getElementById("mailgo"); if(b) b.textContent = mail.busy;
+      return gmailGet("messages/"+id+"?format=full", tok).then(function(m){
+        var from = mailHeader(m, "from");
+        out.push({id:id, site:/poshmark/i.test(from)? "Poshmark" : "Vinted", subject:mailHeader(m, "subject"), text:mailText(m.payload), d:dkey(new Date(+m.internalDate||Date.now()))});
+      }).catch(function(){}); }); });
+    return chain.then(function(){ return out; });
+  }).then(function(list){
+    if(!list.length) return list;
+    if(!sampleFn) return list.map(function(e){ var g = mailGuess(e); if(g) found.push({e:e, t:g.title, p:g.price}); return e; });
+    mail.busy = "Picking out what you bought…"; render();
+    var chunks = []; for(var i=0;i<list.length;i+=12) chunks.push(list.slice(i, i+12));
+    return chunks.reduce(function(pr, ch){ return pr.then(function(){ return mailClassifyAI(ch).then(function(res){
+      res.forEach(function(r){ var e = ch[+r.i]; if(!e || !r.purchase) return; if(r.adult_clothing===false){ skippedKids++; return; } found.push({e:e, t:String(r.title||e.subject).slice(0,80), p:(r.price!=null && !isNaN(+r.price))? +r.price : null}); });
+    }, function(){ ch.forEach(function(e){ var g = mailGuess(e); if(g) found.push({e:e, t:g.title, p:g.price}); }); }); }); }, Promise.resolve()).then(function(){ return list; });
+  }).then(function(list){
+    var hit = {}; found.forEach(function(f){ hit[f.e.id] = 1; });
+    ctx.mailSeen = (ctx.mailSeen||[]).concat(list.filter(function(e){ return !hit[e.id]; }).map(function(e){ return e.id; })).slice(-400);
+    var own = items.filter(function(x){ return status(x)==="own"; });
+    ctx.mailRcpts = (ctx.mailRcpts||[]).concat(found.map(function(f){
+      var cat = guessCat(f.t), col = guessColor(f.t);
+      return {id:"g"+f.e.id, t:f.t, p:f.p, d:f.e.d, s:f.e.site, c:own.filter(function(x){ return x.cat===cat && x.color===col; }).slice(0,5).map(function(x){ return x.id; })};
+    })).slice(-200);
+    ctx.mailAt = Date.now(); rcptOpen = found.length>0;
+    mail.msg = found.length? "Found "+found.length+" new purchase"+(found.length===1? "" : "s")+". Add them below so they count in your outfits." : "No new purchases since you last checked.";
+    if(skippedKids) mail.msg += " Left out "+skippedKids+" that were not adult clothing.";
+    save();
+  }).catch(function(e){
+    mail.msg = (e && (e.error==="access_denied" || e.type==="popup_closed"))? "Google sign-in was cancelled. Nothing was read." : "Could not read your email just now. Try again in a minute.";
+  }).then(function(){ mail.busy = ""; render(); });
+}
+function mailCardHTML(){
+  if(!mail.cid) return "";
+  var when = ctx.mailAt? "Last checked "+(daysSince(ctx.mailAt)===0? "today" : daysSince(ctx.mailAt)+" day"+(daysSince(ctx.mailAt)===1? "" : "s")+" ago")+"." : "Not checked yet.";
+  return '<div class="card"><b>Just bought something?</b><p class="hint">Fit Check can look through your Vinted and Poshmark emails for new purchases, so they count in your outfits before you shop again. It only reads those emails, on this phone, and Google lets you turn this off at any time. '+when+'</p>'+
+    ((mail.msg && !(/^Found/.test(mail.msg) && !pendingReceipts().length))? '<p class="hint"><b>'+esc(mail.msg)+'</b></p>' : '')+
+    '<div class="actions"><button class="primary" type="button" id="mailgo"'+((mail.ready && !mail.busy)? "" : " disabled")+'>'+(mail.busy? esc(mail.busy) : mail.ready? "Check my purchase emails" : "Loading…")+'</button></div></div>';
+}
+function wireMail(){ var b = document.getElementById("mailgo"); if(b) b.onclick = mailCheck; }
+
+/* ---- Share to Fit Check: a listing shared from the Vinted or Poshmark app (Android), or pasted from the clipboard (iPhone). ---- */
+function slugName(u){
+  var m = String(u||"").match(/vinted\.[a-z.]+\/items\/\d+-([a-z0-9-]+)/i) || String(u||"").match(/poshmark\.com\/listing\/(.+)-[0-9a-f]{24}/i);
+  return m? m[1].replace(/-/g," ").replace(/\b\w/g, function(c){ return c.toUpperCase(); }) : "";
+}
+function parseShared(title, text, url){
+  var raw = [title, text].filter(Boolean).join(" ");
+  if(!url){ var um = raw.match(/https?:\/\/\S+/); if(um) url = um[0]; }
+  var hay = (url||"")+" "+raw;
+  var site = /vinted\./i.test(hay)? "Vinted" : /poshmark/i.test(hay)? "Poshmark" : /ebay\./i.test(hay)? "eBay" : "";
+  var pm = raw.match(/\$\s?(\d{1,4}(?:\.\d{1,2})?)/);
+  var name = raw.replace(/https?:\/\/\S+/g," ").replace(/\b(check out|look at|i found|found)\b[^:!]*?\b(on|at)\s+(vinted|poshmark)\b[:!.]?/ig," ")
+    .replace(/\s[|–-]\s*(vinted|poshmark)\b.*$/i,"").replace(/\$\s?\d[\d.,]*/g," ").replace(/\s+/g," ").trim().replace(/^[:\-–|,\s]+|[:\-–|,\s]+$/g,"");
+  if(!name || name.length<4) name = slugName(url);
+  return {name:name.slice(0,120), price:pm? pm[1] : "", site:site, url:url||""};
+}
+function applyShared(sh){
+  if(!sh || (!sh.name && !sh.url)) return false;
+  var col = guessColor(sh.name);
+  shopQ = {cat:guessCat(sh.name), kind:-1, color:col!=="unknown"? col : "", price:sh.price||"", keep:col!=="unknown"};
+  shop = {busy:"", photo:"", note:sh.name+(sh.price? ", $"+sh.price : ""), item:null, impact:null, text:"", err:"", link:sh.url, site:sh.site};
+  tab = "shop";
+  return true;
+}
+function takeShared(){
+  try{
+    var q = new URLSearchParams(location.search);
+    if(!(q.get("title") || q.get("text") || q.get("url"))) return;
+    var ok = applyShared(parseShared(q.get("title"), q.get("text"), q.get("url")));
+    history.replaceState(null, "", location.pathname);
+    if(ok) setTimeout(function(){ toast("Got it. Check the type and color, then tap Check."); }, 400);
+  }catch(e){}
+}
+function pasteShared(){
+  if(!navigator.clipboard || !navigator.clipboard.readText){ toast("Paste the listing into the box below instead."); return; }
+  navigator.clipboard.readText().then(function(t){
+    if(applyShared(parseShared("", t, ""))){ render(); toast("Pasted. Check the type and color, then tap Check."); } else toast("Nothing to paste. Copy the listing link first.");
+  }, function(){ toast("Paste the listing into the box below instead."); });
+}
+
 /* ---- Buy-check without AI: pick the kind and color, and the app counts the outfits it would make ---- */
 var shopQ = {cat:"top", kind:-1, color:"", price:""};
 function shopQKind(){ return quickList(shopQ.cat).filter(function(k){ return k.i===shopQ.kind; })[0]; }
@@ -1905,8 +2062,8 @@ function runShopLocal(){
   });
 }
 function wireShopQ(){
-  Array.prototype.forEach.call(document.querySelectorAll("#sqcat button"), function(b){ b.onclick = function(){ shopQ.cat = b.getAttribute("data-v"); shopQ.kind = -1; shopQ.color = ""; shop.item = null; shop.impact = null; shop.text = ""; render(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-sk]"), function(b){ b.onclick = function(){ shopQ.kind = +b.getAttribute("data-sk"); shopQ.color = ""; shop.item = null; shop.impact = null; shop.text = ""; render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("#sqcat button"), function(b){ b.onclick = function(){ shopQ.cat = b.getAttribute("data-v"); shopQ.kind = -1; shopQ.color = ""; shopQ.keep = false; shop.item = null; shop.impact = null; shop.text = ""; render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sk]"), function(b){ b.onclick = function(){ shopQ.kind = +b.getAttribute("data-sk"); if(!shopQ.keep) shopQ.color = ""; shop.item = null; shop.impact = null; shop.text = ""; render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-sc]"), function(b){ b.onclick = function(){ shopQ.color = b.getAttribute("data-sc"); shop.item = null; shop.impact = null; shop.text = ""; render(); }; });
   var pr = document.getElementById("sqprice"); if(pr) pr.oninput = function(){ shopQ.price = pr.value; };
   var g = document.getElementById("sqgo"); if(g) g.onclick = runShopLocal;
@@ -1944,8 +2101,10 @@ function runShop(){
 }
 function renderShop(){
   setHeader("Should I buy this?", "Pick a piece and I check it against your closet before you spend.");
-  var can = !!sampleFn;
-  var h = shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
+  var can = !!sampleFn, waiting = pendingReceipts().length;
+  var h = (waiting? '<div class="card"><b>First, add your recent buys</b><p class="hint">'+waiting+' purchase'+(waiting===1? " is" : "s are")+' waiting in Closet under Purchases to add. Add them first so these outfit counts include what you just bought.</p><div class="actions"><button class="ghost" type="button" id="gorcpt">Go to purchases</button></div></div>' : "")+
+    '<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, tap Share, then Copy, and come back here.</p><div class="actions"><button class="ghost" type="button" id="shoppaste">Paste a listing</button></div>'+
+    (shop.link? '<p class="hint">Checking: <a href="'+esc(shop.link).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+esc(shop.site || "the listing")+' listing</a></p>' : "")+'</div>' + shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
     (shop.photo? '<div class="photo-pick"><img class="lookimg" src="'+shop.photo+'" alt="The piece you are checking"></div>' : "")+
     '<div><label for="shopnote">Brand, name and price</label><input id="shopnote" type="text" maxlength="160" placeholder="for example: Faherty navy merino crew, $98" value="'+esc(shop.note).replace(/"/g,"&quot;")+'"></div>'+
     '<div class="actions"><button class="primary" type="button" id="shopgo"'+(shop.busy? " disabled":"")+'>'+(shop.busy? esc(shop.busy) : "Check it against my closet")+'</button></div>'+
@@ -1972,6 +2131,8 @@ function renderShop(){
     if(wishAdd({name:it.name, cat:it.cat, color:it.color, warmth:it.warmth, formal:it.formal, waterproof:it.waterproof, pattern:it.pattern, fabric:it.fabric, role:it.role, photo:shop.photo, note:shop.note, why:why})) render();
   };
   var nt = document.getElementById("shopnote"); if(nt) nt.oninput = function(){ shop.note = nt.value; };
+  var sp = document.getElementById("shoppaste"); if(sp) sp.onclick = pasteShared;
+  var gr = document.getElementById("gorcpt"); if(gr) gr.onclick = function(){ tab = "closet"; filter = "all"; rcptOpen = true; render(); window.scrollTo(0,0); };
 }
 
 /* ---- Review: wardrobe check-up and capsule builder ---- */
@@ -3285,7 +3446,7 @@ function renderCloset(){
     var soldTotal = sold.reduce(function(a,x){return a+money(x.soldPrice);},0);
     h += '<div class="card"><div class="two"><div><span class="lbl">Asking, all listed</span><b style="font-family:var(--display);font-size:24px">$'+askTotal.toFixed(0)+'</b></div><div><span class="lbl">Sold so far</span><b style="font-family:var(--display);font-size:24px">$'+soldTotal.toFixed(0)+'</b></div></div><p class="hint">Listed and sold pieces are left out of outfit picks. Open a piece and set Status to Sold when it goes.</p></div>';
   }
-  if(filter==="all") h += receiptCard();
+  if(filter==="all") h += mailCardHTML() + receiptCard();
   if(filter==="wish") h += wishHTML();
   else if(!shown.length && ctx.ctype && ctx.ctype!=="all") h += '<div class="empty">No pieces of that type here. Choose All types to see everything.</div>';
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
@@ -3298,7 +3459,7 @@ function renderCloset(){
   if(filter==="all" && uncut) h += '<div class="card"><b>Clean up photos</b><p class="hint">'+uncut+' photo'+(uncut===1? "" : "s")+' still have their background. I will cut out the ones shot on a plain background and leave the rest exactly as they are. You can undo any piece from its own page.</p><div class="actions"><button class="ghost" type="button" id="cutall"'+(cutBusy? " disabled" : "")+'>Cut out backgrounds</button></div></div>';
   if(memoryOnly) h += '<p class="hint">Saving is unavailable in this viewer, so changes last only until you close the page.</p>';
   document.getElementById("view").innerHTML = h;
-  wireReceipts(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
+  wireReceipts(); wireMail(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
   Array.prototype.forEach.call(document.querySelectorAll("[data-cc]"), function(b){ b.onclick = function(){ ctx.ccat = b.getAttribute("data-cc"); save(); render(); }; });
   var fd = document.getElementById("fdet"); if(fd) fd.ontoggle = function(){ fdetOpen = fd.open; };
   var ct = document.getElementById("ctype"); if(ct) ct.onchange = function(){ ctx.ctype = ct.value; save(); render(); };
@@ -3923,6 +4084,8 @@ var TOUR = [
   {tab:"favs", title:"Favorites and folders", body:"Save outfits you love in Favorites and sort them into folders, such as Work or Dinner. Your favorites also show up as a swipe row at the bottom of Today.", demo:"folders"},
   {tab:"review", rel:"2026-12-07", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
   {tab:"more", sub:"backup", rel:"2026-12-07", title:"Keep your closet safe", body:"Your closet lives on this phone, so back it up. Under Backup and restore, turn on Automatic backup and choose every day or every week. The app keeps recent copies on the phone and reminds you to save one to your Files. A home-screen app cannot run while it is closed, so this happens when you open it.", demo:"backup"},
+  {tab:"shop", rel:"2026-12-08", title:"Share a listing to Fit Check", body:"Spotted something on Vinted or Poshmark? On Android, tap Share on the listing and choose Fit Check. On iPhone, copy the listing, then tap Paste a listing here. Fit Check fills in the name, price and color, and counts how many new outfits it would make.", demo:"share"},
+  {tab:"closet", rel:"2026-12-08", title:"Your purchases count right away", body:"In Closet, tap Check my purchase emails. Fit Check reads only your Vinted and Poshmark emails, finds what you bought, and lets you add each one with a tap, so outfit counts include it before you shop again.", demo:"mail"},
   {tab:"more", sub:"settings", rel:"2026-12-07", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
 ];
 var tourI = -1, tourList = null;
@@ -3936,6 +4099,8 @@ function tourDemoHTML(k){
   if(k==="folders") return '<div class="tdemo">'+chip("Work")+chip("Dinner",1)+chip("Weekend")+'</div>';
   if(k==="bag") return '<div class="tdemo">'+chip("Day 1")+chip("Day 2",1)+chip("Day 3")+chip("Save my suitcase",1)+'</div>';
   if(k==="backup") return '<div class="tdemo">'+chip("Off")+chip("Every day")+chip("Every week",1)+'</div>';
+  if(k==="share") return '<div class="tdemo">'+chip("Share")+chip("Fit Check",1)+'</div>';
+  if(k==="mail") return '<div class="tdemo">'+chip("Check my purchase emails",1)+chip("Add as new")+'</div>';
   if(k==="look") return '<div class="tdemo">'+chip("Auto")+chip("Light")+chip("Dark")+chip("Custom",1)+'</div>';
   return "";
 }
@@ -3975,6 +4140,11 @@ var RELEASES = [
     ["Undershirts from your closet","Add a layer now offers your own tees and tanks, ranked by how well they hide under the top."],
     ["Ask the stylist swap buttons","The stylist's suggested swaps now show as one-tap buttons more reliably."],
     ["A tour of the app","Replay it any time from the menu, under Take the tour."]
+  ]},
+  {id:"2026-12-08", items:[
+    ["Share a listing to Fit Check","Share from the Vinted or Poshmark app on Android, or copy and paste on iPhone. Fit Check counts the outfits it would make."],
+    ["Purchases from your emails","Check my purchase emails finds what you just bought on Vinted and Poshmark, so it counts before you shop again."],
+    ["Add a purchase as a new piece","Purchases to add now has an Add as new button."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -4782,7 +4952,7 @@ function ptrInit(){
   document.addEventListener("touchcancel", function(){ ptr.y0 = null; ptr.d = 0; ptrPaint(0); }, {passive:true});
 }
 
-load(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
+load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
 </html>
