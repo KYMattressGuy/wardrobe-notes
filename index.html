@@ -1298,7 +1298,7 @@ function askStylist(o, sk){
   sampleFn(prompt, {modelTier:"default", signal:stylist.ctl.signal, onText:function(u){ if(stylist.key===key){ stylist.text = u.text; var e = document.getElementById("stylist"); if(e){ e.hidden = false; e.textContent = stylistClean(u.text); } } }})
     .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); stylist.swaps = stylistSwaps(r.text, o); } done(); paintStylist(o); })
     .catch(function(e){
-      var msg = ({not_granted:"You chose not to allow the stylist. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
+      var msg = ({not_granted:"You chose not to allow the stylist. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
       if(msg===undefined) msg = "The stylist could not answer right now. Try again.";
       if(stylist.key===key) stylist.text = (e && e.text? e.text+"\n" : "") + msg;
       done(); paintStylist(o);
@@ -1312,7 +1312,7 @@ function serverAI(){
     o = o || {};
     var list = o.images ? (Array.isArray(o.images)? o.images : [o.images]) : [];
     return Promise.all(list.map(blobB64)).then(function(imgs){
-      return fetch("/api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({prompt: prompt, images: imgs, json: !!wantJson, device: did}), signal: o.signal})
+      return fetch("/api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({prompt: prompt, images: imgs, json: !!wantJson, device: did, code: aiGate.code}), signal: o.signal})
         .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e = new Error("ai"); e.code = j.code || "upstream"; throw e; } return j; }); });
     }).catch(function(e){ if(e && e.name === "AbortError"){ var c = new Error("cancelled"); c.code = "cancelled"; throw c; } if(e && e.code) throw e; var n = new Error("net"); n.code = "upstream"; throw n; });
   }
@@ -1321,13 +1321,43 @@ function serverAI(){
   f.limits = function(){ return Promise.resolve({images: true}); };
   return f;
 }
-function startServerAI(){
+var aiGate = {gated:false, locked:false, code:""};
+try{ aiGate.code = localStorage.getItem("fitcheck-code") || ""; }catch(e){}
+function startServerAI(done){
   try{
-    if(!/^https?:$/.test(location.protocol)) return;
-    fetch("/api/ai", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
-      if(j && j.ok){ sampleFn = serverAI(); imgOK = true; if(tab==="today" || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs") render(); }
-    }).catch(function(){});
-  }catch(e){}
+    if(!/^https?:$/.test(location.protocol)){ if(done) done(false); return; }
+    fetch("/api/ai?code="+encodeURIComponent(aiGate.code), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+      if(j && j.ok){
+        aiGate.gated = !!j.gated; aiGate.locked = !!(j.gated && !j.valid);
+        if(!aiGate.locked){ sampleFn = serverAI(); imgOK = true; } else { sampleFn = null; imgOK = false; }
+        if(tab==="today" || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs" || tab==="more") render();
+        if(done) done(!aiGate.locked);
+      } else if(done) done(false);
+    }).catch(function(){ if(done) done(false); });
+  }catch(e){ if(done) done(false); }
+}
+function codeHTML(){
+  if(!aiGate.gated) return "";
+  return '<span class="lbl" style="margin-top:0">Invite code</span>'+(aiGate.locked? '<p class="hint" style="margin-top:0">The AI stylist, photo reading and receipt check need an invite code. Everything else works without one.</p>' : '<p class="hint" style="margin-top:0">AI features are on for this phone. You can change the code below if you are given a new one.</p>')+
+    '<div class="reqrow"><input id="codein" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Invite code" value="'+esc(aiGate.code)+'" aria-label="Invite code"><button class="ghost" type="button" id="codego">'+(aiGate.locked? "Unlock" : "Save")+'</button></div><p class="hint" id="codemsg" role="status"></p>';
+}
+function tryCode(v, msgEl){
+  v = String(v||"").trim(); if(!v){ if(msgEl) msgEl.textContent = "Type your invite code first."; return; }
+  var was = aiGate.code; aiGate.code = v; if(msgEl) msgEl.textContent = "Checking…";
+  startServerAI(function(good){
+    if(good){ try{ localStorage.setItem("fitcheck-code", v); }catch(e){} toast("Unlocked. AI features are on."); ctx.codeHintOff = true; save(); render(); }
+    else { aiGate.code = was; if(aiGate.locked){ var m = document.getElementById("codemsg"); if(m) m.textContent = "That code did not work. Check it and try again."; } }
+  });
+}
+function codeHintHTML(){
+  if(!aiGate.locked || ctx.codeHintOff) return "";
+  return '<div class="card" id="codehint"><b>Have an invite code?</b><p class="hint">It unlocks the AI stylist, photo reading and the receipt check. The rest of the app works without it.</p><div class="actions"><button class="primary" type="button" id="codeopen">Enter code</button><button class="ghost" type="button" id="codeno">Not now</button></div></div>';
+}
+function wireCode(){
+  var go = document.getElementById("codego"), inp = document.getElementById("codein");
+  if(go && inp){ go.onclick = function(){ tryCode(inp.value, document.getElementById("codemsg")); }; inp.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); go.onclick(); } }; }
+  var co = document.getElementById("codeopen"); if(co) co.onclick = function(){ tab = "more"; moreSub = "settings"; render(); window.scrollTo(0,0); };
+  var cn = document.getElementById("codeno"); if(cn) cn.onclick = function(){ ctx.codeHintOff = true; save(); render(); };
 }
 function startStylist(){
   try{ if(!(window.claude && window.claude.use)){ startServerAI(); return; }
@@ -2815,7 +2845,7 @@ function dataToBlob(u){
   return new Blob([a], {type:m});
 }
 function lookErr(e){
-  return ({not_granted:"You chose not to allow photo reading. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", session_expired:"Please sign in again.", images_unavailable:"Photo reading is not available in this viewer.", image_rejected:"That picture could not be read. Try a different one.", refused:"I could not work with that picture. Try a different one."})[e && e.code] || "That did not work. Try again.";
+  return ({not_granted:"You chose not to allow photo reading. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", images_unavailable:"Photo reading is not available in this viewer.", image_rejected:"That picture could not be read. Try a different one.", refused:"I could not work with that picture. Try a different one."})[e && e.code] || "That did not work. Try again.";
 }
 function readLook(lk){
   if(!sampleFn || !imgOK || lookBusy[lk.id]) return Promise.resolve();
@@ -3584,7 +3614,7 @@ function renderToday(){
       (ctx.under==="thermal" && !items.some(function(x){return x.role==="under" && status(x)==="own";})? '<p class="hint">No thermal in your closet yet. Add one and set its layer role to Under layer only.</p>':"")+'</div>',
     BC = (ctx.where==="client"? '<div><span class="lbl">Client</span><div class="seg" data-k="dressier"><button type="button" data-v="0" aria-pressed="'+(!ctx.dressier)+'">Standard</button><button type="button" data-v="1" aria-pressed="'+(!!ctx.dressier)+'">Dressier</button></div></div>':"");
   var h = '<div class="card row">'+BT+BS+BW+BK+BU+BC+'</div>';
-  var ctl = h; h = (dayKey? "" : planBanner())+daySelHTML();
+  var ctl = h; h = (dayKey? "" : planBanner())+codeHintHTML()+daySelHTML();
   if(!o){
     h += starterCard()+wxc+ctl+plan;
   } else {
@@ -3606,6 +3636,7 @@ function renderToday(){
   wireWeather(); wireCal(); wireNote(); wireMate();
   var dp = document.getElementById("daypick"); if(dp) dp.onchange = function(){ setDay(dp.value); };
   var mo = document.getElementById("mkopen"); if(mo) mo.onclick = mkOpen;
+  wireCode();
   var t = document.getElementById("temp");
   if(t){ t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
   t.onchange = function(){ rank=0; resetPick(); save(); render(); }; }
@@ -4897,7 +4928,7 @@ function lookHTML(){
   return h+'<div class="actions" style="margin-top:4px"><button class="ghost" type="button" id="tourbtn">Take the tour again</button></div><div style="height:6px"></div>';
 }
 function settingsBody(){
-  return lookHTML()+'<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
+  return codeHTML()+lookHTML()+'<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
     '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+fiveLooksHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
     '';
 }
@@ -4936,6 +4967,7 @@ function wireFeedback(){
 }
 function wireSettings(){
   var tb = document.getElementById("tourbtn"); if(tb) tb.onclick = tourStart;
+  wireCode();
   Array.prototype.forEach.call(document.querySelectorAll("#themeseg button"), function(b){ b.onclick = function(){ ctx.theme = b.getAttribute("data-th"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#thememode button"), function(b){ b.onclick = function(){ ctx.themeMode = b.getAttribute("data-tm"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
