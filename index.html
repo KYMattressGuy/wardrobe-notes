@@ -375,6 +375,46 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
+/* ---- Items in this outfit: a clean catalog grid ---- */
+.flat{gap:1px;padding:0;background:var(--line);border-radius:16px;overflow:hidden;border:0}
+.flat .fp{border-radius:0;box-shadow:none;background-color:var(--card);background-origin:content-box;padding:0}.flat .fp.cut{padding:10px}
+.flat .fp b{position:absolute;left:0;bottom:0;margin:6px}
+.itmrow{margin:0 0 12px;display:flex;gap:10px}.itmrow button{flex:1 1 0;min-width:0}
+#itm{position:fixed;inset:0;z-index:56;background:var(--card);overflow:auto;-webkit-overflow-scrolling:touch}#itm[hidden]{display:none}
+.ihead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.ihead h2{margin:0;font-size:22px;line-height:1.15;font-family:var(--display)}
+.iback{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.igrid{display:grid;grid-template-columns:1fr 1fr;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.itile{position:relative;aspect-ratio:1/1.12;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background-color:var(--card);background-repeat:no-repeat;background-position:center;background-size:contain;background-origin:content-box;padding:18px}
+.itile:nth-child(2n){border-right:0}
+.itap{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;cursor:pointer;padding:0}
+.itile b.nm{position:absolute;left:10px;bottom:8px;right:10px;font:600 12px/1.2 var(--body);color:var(--ink);background:var(--card);padding:2px 4px;border-radius:6px;max-width:fit-content}
+.itile .star{position:absolute;left:10px;top:10px;font-size:15px;color:var(--accent)}
+.imore{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 15px/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0;z-index:1}
+.imenu{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}
+.imenu .msheet{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.imenu .stk{display:grid;gap:10px;margin-bottom:6px}
+/* ---- Polish: file pickers, links, motion, tap targets ---- */
+input[type=file]{font:inherit;font-size:14px;color:var(--muted);width:100%;max-width:100%;min-width:0}
+.photo-pick>*{min-width:0}
+.photo-pick input[type=file]{color:transparent}
+details.more summary{font-size:15px;font-weight:600;color:var(--accent)}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:15px;color:var(--accent);background:var(--tint);border:0;border-radius:12px;padding:10px 16px;margin-right:12px;cursor:pointer;transition:transform .12s,background .15s}
+input[type=file]::file-selector-button:active{transform:scale(.97)}
+.card a,.hint a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+.hint a{display:inline-block;padding:8px 0}
+.seg button,.chipbtn{min-height:44px}
+.menubtn{width:44px;height:44px}
+button:not(:disabled):active{transform:scale(.97)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes fadeout{to{opacity:0}}
+@keyframes sheetup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#aic:not([hidden]),#mk:not([hidden]),#tour:not([hidden]),.imenu{animation:fadein .2s ease-out}
+#aic:not([hidden]) .msheet,.imenu .msheet{animation:sheetup .3s cubic-bezier(.2,.8,.2,1)}
+#itm:not([hidden]){animation:pagein .22s ease-out}
+::view-transition-old(root){animation:fadeout .12s ease-in both}
+::view-transition-new(root){animation:fadein .2s ease-out both}
 #aic{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#aic[hidden]{display:none}#aic .msheet p{margin:0 0 10px;line-height:1.45}#aic .actions{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #mk{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}#mk[hidden]{display:none}
 .msheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 18px 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -427,7 +467,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
   <nav><div class="in" id="nav"></div></nav>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
-<div id="tour" hidden></div><div id="mk" hidden></div><div id="aic" hidden></div>
+<div id="tour" hidden></div><div id="mk" hidden></div><div id="aic" hidden></div><div id="itm" hidden></div>
 
 <script>
 "use strict";
@@ -1079,7 +1119,7 @@ function flatLay(o, compact){
   /* with no outer layer, let the top and the layer take the first row */
   var nMain = slots.filter(function(r){return r[0]!=="shoes";}).length;
   var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p);
-    return '<div class="fp a-'+r[0]+wide+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'">'+(p.photo? "" : '<b>'+esc(p.name)+'</b>')+'</div>'; }).join("");
+    return '<div class="fp a-'+r[0]+wide+(p.cut? " cut" : "")+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'">'+(p.photo? "" : '<b>'+esc(p.name)+'</b>')+'</div>'; }).join("");
   var missing = slots.filter(function(r){return !r[1].photo;}).length;
   return '<div class="flat">'+cells+'</div>'+((missing && !compact)? '<p class="hint">'+missing+(missing===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>' : "");
 }
@@ -1309,6 +1349,59 @@ function askStylist(o, sk){
       done(); paintStylist(o);
     });
 }
+/* ---- Items in this outfit: full-screen catalog grid with a small menu on each piece ---- */
+var itm = {open:false, o:null, menu:null}, pvFromToday = false;
+function itmSlot(o, p){ var ks = ["top","mid","outer","bottom","shoes"]; for(var i=0;i<ks.length;i++) if(o[ks[i]]===p) return ks[i]; return ""; }
+function itmHTML(){
+  var o = itm.o; if(!o) return "";
+  var parts = outfitParts(o);
+  var tiles = parts.map(function(p){
+    var st = p.photo? "background-image:url('"+p.photo+"')"+(p.cut? "" : ";background-size:cover;background-origin:padding-box") : shapeStyle(p)+";background-origin:content-box";
+    return '<div class="itile" style="'+st+'" role="group" aria-label="'+esc(p.name)+'">'+
+      '<button class="itap" type="button" data-ia="tile" data-v="'+esc(p.id)+'" aria-label="'+esc(p.name)+', see details"></button>'+
+      (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+
+      '<button class="imore" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'">•••</button></div>';
+  }).join("");
+  var menu = "";
+  if(itm.menu){
+    var mp = parts.filter(function(x){ return x.id===itm.menu; })[0];
+    if(mp){
+      var slot = itmSlot(o, mp);
+      menu = '<div class="imenu" data-ia="shut"><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="imt"><div class="mkgrab"></div><h2 id="imt">'+esc(mp.name)+'</h2><div class="stk">'+
+        (slot? '<button class="primary" type="button" data-ia="swap" data-v="'+esc(mp.id)+'">Swap this piece</button>' : "")+
+        '<button class="ghost" type="button" data-ia="tile" data-v="'+esc(mp.id)+'">See details</button>'+
+        '<button class="ghost" type="button" data-ia="fav" data-v="'+esc(mp.id)+'">'+(mp.favorite? "Remove from favorites" : "Mark as a favorite")+'</button>'+
+        '<button class="ghost" type="button" data-ia="shut">Cancel</button></div></div></div>';
+    }
+  }
+  return '<div class="ihead"><button class="iback" type="button" data-ia="back" aria-label="Back">‹</button><h2>Items in this outfit</h2></div><div class="igrid">'+tiles+'</div>'+menu;
+}
+function itmPaint(){ var el = document.getElementById("itm"); if(!el) return; if(!itm.open){ el.hidden = true; el.innerHTML = ""; return; } var sy = el.scrollTop; el.innerHTML = itmHTML(); el.hidden = false; el.scrollTop = sy; }
+function itmShow(o){
+  if(!o) return; itm.o = o; itm.open = true; itm.menu = null; itmPaint();
+  var b = document.querySelector("#itm .iback"); if(b) b.focus();
+}
+function itmClose(){ itm.open = false; itm.menu = null; itmPaint(); }
+function itmClick(e){
+  var t = e.target; while(t && t!==this && !(t.getAttribute && t.getAttribute("data-ia"))) t = t.parentNode;
+  if(!t || t===this || !t.getAttribute) return;
+  var a = t.getAttribute("data-ia"), id = t.getAttribute("data-v"), o = itm.o;
+  if(a==="shut"){ if(e.target!==t) return; itm.menu = null; itmPaint(); return; }
+  if(a==="back"){ itmClose(); return; }
+  if(a==="menu"){ itm.menu = id; itmPaint(); return; }
+  if(a==="fav"){ var fp = items.filter(function(x){ return x.id===id; })[0]; if(fp){ fp.favorite = !fp.favorite; save(); toast(fp.favorite? "Marked as a favorite." : "Removed from favorites."); } itm.menu = null; itmPaint(); return; }
+  if(a==="tile"){ var pp = items.filter(function(x){ return x.id===id; })[0]; if(!pp) return; itmClose(); pvFromToday = true; tab = "closet"; pieceView = id; pvMax = 8; render(); window.scrollTo(0,0); return; }
+  if(a==="swap"){
+    var sp = o && outfitParts(o).filter(function(x){ return x.id===id; })[0], sl = sp? itmSlot(o, sp) : "";
+    itmClose(); if(!sl) return;
+    checks = {}; checks[sl] = true; render();
+    var sb = document.getElementById("swap"); if(sb && !sb.disabled) sb.click();
+    return;
+  }
+}
+var itmEl = document.getElementById("itm");
+if(itmEl){ itmEl.addEventListener("click", itmClick); }
+if(document.addEventListener) document.addEventListener("keydown", function(e){ if(e.key==="Escape" && itm.open){ if(itm.menu){ itm.menu = null; itmPaint(); } else itmClose(); } });
 /* ---- AI permission: ask once, before anything leaves this phone ---- */
 var AI_NOTE = "The stylist, photo reading, the buy check, the receipt check and trip help use an AI service (Anthropic's Claude). When you use one, the photo or note you chose, the names and details of the clothes it needs to look at, and your notes for the day are sent to it through our server so it can answer. If you connect Gmail to check purchase emails, the subject and opening lines of your Vinted and Poshmark emails are sent too. Our server passes it along and does not keep a copy. Your closet itself stays on this phone. You can turn AI off any time in Menu, Settings, AI and your data.";
 var aiConsentP = null;
@@ -1332,9 +1425,9 @@ function aiAsk(){
 }
 function aiConsent(){ var f = aiFlag(); if(f==="1") return Promise.resolve(true); if(f==="0") return Promise.resolve(false); return aiAsk(); }
 function aiDataHTML(first){
-  if(!/^https?:$/.test(location.protocol)) return "";
+  if(typeof location==="undefined" || !/^https?:$/.test(location.protocol)) return "";
   var f = aiFlag(), on = f==="1";
-  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">'+esc(AI_NOTE)+'</p><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
+  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">AI features send only what you choose to an AI service so it can answer.</p><details class="more"><summary>What gets sent</summary><p class="hint">'+esc(AI_NOTE)+'</p></details><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
 }
 function wireAiData(){
   var at = document.getElementById("aitoggle"); if(!at) return;
@@ -3423,7 +3516,7 @@ function wireLayerInner(o, paint){
 
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
-    h += flatLay(o, true);
+    h += flatLay(o, true)+'<div class="actions itmrow"><button class="ghost" type="button" id="itmopen">See items in this outfit</button></div>';
     var stk = (o.stack && o.stack.length)? o.stack : null; var nph = outfitParts(o).filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under && !stk) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
     if(!stk && ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
@@ -3455,6 +3548,7 @@ function wireOutfit(o){
   if(!o) return; var sk = curSk;
   var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; resetPick(); render(); };
   var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
+  var io = document.getElementById("itmopen"); if(io) io.onclick = function(){ itmShow(o); };
   var sw = document.getElementById("swap");
   Array.prototype.forEach.call(document.querySelectorAll("input.chg, .chg input"), function(cb){ cb.onchange = function(){ checks[cb.getAttribute("data-slot")] = cb.checked; if(sw) sw.disabled = !Object.keys(checks).some(function(k){return checks[k];}); }; });
   if(sw) sw.onclick = function(){
@@ -3824,7 +3918,7 @@ function renderPiece(){
     h += pvCards(pvList, [p.id], pvMax);
   }
   document.getElementById("view").innerHTML = h;
-  document.getElementById("pvback").onclick = function(){ pieceView = null; render(); window.scrollTo(0,0); };
+  document.getElementById("pvback").onclick = function(){ pieceView = null; if(pvFromToday){ pvFromToday = false; tab = "today"; } render(); window.scrollTo(0,0); };
   document.getElementById("pvedit").onclick = function(){ editing = p.id; draft = JSON.parse(JSON.stringify(p)); pieceView = null; tab = "add"; render(); window.scrollTo(0,0); };
   var pb = document.getElementById("pvbuild"); if(pb) pb.onclick = function(){ pickMode = true; picked = [p.id]; pieceView = null; render(); window.scrollTo(0,0); toast("Tap more pieces, then Build outfit."); };
   wirePvCards(pvList, renderPiece);
@@ -3944,7 +4038,7 @@ function renderCloset(){
   else if(!shown.length && ctx.ctype && ctx.ctype!=="all") h += '<div class="empty">No pieces of that type here. Choose All types to see everything.</div>';
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
   else h += '<div class="grid cgrid">'+shown.map(function(p){
-    var st = status(p), sub = st==="listed"? (p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice) : "") : st==="sold"? "Sold"+(money(p.soldPrice)? " $"+money(p.soldPrice) : "") : (itemDate(p) || (p.wears? "Worn "+p.wears+"\u00d7" : "Never worn"));
+    var st = status(p), sub = st==="listed"? (p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice) : "") : st==="sold"? "Sold"+(money(p.soldPrice)? " $"+money(p.soldPrice) : "") : (itemDate(p) || (p.wears? "Worn "+p.wears+"\u00d7" : ""));
     return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+'" type="button" data-id="'+p.id+'"><div class="img'+(p.photo? "" : " nophoto")+'" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'">'+(p.favorite? '<span class="cfav" aria-label="Favorite">\u2605</span>' : '')+'</div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+esc(sub)+'</span></div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
@@ -3965,7 +4059,7 @@ function renderCloset(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function(b){ b.onclick=function(){ filter=b.getAttribute("data-f"); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll(".tile"), function(b){ b.onclick=function(){ var id=b.getAttribute("data-id");
       if(pickMode){ var k = picked.indexOf(id); if(k>=0) picked.splice(k,1); else picked.push(id); var y = window.scrollY||0; renderCloset(); window.scrollTo(0,y); return; }
-      pieceView=id; pvMax=8; render(); window.scrollTo(0,0); }; });
+      pieceView=id; pvMax=8; pvFromToday=false; render(); window.scrollTo(0,0); }; });
 }
 
 function blank(){ return {id:"i"+Date.now().toString(36), added:Date.now(), name:"", cat:"top", color:"black", warmth:2, formal:1, waterproof:false, photo:"", wears:0, lastWorn:0, pattern:"solid", fabric:"cotton", role:"base", review:"", status:"own", platform:"Vinted", listPrice:"", soldPrice:"", lined:false, favorite:false, uniform:false, sockLength:"ankle"}; }
@@ -4573,6 +4667,7 @@ var TOUR = [
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
   {tab:"today", rel:"2026-12-09d", title:"Shuffle", body:"Not sure what to wear? Tap Shuffle near the top of Today. Fit Check picks a surprise outfit from your own closet that still fits the weather, the day and your rules, and tells you why it works. Tap again for another one. Like it? Swap, save or plan it like any other.", demo:"shuffle"},
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
+  {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"Under the outfit on Today, tap See items in this outfit. You get a clean grid of every piece. Tap one for its details, or tap the three dots to swap it or mark it a favorite. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
   {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
   {tab:"today", title:"The big + button", body:"The round button in the middle of the bottom bar adds a piece to your closet. Take a photo, and the app guesses the type and color and cuts out the background. You always get to review and change anything before it saves.", demo:"plus"},
@@ -4596,6 +4691,7 @@ function tourDemoHTML(k){
   if(k==="plus") return '<div class="tdemo"><span class="tdplus">+</span></div>';
   if(k==="tabs") return '<div class="tdemo">'+chip("All",1)+chip("Tops")+chip("Pants")+chip("Shoes")+'</div>';
   if(k==="shuffle") return '<div class="tdemo">'+chip("Shuffle",1)+chip("Create an outfit")+'</div>';
+  if(k==="items") return '<div class="tdemo">'+chip("See items in this outfit",1)+chip("•••")+'</div>';
   if(k==="create") return '<div class="tdemo">'+chip("Free")+chip("Category",1)+chip("Layout")+chip("Suggest")+'</div>';
   if(k==="layers") return '<div class="tdemo">'+chip("1 Tee")+chip("2 Shirt",1)+chip("3 Sweater")+chip("4 Vest")+chip("5 Coat")+'</div>';
   if(k==="dayplan") return '<div class="tdemo">'+chip("Today")+chip("Wed",1)+chip("Thu")+chip("Plan for Wed",1)+'</div>';
@@ -4679,6 +4775,10 @@ var RELEASES = [
   {id:"2026-12-09e", items:[
     ["Harlem Renaissance style","A new style under Trends and decades (Menu, Settings). It leans your own closet toward the dapper 1920s and 30s look: tailored wool, vests, navy, burgundy, forest green and camel, stripes and herringbone welcome."],
     ["Streetwear and hip-hop styles","Three more under Trends and decades: Streetwear, 90s Hip-Hop and 2000s Hip-Hop. Each leans your own pieces toward that look, from baggy denim and oversized tees to crisp white tees and clean sneakers."]
+  ]},
+  {id:"2026-12-09f", items:[
+    ["Items in this outfit","On Today, tap See items in this outfit for a clean two-column view of every piece. Tap a piece for its details, or tap the three dots to swap it or mark it a favorite."],
+    ["Cleaner outfit tiles","Outfit pictures now sit in tidy tiles. Pieces with a cut-out photo look their best, so try Clean up photos in the Closet tab."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -5678,6 +5778,7 @@ function insertSubseg(opts){
   v.insertAdjacentHTML("afterbegin", '<div class="seg subseg" id="subseg">'+opts.map(function(o){ return '<button type="button" data-tab="'+o[0]+'" aria-pressed="'+(tab===o[0])+'">'+o[1]+'</button>'; }).join("")+'</div>');
   Array.prototype.forEach.call(document.querySelectorAll("#subseg button"), function(b){ b.onclick = function(){ tab = b.getAttribute("data-tab"); render(); window.scrollTo(0,0); }; });
 }
+function vt(fn){ try{ if(document.startViewTransition && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){ document.startViewTransition(fn); return; } }catch(e){} fn(); }
 function render(){
   if(tab!=="favs") favFolder = null;
   if(tab!=="closet"){ pieceView = null; buildView = false; pickMode = false; picked = []; }
@@ -5685,7 +5786,7 @@ function render(){
   var grp = NAVGROUP[tab] || tab; if(grp==="outfits") lastSub.outfits = tab; if(grp==="closet") lastSub.closet = tab;
   var nav = document.getElementById("nav");
   nav.innerHTML = [["today","Today"],["closet","Closet"],["add","Add"],["outfits","Outfits"],["shop","Shop"]].map(function(t){ if(t[0]==="add") return '<button type="button" class="navadd" data-t="add" aria-label="Add a piece"'+(grp==="add"?' aria-current="page"':"")+'><span class="nb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Add</span></button>'; return '<button type="button" data-t="'+t[0]+'"'+(grp===t[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+NAVICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'; }).join("");
-  Array.prototype.forEach.call(nav.querySelectorAll("button"), function(b){ b.onclick=function(){ var t=b.getAttribute("data-t"); if(t!=="add"){ draft=null; editing=null; } var dest = t==="outfits"? lastSub.outfits : t==="closet"? lastSub.closet : t; if(dest!==tab) resetPick(); tab=dest; render(); window.scrollTo(0,0); }; });
+  Array.prototype.forEach.call(nav.querySelectorAll("button"), function(b){ b.onclick=function(){ var t=b.getAttribute("data-t"); if(t!=="add"){ draft=null; editing=null; } var dest = t==="outfits"? lastSub.outfits : t==="closet"? lastSub.closet : t; if(dest!==tab) resetPick(); tab=dest; vt(function(){ render(); window.scrollTo(0,0); }); }; });
   var mb = document.getElementById("menubtn"); if(mb){ mb.setAttribute("aria-pressed", String(tab==="more")); mb.onclick = toggleMenu; }
   if(tab==="more"){ renderMore(); return; }
   if(tab==="today" || tab==="closet"){ var wc = welcomeHTML(); if(wc){ setHeader("Welcome", "Start your closet."); document.getElementById("view").innerHTML = wc; wireWelcome(); return; } }
