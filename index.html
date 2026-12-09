@@ -375,6 +375,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
+#aic{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#aic[hidden]{display:none}#aic .msheet p{margin:0 0 10px;line-height:1.45}#aic .actions{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #mk{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}#mk[hidden]{display:none}
 .msheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 18px 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .msheet h2{font-size:22px;margin:6px 0 14px;font-family:var(--display)}
@@ -426,7 +427,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
   <nav><div class="in" id="nav"></div></nav>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
-<div id="tour" hidden></div><div id="mk" hidden></div>
+<div id="tour" hidden></div><div id="mk" hidden></div><div id="aic" hidden></div>
 
 <script>
 "use strict";
@@ -1298,11 +1299,45 @@ function askStylist(o, sk){
   sampleFn(prompt, {modelTier:"default", signal:stylist.ctl.signal, onText:function(u){ if(stylist.key===key){ stylist.text = u.text; var e = document.getElementById("stylist"); if(e){ e.hidden = false; e.textContent = stylistClean(u.text); } } }})
     .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); stylist.swaps = stylistSwaps(r.text, o); } done(); paintStylist(o); })
     .catch(function(e){
-      var msg = ({not_granted:"You chose not to allow the stylist. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
+      var msg = ({not_granted:"AI is off. You can turn it on in Menu, Settings, AI and your data.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
       if(msg===undefined) msg = "The stylist could not answer right now. Try again.";
       if(stylist.key===key) stylist.text = (e && e.text? e.text+"\n" : "") + msg;
       done(); paintStylist(o);
     });
+}
+/* ---- AI permission: ask once, before anything leaves this phone ---- */
+var AI_NOTE = "The stylist, photo reading, the buy check, the receipt check and trip help use an AI service (Anthropic's Claude). When you use one, the photo or note you chose, the names and details of the clothes it needs to look at, and your notes for the day are sent to it through our server so it can answer. If you connect Gmail to check purchase emails, the subject and opening lines of your Vinted and Poshmark emails are sent too. Our server passes it along and does not keep a copy. Your closet itself stays on this phone. You can turn AI off any time in Menu, Settings, AI and your data.";
+var aiConsentP = null;
+function aiFlag(){ try{ return localStorage.getItem("fitcheck-ai-ok") || ""; }catch(e){ return ""; } }
+function aiSetFlag(v){ try{ localStorage.setItem("fitcheck-ai-ok", v); }catch(e){} }
+function aiAsk(){
+  if(aiConsentP) return aiConsentP;
+  aiConsentP = new Promise(function(ok){
+    var el = document.getElementById("aic");
+    if(!el){ aiConsentP = null; ok(false); return; }
+    function key(e){ if(e.key==="Escape") close(false); }
+    function close(v){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key); aiSetFlag(v? "1" : "0"); aiConsentP = null; ok(v); if(tab==="more"){ setOpen = true; render(); } }
+    el.innerHTML = '<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="aict"><div class="mkgrab"></div><h2 id="aict">Before the AI helps</h2><p>'+esc(AI_NOTE)+'</p><div class="actions"><button class="primary" type="button" id="aiyes">Allow AI features</button><button class="ghost" type="button" id="aino">Not now</button></div></div>';
+    el.hidden = false;
+    document.addEventListener("keydown", key);
+    document.getElementById("aiyes").onclick = function(){ close(true); };
+    document.getElementById("aino").onclick = function(){ close(false); };
+    document.getElementById("aiyes").focus();
+  });
+  return aiConsentP;
+}
+function aiConsent(){ var f = aiFlag(); if(f==="1") return Promise.resolve(true); if(f==="0") return Promise.resolve(false); return aiAsk(); }
+function aiDataHTML(first){
+  if(!/^https?:$/.test(location.protocol)) return "";
+  var f = aiFlag(), on = f==="1";
+  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">'+esc(AI_NOTE)+'</p><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
+}
+function wireAiData(){
+  var at = document.getElementById("aitoggle"); if(!at) return;
+  at.onclick = function(){
+    if(aiFlag()==="1"){ aiSetFlag("0"); toast("AI features are off."); setOpen = true; render(); }
+    else { aiAsk().then(function(v){ toast(v? "AI features are on." : "AI features stay off."); }); }
+  };
 }
 /* ---- Standalone AI: talks to our own server (/api/ai), which holds the private key ---- */
 function serverAI(){
@@ -1311,7 +1346,10 @@ function serverAI(){
   function call(prompt, o, wantJson){
     o = o || {};
     var list = o.images ? (Array.isArray(o.images)? o.images : [o.images]) : [];
-    return Promise.all(list.map(blobB64)).then(function(imgs){
+    return aiConsent().then(function(allowed){
+      if(!allowed){ var ne = new Error("no"); ne.code = "not_granted"; throw ne; }
+      return Promise.all(list.map(blobB64));
+    }).then(function(imgs){
       return fetch("/api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({prompt: prompt, images: imgs, json: !!wantJson, device: did, code: aiGate.code}), signal: o.signal})
         .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e = new Error("ai"); e.code = j.code || "upstream"; throw e; } return j; }); });
     }).catch(function(e){ if(e && e.name === "AbortError"){ var c = new Error("cancelled"); c.code = "cancelled"; throw c; } if(e && e.code) throw e; var n = new Error("net"); n.code = "upstream"; throw n; });
@@ -2845,7 +2883,7 @@ function dataToBlob(u){
   return new Blob([a], {type:m});
 }
 function lookErr(e){
-  return ({not_granted:"You chose not to allow photo reading. You can try again later.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", images_unavailable:"Photo reading is not available in this viewer.", image_rejected:"That picture could not be read. Try a different one.", refused:"I could not work with that picture. Try a different one."})[e && e.code] || "That did not work. Try again.";
+  return ({not_granted:"AI is off. You can turn it on in Menu, Settings, AI and your data.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", images_unavailable:"Photo reading is not available in this viewer.", image_rejected:"That picture could not be read. Try a different one.", refused:"I could not work with that picture. Try a different one."})[e && e.code] || "That did not work. Try again.";
 }
 function readLook(lk){
   if(!sampleFn || !imgOK || lookBusy[lk.id]) return Promise.resolve();
@@ -4928,7 +4966,7 @@ function lookHTML(){
   return h+'<div class="actions" style="margin-top:4px"><button class="ghost" type="button" id="tourbtn">Take the tour again</button></div><div style="height:6px"></div>';
 }
 function settingsBody(){
-  return codeHTML()+lookHTML()+'<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
+  return codeHTML()+aiDataHTML(!aiGate.gated)+lookHTML()+'<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
     '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+fiveLooksHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
     '';
 }
@@ -4967,7 +5005,7 @@ function wireFeedback(){
 }
 function wireSettings(){
   var tb = document.getElementById("tourbtn"); if(tb) tb.onclick = tourStart;
-  wireCode();
+  wireCode(); wireAiData();
   Array.prototype.forEach.call(document.querySelectorAll("#themeseg button"), function(b){ b.onclick = function(){ ctx.theme = b.getAttribute("data-th"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#thememode button"), function(b){ b.onclick = function(){ ctx.themeMode = b.getAttribute("data-tm"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
