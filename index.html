@@ -393,7 +393,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .mkchk{position:absolute;top:4px;right:6px;font-style:normal;font-weight:700;color:var(--accent)}
 .mkfoot{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom));margin:0 -18px;padding-left:18px;padding-right:18px}
 .mkver{margin-bottom:8px;font-size:14px}.mkver .rvlist{margin:4px 0 0}.mkver.bad b{color:#b3261e}.mkver.good b{color:#248a3d}
-.mkopenrow{margin:0 0 12px}.mkopenrow button{width:100%}
+.mkopenrow{margin:0 0 12px;display:flex;gap:10px}.mkopenrow button{flex:1 1 0;min-width:0}
 .tsheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:82vh;overflow:auto}
 .tsheet h2{font-size:21px;margin:6px 0 6px;font-family:var(--display)}
 .tsheet p{font-size:16px;line-height:1.45;margin:0 0 12px;color:var(--ink)}
@@ -2728,10 +2728,15 @@ function forgottenCard(){
   if(list.length>6) h += '<p class="hint">and '+(list.length-6)+' more. Deal with these and the next ones show up.</p>';
   return h+bestValueHTML()+'</div>';
 }
+function mostWornHTML(){
+  var w = items.filter(function(p){ return status(p)==="own" && !p.uniform && p.cat!=="socks" && p.cat!=="belt" && (p.wears||0)>=3; }).sort(function(a,b){ return (b.wears||0)-(a.wears||0); }).slice(0,3);
+  if(w.length<2) return "";
+  return '<p class="hint" style="margin-top:12px">Your go-tos (most worn)</p><ul class="rvlist">'+w.map(function(p){ return '<li>'+esc(p.name)+' (worn '+p.wears+' times)</li>'; }).join("")+'</ul>';
+}
 function bestValueHTML(){
   var v = items.filter(function(p){ return status(p)==="own" && money(p.paid)>0 && (p.wears||0)>=2; }).map(function(p){ return {p:p, c:money(p.paid)/p.wears}; }).sort(function(a,b){ return a.c-b.c; }).slice(0,3);
-  if(v.length<2) return "";
-  return '<p class="hint" style="margin-top:12px">Best value so far (lowest cost per wear)</p><ul class="rvlist">'+v.map(function(r){ return '<li>'+esc(r.p.name)+' ($'+r.c.toFixed(2)+' a wear)</li>'; }).join("")+'</ul>';
+  if(v.length<2) return mostWornHTML();
+  return mostWornHTML()+'<p class="hint" style="margin-top:12px">Best value so far (lowest cost per wear)</p><ul class="rvlist">'+v.map(function(r){ return '<li>'+esc(r.p.name)+' ($'+r.c.toFixed(2)+' a wear)</li>'; }).join("")+'</ul>';
 }
 function wearItToday(id){
   var p = items.filter(function(x){ return x.id===id; })[0]; if(!p) return;
@@ -3600,6 +3605,7 @@ function renderToday(){
   wireWeather(); wireCal(); wireNote(); wireMate();
   var dp = document.getElementById("daypick"); if(dp) dp.onchange = function(){ setDay(dp.value); };
   var mo = document.getElementById("mkopen"); if(mo) mo.onclick = mkOpen;
+  var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
   var t = document.getElementById("temp");
   if(t){ t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
   t.onchange = function(){ rank=0; resetPick(); save(); render(); }; }
@@ -4492,6 +4498,7 @@ try{ if(window.matchMedia){ var mq = window.matchMedia("(prefers-color-scheme: d
 var TOUR = [
   {tab:"today", title:"Welcome to Fit Check", body:"This app keeps your closet in your pocket and suggests what to wear from the pieces you already own. This quick tour takes about a minute. You can leave at any time.", demo:"logo"},
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
+  {tab:"today", rel:"2026-12-09d", title:"Shuffle", body:"Not sure what to wear? Tap Shuffle near the top of Today. Fit Check picks a surprise outfit from your own closet that still fits the weather, the day and your rules, and tells you why it works. Tap again for another one. Like it? Swap, save or plan it like any other.", demo:"shuffle"},
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
   {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
@@ -4515,6 +4522,7 @@ function tourDemoHTML(k){
   if(k==="swipe") return '<div class="tdemo"><span class="tdcard on"></span><span class="tdcard"></span><span class="tdcard"></span><span class="tdcard half"></span></div>';
   if(k==="plus") return '<div class="tdemo"><span class="tdplus">+</span></div>';
   if(k==="tabs") return '<div class="tdemo">'+chip("All",1)+chip("Tops")+chip("Pants")+chip("Shoes")+'</div>';
+  if(k==="shuffle") return '<div class="tdemo">'+chip("Shuffle",1)+chip("Create an outfit")+'</div>';
   if(k==="create") return '<div class="tdemo">'+chip("Free")+chip("Category",1)+chip("Layout")+chip("Suggest")+'</div>';
   if(k==="layers") return '<div class="tdemo">'+chip("1 Tee")+chip("2 Shirt",1)+chip("3 Sweater")+chip("4 Vest")+chip("5 Coat")+'</div>';
   if(k==="dayplan") return '<div class="tdemo">'+chip("Today")+chip("Wed",1)+chip("Thu")+chip("Plan for Wed",1)+'</div>';
@@ -4590,6 +4598,10 @@ var RELEASES = [
   ]},
   {id:"2026-12-09c", items:[
     ["Create an outfit","Tap + Create an outfit on Today. Choose Place freely, Select by category, Fit Check layout or Outfit suggestions. Build with any pieces, and Fit Check tells you right away whether it works and why."]
+  ]},
+  {id:"2026-12-09d", items:[
+    ["Shuffle","Tap Shuffle on Today for a surprise outfit from your own closet. It stays inside your rules and the weather, and tells you why it works. Tap again for another."],
+    ["Your go-tos","The Check-up now lists the pieces you wear most, next to the ones you have stopped wearing."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -5095,6 +5107,26 @@ function wirePlanBanner(){
   var u = document.getElementById("planuse"); if(u) u.onclick = function(){ var o = e && outfitFromIds(e.ids||{}); if(!o){ toast("That plan has a piece that is no longer in your closet."); return; } resetPick(); custom = o; planDismissed = key; render(); window.scrollTo(0,0); toast("Showing your planned outfit."); };
   var n = document.getElementById("plannot"); if(n) n.onclick = function(){ planDismissed = key; render(); };
 }
+/* ---- Shuffle: a surprise outfit from your own pieces, still inside your rules ---- */
+var shufSeen = [];
+function shuffleOutfit(){
+  var c = {}; Object.keys(ctx).forEach(function(k){ c[k] = ctx[k]; }); c.tripPool = 80;
+  var big = buildSuggestions(c);
+  if(!big.length){ toast("Nothing to shuffle with today's settings. Try changing the weather or occasion."); return false; }
+  var curKey = custom? oKey(custom) : "";
+  var good = big.filter(function(o){ return !(o.warn && o.warn.length); });
+  var pool = good.length>=3? good : big;
+  pool = pool.slice(0, Math.max(3, Math.ceil(pool.length*0.7)));
+  var fresh = pool.filter(function(o){ var k = oKey(o); return k!==curKey && shufSeen.indexOf(k)<0; });
+  if(!fresh.length){ shufSeen = []; fresh = pool.filter(function(o){ return oKey(o)!==curKey; }); }
+  if(!fresh.length) fresh = pool;
+  var pick = fresh[Math.floor(Math.random()*fresh.length)];
+  shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-30);
+  var oc = copyOutfit(pick); rescoreOutfit(oc);
+  checks = {}; swapSeen = []; custom = oc; pieceView = null; layerOpen = false;
+  render(); window.scrollTo(0,0); toast("Shuffled. Tap Shuffle again for another.");
+  return true;
+}
 /* ---- Create an outfit: four ways in, one live scorer ----
    Place freely: anything, any order. Select by category: browse by kind. Fit Check layout: fill the slots. Outfit suggestions: the stylist picks. */
 var mk = null;
@@ -5225,7 +5257,7 @@ function mkClick(e){
 }
 try{ document.addEventListener("keydown", function(e){ if(e.key==="Escape" && mk){ mk = null; mkRender(); } }); }catch(e){}
 try{ var mkEl = document.getElementById("mk"); if(mkEl) mkEl.addEventListener("click", mkClick); }catch(e){}
-function mkButtonHTML(){ return '<div class="actions mkopenrow"><button class="ghost" type="button" id="mkopen">+ Create an outfit</button></div>'; }
+function mkButtonHTML(){ return '<div class="actions mkopenrow"><button class="ghost" type="button" id="shufbtn">Shuffle</button><button class="ghost" type="button" id="mkopen">+ Create an outfit</button></div>'; }
 
 /* ---- Pick another day this week: the same full editing controls, for a later day ---- */
 var dayKey = "";
