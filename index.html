@@ -309,7 +309,7 @@ nav button[aria-current="page"]{color:var(--accent);border:0}
 .hero{padding-top:14px}.cap{display:block;font:600 13px/1 var(--body);letter-spacing:.02em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 .hero .reqbox{margin-bottom:12px;padding-bottom:0;border-bottom:0}
 .quick{margin:12px 0 4px;font-size:15px;color:var(--ink)}.quick .bad{color:var(--warn);font-weight:600}
-.mainact{margin-top:10px}.mainact .primary{flex:1.5}.mainact .ghost{flex:1;white-space:nowrap}
+.mainact{margin-top:10px}.mainact .primary{flex:1.5 1 0;padding-left:8px;padding-right:8px}.mainact .ghost{flex:1 1 0;white-space:nowrap;padding-left:8px;padding-right:8px}
 .subact{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:8px}.subact .ghost{padding:10px 6px;font-size:14px}.subact [hidden]{display:none}
 details.steps{margin-top:14px;border-top:.5px solid var(--line);padding-top:12px}
 .sum{font-size:13px;font-weight:400;color:var(--muted);margin-left:auto;margin-right:10px;text-align:right;max-width:62%}
@@ -3373,7 +3373,7 @@ function outfitInner(o){
     rs = '<ul class="reasons">'+o.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join("")+(o.bent||[]).map(function(w){return '<li class="twist">Twist: '+esc(w)+'</li>';}).join("")+hardWarn.map(function(w){return '<li class="bad">'+esc(w)+'</li>';}).join("")+softWarn.map(function(w){return '<li class="twist">Your call: '+esc(w)+'</li>';}).join("")+'</ul>';
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
-    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button></div>';
+    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button><button class="ghost" id="shufbtn" type="button">Shuffle</button></div>';
     h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
     h += '<details class="steps" id="steps"'+(stepsOpen? " open" : "")+'><summary><b>Pieces and why it works</b></summary>'+pcs+rs+'<div class="actions"><button class="ghost" id="swap" type="button"'+(Object.keys(checks).some(function(k){return checks[k];})? "" : " disabled")+'>Swap checked</button></div><p class="hint">Tick "Change" next to anything you would rather not wear, then tap Swap checked. Everything unticked stays.</p></details>';
@@ -3382,6 +3382,7 @@ function outfitInner(o){
 function wireOutfit(o){
   if(!o) return; var sk = curSk;
   var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; resetPick(); render(); };
+  var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
   var sw = document.getElementById("swap");
   Array.prototype.forEach.call(document.querySelectorAll("input.chg, .chg input"), function(cb){ cb.onchange = function(){ checks[cb.getAttribute("data-slot")] = cb.checked; if(sw) sw.disabled = !Object.keys(checks).some(function(k){return checks[k];}); }; });
   if(sw) sw.onclick = function(){
@@ -3605,7 +3606,6 @@ function renderToday(){
   wireWeather(); wireCal(); wireNote(); wireMate();
   var dp = document.getElementById("daypick"); if(dp) dp.onchange = function(){ setDay(dp.value); };
   var mo = document.getElementById("mkopen"); if(mo) mo.onclick = mkOpen;
-  var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
   var t = document.getElementById("temp");
   if(t){ t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
   t.onchange = function(){ rank=0; resetPick(); save(); render(); }; }
@@ -5129,7 +5129,7 @@ function shuffleOutfit(){
   shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-60);
   var oc = copyOutfit(pick); rescoreOutfit(oc);
   checks = {}; swapSeen = []; custom = oc; pieceView = null; layerOpen = false;
-  render(); window.scrollTo(0,0); toast("Shuffled. Tap Shuffle again for another.");
+  var sy = window.scrollY||0; render(); window.scrollTo(0,sy); toast("Shuffled. Tap Shuffle again for another.");
   return true;
 }
 /* ---- Create an outfit: four ways in, one live scorer ----
@@ -5262,7 +5262,7 @@ function mkClick(e){
 }
 try{ document.addEventListener("keydown", function(e){ if(e.key==="Escape" && mk){ mk = null; mkRender(); } }); }catch(e){}
 try{ var mkEl = document.getElementById("mk"); if(mkEl) mkEl.addEventListener("click", mkClick); }catch(e){}
-function mkButtonHTML(){ return '<div class="actions mkopenrow"><button class="ghost" type="button" id="shufbtn">Shuffle</button><button class="ghost" type="button" id="mkopen">+ Create an outfit</button></div>'; }
+function mkButtonHTML(){ return '<div class="actions mkopenrow"><button class="ghost" type="button" id="mkopen">+ Create an outfit</button></div>'; }
 
 /* ---- Pick another day this week: the same full editing controls, for a later day ---- */
 var dayKey = "";
