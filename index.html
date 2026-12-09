@@ -5110,18 +5110,23 @@ function wirePlanBanner(){
 /* ---- Shuffle: a surprise outfit from your own pieces, still inside your rules ---- */
 var shufSeen = [];
 function shuffleOutfit(){
-  var c = {}; Object.keys(ctx).forEach(function(k){ c[k] = ctx[k]; }); c.tripPool = 80;
+  var c = {}; Object.keys(ctx).forEach(function(k){ c[k] = ctx[k]; }); c.tripPool = 300;
   var big = buildSuggestions(c);
   if(!big.length){ toast("Nothing to shuffle with today's settings. Try changing the weather or occasion."); return false; }
-  var curKey = custom? oKey(custom) : "";
+  var list = suggestions(ctx), cur = custom || (list.length? list[rank % list.length] : null), curKey = cur? oKey(cur) : "";
+  var SL = ["top","mid","outer","bottom","shoes"];
+  function same(o){ if(!cur) return 0; return SL.filter(function(k){ return o[k] && cur[k] && o[k].id===cur[k].id; }).length; }
   var good = big.filter(function(o){ return !(o.warn && o.warn.length); });
   var pool = good.length>=3? good : big;
   pool = pool.slice(0, Math.max(3, Math.ceil(pool.length*0.7)));
   var fresh = pool.filter(function(o){ var k = oKey(o); return k!==curKey && shufSeen.indexOf(k)<0; });
   if(!fresh.length){ shufSeen = []; fresh = pool.filter(function(o){ return oKey(o)!==curKey; }); }
   if(!fresh.length) fresh = pool;
-  var pick = fresh[Math.floor(Math.random()*fresh.length)];
-  shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-30);
+  /* Favor outfits that look different from the one on screen: fewest shared pieces first. */
+  var low = Math.min.apply(null, fresh.map(same));
+  var near = fresh.filter(function(o){ return same(o) <= low+1; });
+  var pick = near[Math.floor(Math.random()*near.length)];
+  shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-60);
   var oc = copyOutfit(pick); rescoreOutfit(oc);
   checks = {}; swapSeen = []; custom = oc; pieceView = null; layerOpen = false;
   render(); window.scrollTo(0,0); toast("Shuffled. Tap Shuffle again for another.");
