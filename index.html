@@ -1317,7 +1317,7 @@ function aiAsk(){
     if(!el){ aiConsentP = null; ok(false); return; }
     function key(e){ if(e.key==="Escape") close(false); }
     function close(v){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key); aiSetFlag(v? "1" : "0"); aiConsentP = null; ok(v); if(tab==="more"){ setOpen = true; render(); } }
-    el.innerHTML = '<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="aict"><div class="mkgrab"></div><h2 id="aict">Before the AI helps</h2><p>'+esc(AI_NOTE)+'</p><div class="actions"><button class="primary" type="button" id="aiyes">Allow AI features</button><button class="ghost" type="button" id="aino">Not now</button></div></div>';
+    el.innerHTML = '<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="aict"><div class="mkgrab"></div><h2 id="aict">Before the AI helps</h2><p>'+esc(AI_NOTE)+'</p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the privacy policy</a></p><div class="actions"><button class="primary" type="button" id="aiyes">Allow AI features</button><button class="ghost" type="button" id="aino">Not now</button></div></div>';
     el.hidden = false;
     document.addEventListener("keydown", key);
     document.getElementById("aiyes").onclick = function(){ close(true); };
@@ -1330,7 +1330,7 @@ function aiConsent(){ var f = aiFlag(); if(f==="1") return Promise.resolve(true)
 function aiDataHTML(first){
   if(!/^https?:$/.test(location.protocol)) return "";
   var f = aiFlag(), on = f==="1";
-  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">'+esc(AI_NOTE)+'</p><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
+  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">'+esc(AI_NOTE)+'</p><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
 }
 function wireAiData(){
   var at = document.getElementById("aitoggle"); if(!at) return;
