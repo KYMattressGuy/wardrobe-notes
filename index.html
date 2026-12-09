@@ -55,6 +55,8 @@ input[type=text],select{width:100%;padding:11px 10px;border:1px solid var(--line
 .thumb{width:56px;height:68px;border-radius:8px;flex:none;border:1px solid var(--line);background-size:cover;background-position:center;display:grid;place-items:center;font-family:var(--display);font-weight:700;color:rgba(0,0,0,.45);font-size:20px}
 .piece .nm{font-weight:700}
 .piece .why{color:var(--muted);font-size:14px}
+.dayrow{display:flex;gap:10px;align-items:center;margin:0 0 10px}.dayrow label{margin:0;white-space:nowrap}.dayrow select{flex:1;min-width:0}.dayhint{margin:-4px 0 10px}
+.lrow{flex-wrap:wrap}.lnum{width:24px;height:24px;border-radius:50%;background:rgba(118,118,128,.14);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}.lname{flex:1 1 0;min-width:0}.lbtns{display:flex;gap:6px;flex:1 0 100%;justify-content:flex-end;padding-left:36px}.lbtns button{min-width:44px;min-height:44px}
 .reasons{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
 .reasons li::before{content:"✓ ";color:var(--good);font-weight:700}
 .reasons li.bad::before{content:"! ";color:var(--warn)}
@@ -373,6 +375,25 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
+#mk{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}#mk[hidden]{display:none}
+.msheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 18px 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.msheet h2{font-size:22px;margin:6px 0 14px;font-family:var(--display)}
+.mkgrab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.mkgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.mktile{background:var(--fill);border:0;border-radius:18px;padding:12px 14px 14px;text-align:left;font:inherit;color:var(--ink);min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;cursor:pointer}
+.mktile b{font-size:17px}.mktile>span:last-child{font-size:13px;color:var(--muted)}
+.mkpic{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:auto;min-height:70px}.mkpic .tdcard{width:38px;height:50px}
+.mkhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;position:sticky;top:0;background:var(--card);z-index:2;padding:4px 0}.mkhead b{font-size:16px}
+.msheet .actions{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.mkslot{border-top:1px solid var(--line);padding:10px 0}.mkslab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.mkadd{margin-top:6px}.mkph{margin:2px 0}
+.mkchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}.mkchip{flex:none;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:14px;min-height:44px}.mkchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:12px}
+.mkcell{position:relative;border:2px solid transparent;border-radius:14px;background:var(--fill);padding:8px 4px 8px;text-align:center;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-height:44px}
+.mkcell.on{border-color:var(--accent)}.mkcell .thumb{margin:0 auto}.mkcell span{font-size:12px;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mkchk{position:absolute;top:4px;right:6px;font-style:normal;font-weight:700;color:var(--accent)}
+.mkfoot{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom));margin:0 -18px;padding-left:18px;padding-right:18px}
+.mkver{margin-bottom:8px;font-size:14px}.mkver .rvlist{margin:4px 0 0}.mkver.bad b{color:#b3261e}.mkver.good b{color:#248a3d}
+.mkopenrow{margin:0 0 12px}.mkopenrow button{width:100%}
 .tsheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:82vh;overflow:auto}
 .tsheet h2{font-size:21px;margin:6px 0 6px;font-family:var(--display)}
 .tsheet p{font-size:16px;line-height:1.45;margin:0 0 12px;color:var(--ink)}
@@ -405,7 +426,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
   <nav><div class="in" id="nav"></div></nav>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
-<div id="tour" hidden></div>
+<div id="tour" hidden></div><div id="mk" hidden></div>
 
 <script>
 "use strict";
@@ -512,7 +533,7 @@ function wireReceipts(){
   }; });
 }
 function load(){
-  try{ var raw = localStorage.getItem(KEY); if(raw){ var d = JSON.parse(raw); items = normalize(d.items||[]); looks = d.looks||[]; ratings = d.ratings||[]; wlog = d.wlog||[]; favs = d.favs||[]; if(d.ctx){ ctx = d.ctx; delete ctx.req; }
+  try{ var raw = localStorage.getItem(KEY); if(raw){ var d = JSON.parse(raw); items = normalize(d.items||[]); looks = d.looks||[]; ratings = d.ratings||[]; wlog = d.wlog||[]; favs = d.favs||[]; if(d.ctx){ ctx = d.ctx; delete ctx.req; if(ctx.dayBase){ ctx.temp = ctx.dayBase.temp; ctx.sky = ctx.dayBase.sky; ctx.where = ctx.dayBase.where; ctx.dressier = !!ctx.dayBase.dressier; delete ctx.dayBase; } }
       if(!ctx.where){ ctx.where = "store"; ctx.dressier = false; }
       if(!ctx.under) ctx.under = "none";
       if(!ctx.socks) ctx.socks = "off";
@@ -694,7 +715,7 @@ function colorL(id){ if(_cl[id]!==undefined) return _cl[id]; var c = COLORS.filt
 function scoreOutfit(o, c){
   var s = 0, why = [], warn = [], bent = [], bl = c.bold||0;
   var mdId = c.mode || effMode(), md = MODES[mdId] || MODES.ivy; if(mdId==="creative") bl = Math.min(2, bl+1);
-  var layers = [o.top, o.mid, o.outer].filter(Boolean);
+  var layers = [o.top, o.mid, o.outer].concat(o.extras||[]).filter(Boolean);
   var parts = layers.concat([o.bottom, o.shoes]).filter(Boolean);
   var target = targetWarmth(c.temp);
   var warmth = layers.reduce(function(a,p){return a+p.warmth;},0) + (o.bottom? o.bottom.warmth*0.5 : 0) + (o.under? o.under.warmth*0.75 : 0);
@@ -814,7 +835,7 @@ function scoreOutfit(o, c){
   }
   if(c.temp>=78){ var hv = parts.filter(function(p){ return /wool|flannel|fleece|camel/.test(p.fabric||""); }); if(hv.length){ s -= 3*hv.length; warn.push("Heavy fabric for the heat: "+hv[0].name); } }
   if(o.shoes && shoeKind(o.shoes)==="sneaker" && !ruleOff("sneakersDressy")){ var upperF = layers.concat([o.bottom]).filter(Boolean); var af = upperF.reduce(function(a,p){return a+p.formal;},0)/upperF.length; if(af>=2.6){ if(bl>=2 && cleanSneaker(o.shoes) && o.outer && isBlazer(o.outer)){ bent.push("Clean leather sneakers with a blazer"); } else { s -= 4; warn.unshift("Sneakers undercut a dressy outfit"); } } }
-  if(rs!=="women" && isTee(o.top) && !o.mid && !o.outer && c.where!=="dayoff" && !ruleOff("teeLayer")){ s -= (bl>=2? 1.5 : 4); warn.push("A tee is a base layer here, not the whole outfit"); }
+  if(rs!=="women" && isTee(o.top) && !o.mid && !o.outer && !(o.extras && o.extras.length) && c.where!=="dayoff" && !ruleOff("teeLayer")){ s -= (bl>=2? 1.5 : 4); warn.push("A tee is a base layer here, not the whole outfit"); }
   var topFit = (o.mid || o.top).fit || "regular", botFit = (o.bottom && o.bottom.fit) || "regular";
   if(topFit==="relaxed" && botFit==="relaxed" && !ruleOff("looseLoose")){ if(bl>=2){ s -= 0.5; bent.push("Relaxed on relaxed, a deliberate silhouette"); } else { s -= 2; warn.push("A loose top over loose bottoms loses shape"); } }
   else if((topFit==="fitted" && botFit==="relaxed") || (topFit==="relaxed" && botFit==="fitted")){ s += 0.6; why.push("Fitted with relaxed balances the shape"); }
@@ -858,13 +879,13 @@ function shoeKind(p){ if(!p) return "none"; if(/sneaker|XC4/i.test(p.name)) retu
 function pickSock(o, c){
   var socks = items.filter(function(x){ return x.cat==="socks" && status(x)==="own"; });
   if(!socks.length) return null;
-  var parts = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(Boolean);
+  var parts = [o.top,o.mid,o.outer].concat(o.extras||[]).concat([o.bottom,o.shoes]).filter(Boolean);
   var avg = parts.reduce(function(a,p){return a+p.formal;},0)/parts.length;
   var patterned = parts.filter(function(p){return PATTERNED[p.pattern];}).length;
   var tw = c.temp<=45? 3 : c.temp<=65? 2 : 1;
   var kind = shoeKind(o.shoes);
   var pantsF = o.bottom? FAMILY[o.bottom.color] : null, shoeF = o.shoes? FAMILY[o.shoes.color] : null;
-  var upper = [o.top,o.mid,o.outer].filter(Boolean).map(function(p){return p.color;});
+  var upper = [o.top,o.mid,o.outer].concat(o.extras||[]).filter(Boolean).map(function(p){return p.color;});
   var best = null;
   socks.forEach(function(k){
     var s = 0, why = [], f = FAMILY[k.color];
@@ -1049,7 +1070,7 @@ function thumb(p, big){
   return '<div class="thumb" style="'+st+'" aria-hidden="true">'+letter+'</div>';
 }
 function flatLay(o, compact){
-  var slots = [["outer",o.outer],["mid",o.mid],["top",o.top],["bottom",o.bottom],["shoes",o.shoes]].filter(function(r){return r[1];});
+  var slots = ((o.stack && o.stack.length)? o.stack.filter(function(p){ return p!==o.under; }).slice().reverse().map(function(p){ return [p===o.outer? "outer" : p===o.top? "top" : "mid", p]; }).concat([["bottom",o.bottom],["shoes",o.shoes]]) : [["outer",o.outer],["mid",o.mid],["top",o.top],["bottom",o.bottom],["shoes",o.shoes]]).filter(function(r){return r[1];});
   /* with no outer layer, let the top and the layer take the first row */
   var nMain = slots.filter(function(r){return r[0]!=="shoes";}).length;
   var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p);
@@ -1061,7 +1082,7 @@ function setHeader(t, s){ document.getElementById("title").textContent=t; docume
 
 /* ---- Ask the stylist: Claude gives a second opinion on the picked outfit ---- */
 var sampleFn = null, stylist = {key:"", text:"", busy:false, ctl:null};
-function outfitKey(o){ return stable({c:ctx, ids:[o.under,o.top,o.mid,o.bottom,o.outer,o.shoes].map(function(p){return p?p.id:null;})}); }
+function outfitKey(o){ return stable({c:ctx, ids:[o.under,o.top,o.mid,o.bottom,o.outer,o.shoes].map(function(p){return p?p.id:null;}).concat(o.stack? ["#"].concat(o.stack.map(function(p){return p.id;})) : [])}); }
 function stylistView(o){ return o && stylist.key===outfitKey(o) && (stylist.text || stylist.busy); }
 function paintStylist(o){
   var el = document.getElementById("stylist"); if(!el || !o) return;
@@ -1072,14 +1093,14 @@ function paintStylist(o){
 function stylistClean(t){ return String(t||"").replace(/\n?\s*SWAPS:[\s\S]*$/i, "").trim(); }
 
 /* ---- Favorite outfits: save the whole outfit, bring it back later ---- */
-function favIds(o){ return {under:o.under&&o.under.id||null, top:o.top&&o.top.id||null, mid:o.mid&&o.mid.id||null, outer:o.outer&&o.outer.id||null, bottom:o.bottom&&o.bottom.id||null, shoes:o.shoes&&o.shoes.id||null}; }
-function favKeyOf(ids){ return ["top","mid","outer","bottom","shoes"].map(function(k){ return ids[k]||"-"; }).join("|"); }
+function favIds(o){ return {under:o.under&&o.under.id||null, top:o.top&&o.top.id||null, mid:o.mid&&o.mid.id||null, outer:o.outer&&o.outer.id||null, bottom:o.bottom&&o.bottom.id||null, shoes:o.shoes&&o.shoes.id||null, st:(o.stack&&o.stack.length)? o.stack.map(function(p){return p.id;}) : null}; }
+function favKeyOf(ids){ return ["top","mid","outer","bottom","shoes"].map(function(k){ return ids[k]||"-"; }).join("|")+((ids.st && ids.st.length)? "#"+ids.st.join(",") : ""); }
 function findFav(o){ var k = favKeyOf(favIds(o)); return favs.filter(function(f){ return favKeyOf(f.ids)===k; })[0]; }
 function favName(o){ var a = [o.top, o.mid, o.bottom].filter(Boolean).map(function(p){ return p.name; }); return a.join(" + ").slice(0,80) || "Outfit"; }
 function toggleFav(o){
   var f = findFav(o);
   if(f){ sync.tomb["f_"+f.id] = 1; favs = favs.filter(function(x){ return x.id!==f.id; }); save(); toast("Removed from favorites."); return; }
-  var parts = [o.under,o.top,o.mid,o.outer,o.bottom,o.shoes].filter(Boolean);
+  var parts = outfitParts(o);
   favs.push({id:"f"+Date.now().toString(36), name:favName(o), ids:favIds(o), pieces:parts.map(function(p){ return {id:p.id, name:p.name, color:p.color, cat:p.cat}; }), where:ctx.where, mode:effMode(), bold:ctx.bold||0, saved:Date.now()});
   save(); toast("Saved to your favorite outfits.");
 }
@@ -1087,6 +1108,7 @@ function outfitFromIds(ids){
   var o = {}, missing = [];
   ["under","top","mid","outer","bottom","shoes"].forEach(function(k){ if(!ids[k]) return; var p = items.filter(function(x){ return x.id===ids[k]; })[0]; if(!p || status(p)!=="own") missing.push(k); else o[k] = p; });
   if(missing.length || !o.top || !o.bottom) return null;
+  if(ids.st && ids.st.length){ var SL = ids.st.map(function(id){ return items.filter(function(x){ return x.id===id; })[0]; }); if(SL.some(function(x){ return !x || status(x)!=="own"; })) return null; restack(o, SL); }
   var r = scoreOutfit(o, ctx); o.score = r.score; o.why = r.why; o.warn = r.warn; o.bent = r.bent; return o;
 }
 var favOpen = true;
@@ -1206,8 +1228,18 @@ function stylistSwaps(text, o){
   var seen = {}; return out.filter(function(w){ if(seen[w.slot]) return false; seen[w.slot] = 1; return true; });
 }
 function applyStylistSwaps(o, list){
-  var n = {under:o.under, top:o.top, mid:o.mid, outer:o.outer, bottom:o.bottom, shoes:o.shoes};
+  var n = copyOutfit(o);
   list.forEach(function(w){ n[w.slot] = w.inn; });
+  if(o.stack && o.stack.length){
+    var SL = o.stack.slice();
+    list.forEach(function(w){
+      if(["under","top","mid","outer"].indexOf(w.slot)<0) return;
+      var a = o[w.slot], b = w.inn, ix = a? SL.indexOf(a) : -1;
+      if(ix>=0){ if(b) SL[ix] = b; else SL.splice(ix,1); }
+      else if(b){ if(w.slot==="under") SL.unshift(b); else { var oi = o.outer? SL.indexOf(o.outer) : -1; SL.splice(oi<0? SL.length : oi, 0, b); } }
+    });
+    if(!restack(n, SL)){ n.stack = null; n.extras = []; }
+  }
   var r = scoreOutfit(n, ctx); n.score = r.score; n.why = r.why; n.warn = r.warn; n.bent = r.bent;
   resetPick(); custom = n; render();
   toast("Applied the stylist's change"+(list.length>1? "s" : "")+". Tap Ask the stylist to review the new outfit.");
@@ -1241,7 +1273,8 @@ function askStylist(o, sk){
     if(x.cat==="socks" || x.role==="under") return false;
     return true;
   });
-  var picked = [["Under layer",o.under],["Top",o.top],["Layer",o.mid],["Outer layer",o.outer],["Bottoms",o.bottom],["Shoes",o.shoes]].filter(function(r){return r[1];})
+  var stk = (o.stack && o.stack.length)? o.stack : null;
+  var picked = (stk? stk.map(function(p,i){ return ["Layer "+(i+1)+" of "+stk.length+(i===0? " (closest to the skin)" : ""), p]; }).concat([["Bottoms",o.bottom],["Shoes",o.shoes]]) : [["Under layer",o.under],["Top",o.top],["Layer",o.mid],["Outer layer",o.outer],["Bottoms",o.bottom],["Shoes",o.shoes]]).filter(function(r){return r[1];})
     .map(function(r){ return r[0]+": "+r[1].name+" ("+r[1].color+")"; });
   var prompt =
     "You are a personal stylist with 30 years of experience, giving a second opinion to a man who wants to look put together without looking stiff.\n\n"+
@@ -1328,7 +1361,7 @@ function swapOutfit(o, c){
   }
   var T = opts("top"), M = opts("mid"), O = opts("outer"), B = opts("bottom"), S = opts("shoes");
   if(!S.length && !chg.shoes) S = [null];
-  var thermal = o.under || null, extra = thermal? thermal.warmth*0.75 : 0, target = targetWarmth(c.temp);
+  var thermal = o.under || null, extra = (thermal? thermal.warmth*0.75 : 0) + (o.extras||[]).reduce(function(a,p){ return a+p.warmth; },0), target = targetWarmth(c.temp);
   var seen = {}; swapSeen.forEach(function(k){ seen[k] = 1; }); seen[oKey(o)] = 1;
   function run(limit){
     var best = null;
@@ -1712,6 +1745,7 @@ function wxSetTown(q, say){
 }
 function applyWeather(say){
   if(!wx.cur) return;
+  if(dayKey && ctx.dayBase){ ctx.dayBase.temp = Math.max(10, Math.min(105, wx.cur.temp)); ctx.dayBase.sky = wx.cur.sky; save(); if(say) toast("Today's weather is saved. Switch the day back to Today to use it."); return; }
   ctx.temp = Math.max(10, Math.min(105, wx.cur.temp)); ctx.sky = wx.cur.sky; rank = 0; resetPick(); save();
   if(say) toast("Set to "+ctx.temp+"°F and "+ctx.sky+" from the weather.");
 }
@@ -3131,8 +3165,7 @@ function rulebookCard(){
 function wireRulebook(){ var d = document.getElementById("rbook"); if(d) d.ontoggle = function(){ rbOpen = d.open; }; }
 var curSk = null, stepsOpen = false, adjustOpen = false, moreOpen = false, todayPanel = null;
 /* ---- Add a layer: pick which layer, see the best pieces for this outfit, tap to add ---- */
-var layerOpen = false, layerSlot = "outer";
-var LAYER_SLOTS = [["under","Under layer (undershirt or thermal)"],["mid","Middle layer (sweater, vest, flannel)"],["outer","Outer layer (jacket or coat)"]];
+var layerOpen = false;
 function copyOutfit(o){ var c = {}; Object.keys(o).forEach(function(k){ c[k] = o[k]; }); return c; }
 function rescoreOutfit(oc){ var r = scoreOutfit(oc, ctx); oc.score = r.score; oc.why = r.why; oc.warn = r.warn; oc.bent = r.bent; return oc; }
 /* Undershirts from your own closet: tees, tanks, crew necks and the like, ranked by how well they hide under the top. */
@@ -3169,25 +3202,67 @@ function undershirtList(o){
     return UNDER_NAME.test(x.name);
   });
 }
-function layerCands(o, slot){
-  var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store"); }), list;
-  if(slot==="under"){
-    var th = items.filter(function(x){ return x.role==="under" && status(x)==="own"; }), us = undershirtList(o), fit = {};
-    us.forEach(function(u){ fit[u.id] = undershirtFit(u, o.top); });
-    var cold = (+ctx.temp||62) <= 40, curU = o.under || null;
-    var rows = us.filter(function(u){ return !curU || u.id!==curU.id; }).map(function(u){ var oc = copyOutfit(o); oc.under = u; rescoreOutfit(oc); return {p:u, o:oc, note:fit[u.id].note, rank:fit[u.id].score + (cold? -1 : 1)}; })
-      .concat(th.filter(function(u){ return !curU || u.id!==curU.id; }).map(function(u){ var oc = copyOutfit(o); oc.under = u; rescoreOutfit(oc); return {p:u, o:oc, note:"Thermal base layer", rank:(cold? 3 : 0.5)}; }));
-    return rows.sort(function(a,b){ return b.rank - a.rank; }).slice(0,8);
-  }
-  else if(slot==="mid") list = (o.top && o.top.role==="mid")? [] : pool.filter(function(x){ return x.cat==="top" && x.role==="mid" && !(o.top && x.id===o.top.id); });
-  else list = pool.filter(function(x){ return x.cat==="outer"; });
-  var cur = o[slot] || null;
-  return list.filter(function(x){ return !cur || x.id!==cur.id; }).map(function(x){ var oc = copyOutfit(o); oc[slot] = x; rescoreOutfit(oc); return {p:x, o:oc}; })
-    .sort(function(a,b){ return b.o.score - a.o.score; }).slice(0,6);
+/* ---- Layers your way: any number of layers, in any order you choose, closest to the skin first ---- */
+function layerList(o){ return (o.stack && o.stack.length)? o.stack.slice() : [o.under,o.top,o.mid,o.outer].filter(Boolean); }
+function outfitParts(o){ var seen = {}, out = []; layerList(o).concat([o.bottom,o.shoes]).forEach(function(p){ if(p && !seen[p.id]){ seen[p.id] = 1; out.push(p); } }); return out; }
+function uniqPieces(list){ var seen = {}; return list.filter(function(p){ if(!p || seen[p.id]) return false; seen[p.id] = 1; return true; }); }
+/* Turn the ordered list into the slots the scoring understands. Returns false if there is no top in it. */
+function restack(oc, list){
+  list = uniqPieces(list);
+  var outer = null, i;
+  for(i=list.length-1;i>=0;i--){ if(list[i].cat==="outer"){ outer = list[i]; break; } }
+  var rest = list.filter(function(p){ return p!==outer; });
+  var tops = rest.filter(function(p){ return p.cat==="top"; });
+  if(!tops.length) return false;
+  var under = (tops.length>=2 && (tops[0].role==="under" || (tops[0].role!=="mid" && UNDER_NAME.test(tops[0].name))))? tops[0] : null;
+  var rest2 = rest.filter(function(p){ return p!==under; });
+  var top = rest2.filter(function(p){ return p.cat==="top"; })[0];
+  var after = rest2.filter(function(p){ return p!==top; });
+  var mid = after.filter(function(p){ return p.cat==="top"; })[0] || after[0] || null;
+  oc.under = under; oc.top = top; oc.mid = mid; oc.outer = outer;
+  oc.extras = after.filter(function(p){ return p!==mid; });
+  oc.stack = list.slice(); oc.userLayers = true; return true;
+}
+function stackWith(o, p, pos){ var L = layerList(o); L.splice(Math.max(0, Math.min(pos, L.length)), 0, p); return L; }
+function shortName(p){ var n = String(p.name||""); return n.length>26? n.slice(0,25)+"…" : n; }
+function posLabel(L, i){
+  var n = L.length;
+  if(!n) return "First layer";
+  if(i===0) return "Closest to the skin, under "+shortName(L[0]);
+  if(i===n) return "Outermost, over "+shortName(L[n-1]);
+  return "Between "+shortName(L[i-1])+" and "+shortName(L[i]);
+}
+function isUnderish(p){ return p.cat==="top" && (p.role==="under" || (p.role!=="mid" && UNDER_NAME.test(p.name))); }
+/* Where a piece normally goes: undershirts next to the skin, sweaters between, coats outside. You can always move it. */
+function defaultPos(L, p){
+  var i, firstOuter = L.length;
+  for(i=0;i<L.length;i++){ if(L[i].cat==="outer"){ firstOuter = i; break; } }
+  if(p.cat==="outer") return L.length;
+  if(isUnderish(p)) return 0;
+  if(p.role==="mid") return firstOuter;
+  var k = 0; while(k<L.length && isUnderish(L[k])) k++;
+  return k;
+}
+function layerCands(o, pos){
+  var inIt = {}; layerList(o).forEach(function(p){ inIt[p.id] = 1; });
+  var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer") && !inIt[x.id]; });
+  var cold = (+ctx.temp||62) <= 40, rows = [];
+  var cur = layerList(o);
+  pool.forEach(function(p){
+    var pp = (pos===null || pos===undefined)? defaultPos(cur, p) : pos;
+    var oc = copyOutfit(o); if(!restack(oc, stackWith(o, p, pp))) return; rescoreOutfit(oc);
+    var rank = oc.score, note = "";
+    if(pp===0 && p.cat==="top"){
+      if(p.role==="under"){ note = "Thermal base layer"; rank += (cold? 3 : 0.5); }
+      else if(UNDER_NAME.test(p.name)){ var f = undershirtFit(p, o.top); note = f.note; rank += f.score + (cold? -1 : 1); }
+    }
+    rows.push({p:p, o:oc, note:note, rank:rank, pos:pp});
+  });
+  return rows.sort(function(a,b){ return b.rank - a.rank; });
 }
 var LAYER_WARN = /(warm|light) for \d+°F|waterproof layer|run warm/i;
 function layerAdvice(o){
-  var t = +ctx.temp || 62, want = desiredLayers(t), n = [o.top,o.mid,o.outer].filter(Boolean).length, pts = [], head;
+  var t = +ctx.temp || 62, want = desiredLayers(t), n = layerList(o).filter(function(p){ return p!==o.under; }).length, pts = [], head;
   if(n<want) head = "A stylist would probably add a layer";
   else if(n>want) head = "A stylist might drop a layer";
   else head = "The layers look right for "+t+"°F";
@@ -3200,31 +3275,52 @@ function layerAdvice(o){
   }
   if(dressyWhere(ctx.where) && !(o.outer && isBlazer(o.outer))) pts.push("A blazer or a smart jacket makes "+(ctx.where==="client"? "a meeting" : ctx.where==="worship"? "a service" : "an evening out")+" look more finished, if you own one.");
   if(t>=50 && t<=68) pts.push("If you will be in and out of buildings, a layer that comes off easily beats a heavy one.");
-  pts.push("It is your call. Add one, leave the outfit as it is, or take one off.");
+  pts.push("It is your call. You choose every layer and where it sits, and there is no limit on how many.");
   return {head:head, pts:pts};
 }
 function layerAdviceBox(o){
   var a = layerAdvice(o);
   return '<div class="stylist layeradvice"><b>Stylist advice: '+esc(a.head)+'</b><ul class="rvlist">'+a.pts.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ul>'+(o.userLayers? '<p class="hint">You have decided on the layers for this outfit.</p>' : "")+'</div>';
 }
+var layerPos = null, layerAll = false;
 function layerPanel(o){
   if(!layerOpen || !o) return "";
-  var cur = o[layerSlot] || null, cands = layerCands(o, layerSlot);
-  var h = '<div class="layerpanel">'+layerAdviceBox(o)+'<div class="actions"><button class="ghost" type="button" id="layerkeep">'+(o.userLayers? "Layers are as I want them" : "Keep it as it is")+'</button></div><label for="layersel">Or choose a layer to add</label><select id="layersel">'+LAYER_SLOTS.map(function(l){ return '<option value="'+l[0]+'"'+(layerSlot===l[0]? " selected":"")+'>'+l[1]+(o[l[0]]? " (on now)" : "")+'</option>'; }).join("")+'</select>';
-  if(cur) h += '<div class="piece">'+thumb(cur)+'<div><div class="nm">'+esc(cur.name)+'</div><div class="why">On this outfit now</div></div><button class="ghost" type="button" id="layerrm">Remove</button></div>';
+  var L = layerList(o), n = L.length, pos = (layerPos===null)? null : Math.min(layerPos, n);
+  var h = '<div class="layerpanel">'+layerAdviceBox(o)+'<div class="actions"><button class="ghost" type="button" id="layerkeep">'+(o.userLayers? "Layers are as I want them" : "Keep it as it is")+'</button></div>';
+  h += '<span class="lbl" style="margin-top:12px">Your layers, closest to your skin first</span>';
+  L.forEach(function(p,i){
+    var nm = esc(p.name).replace(/"/g,"&quot;");
+    h += '<div class="piece lrow"><span class="lnum" aria-hidden="true">'+(i+1)+'</span>'+thumb(p)+'<div class="lname"><div class="nm">'+esc(p.name)+'</div><div class="why">'+colorName(p.color)+'</div></div><div class="lbtns">'+
+      '<button class="ghost" type="button" data-lmv="'+i+'" data-d="-1" aria-label="Move '+nm+' closer to the skin"'+(i===0? " disabled" : "")+'>↑</button>'+
+      '<button class="ghost" type="button" data-lmv="'+i+'" data-d="1" aria-label="Move '+nm+' farther out"'+(i===n-1? " disabled" : "")+'>↓</button>'+
+      '<button class="ghost" type="button" data-lrm="'+i+'" aria-label="Remove '+nm+'">Remove</button></div></div>';
+  });
+  h += '<label for="layerpos" style="margin-top:12px">Where should the new layer go?</label><select id="layerpos"><option value="auto"'+(pos===null? " selected" : "")+'>Its usual spot</option>';
+  for(var i=0;i<=n;i++) h += '<option value="'+i+'"'+(pos===i? " selected" : "")+'>'+esc(posLabel(L, i))+'</option>';
+  h += '</select>';
+  var cands = layerCands(o, pos), shown = layerAll? cands : cands.slice(0,8);
   if(!cands.length){
-    h += '<p class="hint">'+(layerSlot==="mid" && o.top && o.top.role==="mid"? "Your top is already a layer. Try an outer layer instead." : layerSlot==="under"? "No undershirts or thermals found. Add a tee, tank or crew-neck undershirt in the Closet tab, or set a thermal's type to Under layer." : "Nothing else in your closet fits this slot. Add one in the Closet tab.")+'</p>';
+    h += '<p class="hint">Nothing else in your closet to add. Add more tops or jackets in the Closet tab.</p>';
   } else {
-    h += '<p class="hint">Best fits for this outfit, best first.</p>';
-    cands.forEach(function(c,i){
+    h += '<p class="hint">'+(pos===null? 'Best fits, best first. Each one starts in its usual spot, and the line under its name says where. Pick a spot above or use the arrows to change it.' : 'Best fits at that spot, best first. Tap Add to put one there.')+'</p>';
+    shown.forEach(function(c,i){
       var hw = c.o.warn.filter(function(w){ return !LAYER_WARN.test(w); }), sw = c.o.warn.filter(function(w){ return LAYER_WARN.test(w); });
       var note = c.note? esc(c.note) : hw.length? '<span class="bad">'+esc(hw[0])+'</span>' : (sw.length? esc(sw[0]) : esc(c.o.why[0] || "Fits the outfit"));
-      h += '<div class="piece">'+thumb(c.p)+'<div><div class="nm">'+esc(c.p.name)+'</div><div class="why">'+colorName(c.p.color)+' · '+note+'</div></div><button class="ghost" type="button" data-la="'+i+'">'+(cur? "Use this" : "Add")+'</button></div>';
+      h += '<div class="piece">'+thumb(c.p)+'<div><div class="nm">'+esc(c.p.name)+'</div><div class="why">'+colorName(c.p.color)+' · '+note+'</div>'+(pos===null? '<div class="why">Goes: '+esc(posLabel(L, c.pos))+'</div>' : '')+'</div><button class="ghost" type="button" data-la="'+i+'">Add</button></div>';
     });
+    if(cands.length>8 && !layerAll) h += '<div class="actions"><button class="ghost" type="button" id="layerall">Show all '+cands.length+'</button></div>';
   }
   return h+'</div>';
 }
-function applyLayer(o, oc){ if(o.fromLook) oc.fromLook = o.fromLook; oc.userLayers = true; custom = oc; checks = {}; layerOpen = false; render(); }
+function applyLayer(o, oc, keepOpen){
+  if(o.fromLook) oc.fromLook = o.fromLook; oc.userLayers = true; custom = oc; checks = {}; layerOpen = !!keepOpen;
+  var y = window.pageYOffset || 0; render(); if(keepOpen) window.scrollTo(0, y);
+}
+function applyStack(o, list, msg){
+  var oc = copyOutfit(o);
+  if(!restack(oc, list)){ toast("An outfit needs a top. Add a shirt or sweater first."); return false; }
+  rescoreOutfit(oc); applyLayer(o, oc, true); if(msg) toast(msg); return true;
+}
 function wireLayer(o){
   var host = document.getElementById("layerhost"), tg = document.getElementById("addlayer");
   function paint(){ if(!host) return; host.innerHTML = layerPanel(o); wireLayerInner(o, paint); if(tg) tg.setAttribute("aria-expanded", String(layerOpen)); }
@@ -3232,38 +3328,48 @@ function wireLayer(o){
   wireLayerInner(o, paint);
 }
 function wireLayerInner(o, paint){
-  var sel = document.getElementById("layersel"); if(sel) sel.onchange = function(){ layerSlot = sel.value; paint(); };
+  var L = layerList(o), n = L.length, pos = (layerPos===null)? null : Math.min(layerPos, n);
+  var sel = document.getElementById("layerpos"); if(sel) sel.onchange = function(){ layerPos = sel.value==="auto"? null : +sel.value; layerAll = false; paint(); };
   var kp = document.getElementById("layerkeep"); if(kp) kp.onclick = function(){ var oc = copyOutfit(o); oc.userLayers = true; if(o.fromLook) oc.fromLook = o.fromLook; custom = oc; checks = {}; layerOpen = false; render(); toast("Okay. The layers stay as they are."); };
-  var rm = document.getElementById("layerrm"); if(rm) rm.onclick = function(){ var oc = copyOutfit(o); oc[layerSlot] = null; rescoreOutfit(oc); applyLayer(o, oc); toast("Layer removed."); };
-  Array.prototype.forEach.call(document.querySelectorAll("[data-la]"), function(b){ b.onclick = function(){ var c = layerCands(o, layerSlot)[+b.getAttribute("data-la")]; if(c){ applyLayer(o, c.o); toast("Layer added."); } }; });
+  var al = document.getElementById("layerall"); if(al) al.onclick = function(){ layerAll = true; paint(); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lmv]"), function(b){ b.onclick = function(){
+    var i = +b.getAttribute("data-lmv"), j = i + (+b.getAttribute("data-d")), M = layerList(o);
+    if(j<0 || j>=M.length) return; var t = M[i]; M[i] = M[j]; M[j] = t; applyStack(o, M);
+  }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lrm]"), function(b){ b.onclick = function(){
+    var i = +b.getAttribute("data-lrm"), M = layerList(o); M.splice(i,1); applyStack(o, M, "Layer removed.");
+  }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-la]"), function(b){ b.onclick = function(){
+    var c = layerCands(o, pos)[+b.getAttribute("data-la")]; if(c) applyStack(o, stackWith(o, c.p, c.pos), "Layer added.");
+  }; });
 }
 
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
     h += flatLay(o, true);
-    var nph = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
-    if(o.under) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
-    if(ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
+    var stk = (o.stack && o.stack.length)? o.stack : null; var nph = outfitParts(o).filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
+    if(o.under && !stk) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
+    if(!stk && ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
       var light = ["white","cream","tan","pink"].indexOf(o.top.color)>=0 || o.top.color==="multi";
       pcs += '<div class="piece"><div class="thumb" aria-hidden="true">U</div><div><div class="nm">'+(light? "Skin-tone or gray crew undershirt" : "White crew-neck undershirt")+'</div><div class="why">Under layer · '+(light? "so it does not show through a light shirt" : "keeps the shirt clean and smooth")+'</div></div></div>';
     }
-    [["Top",o.top,"top"],["Layer",o.mid,"mid"],["Outer layer",o.outer,"outer"],["Bottoms",o.bottom,"bottom"],["Shoes",o.shoes,"shoes"]].forEach(function(r){
+    (stk? stk.map(function(p,i){ return [stk.length>1? "Layer "+(i+1)+" of "+stk.length : "Top", p, p===o.top? "top" : p===o.mid? "mid" : p===o.outer? "outer" : ""]; }) : [["Top",o.top,"top"],["Layer",o.mid,"mid"],["Outer layer",o.outer,"outer"]]).concat([["Bottoms",o.bottom,"bottom"],["Shoes",o.shoes,"shoes"]]).forEach(function(r){
       if(!r[1]) return;
       var info = r[1].uniform? "work uniform" : r[1].wears? "worn "+r[1].wears+"×" : r[1].imported? "not tracked yet" : "never worn";
-      pcs += '<div class="piece">'+chgBox(r[2], r[0], r[1].name)+thumb(r[1])+'<div><div class="nm">'+esc(r[1].name)+(r[1].favorite?" ★":"")+'</div><div class="why">'+r[0]+' · '+colorName(r[1].color)+' · '+info+'</div></div></div>';
+      pcs += '<div class="piece">'+(r[2]? chgBox(r[2], r[0], r[1].name) : "")+thumb(r[1])+'<div><div class="nm">'+esc(r[1].name)+(r[1].favorite?" ★":"")+'</div><div class="why">'+r[0]+' · '+colorName(r[1].color)+' · '+info+'</div></div></div>';
     });
     sk = ctx.socks==="on"? pickSock(o, ctx) : null;
     if(sk) pcs += '<div class="piece">'+thumb(sk.sock)+'<div><div class="nm">'+esc(sk.sock.name)+'</div><div class="why">Socks · '+esc(sk.why.join(", ") || "Best fit for the outfit")+'</div></div></div>';
     var bk = pickBelt(o);
     if(bk && bk.belt) pcs += '<div class="piece">'+thumb(bk.belt)+'<div><div class="nm">'+esc(bk.belt.name)+'</div><div class="why">Belt · matches the shoes</div></div></div>';
     else if(bk && bk.none) pcs += '<p class="hint bad">No belt in your closet matches these shoes. Belt and shoes should match.</p>';
-    if(!o.outer) pcs += '<div class="piece">'+chgBox("outer","Outer layer","none")+'<div class="thumb" aria-hidden="true">–</div><div><div class="nm">No outer layer</div><div class="why">Not needed here</div></div></div>';
+    if(!o.outer && !stk) pcs += '<div class="piece">'+chgBox("outer","Outer layer","none")+'<div class="thumb" aria-hidden="true">–</div><div><div class="nm">No outer layer</div><div class="why">Not needed here</div></div></div>';
     var hardWarn = o.userLayers? o.warn.filter(function(w){ return !LAYER_WARN.test(w); }) : o.warn, softWarn = o.userLayers? o.warn.filter(function(w){ return LAYER_WARN.test(w); }) : [];
     rs = '<ul class="reasons">'+o.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join("")+(o.bent||[]).map(function(w){return '<li class="twist">Twist: '+esc(w)+'</li>';}).join("")+hardWarn.map(function(w){return '<li class="bad">'+esc(w)+'</li>';}).join("")+softWarn.map(function(w){return '<li class="twist">Your call: '+esc(w)+'</li>';}).join("")+'</ul>';
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
-    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">I wore this</button><button class="ghost" id="another" type="button">Show another</button></div>';
-    h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button><button class="ghost" id="plan" type="button">Plan it</button><button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
+    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button></div>';
+    h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
     h += '<details class="steps" id="steps"'+(stepsOpen? " open" : "")+'><summary><b>Pieces and why it works</b></summary>'+pcs+rs+'<div class="actions"><button class="ghost" id="swap" type="button"'+(Object.keys(checks).some(function(k){return checks[k];})? "" : " disabled")+'>Swap checked</button></div><p class="hint">Tick "Change" next to anything you would rather not wear, then tap Swap checked. Everything unticked stays.</p></details>';
   curSk = sk; curO = o; return h;
@@ -3277,6 +3383,15 @@ function wireOutfit(o){
     var n = swapOutfit(o, ctx);
     if(!n){ toast("No other combination keeps your unticked pieces. Try ticking fewer, or tap Show another."); return; }
     if(!swapSeen.length) swapSeen.push(oKey(o));
+    if(o.stack && o.stack.length){
+      var SL = o.stack.slice();
+      ["top","mid","outer"].forEach(function(k){
+        var a = o[k], b = n[k]; if(a===b) return; var ix = a? SL.indexOf(a) : -1;
+        if(ix>=0){ if(b) SL[ix] = b; else SL.splice(ix,1); }
+        else if(b){ if(k==="outer") SL.push(b); else { var ti = SL.indexOf(n.top || o.top); SL.splice(ti+1, 0, b); } }
+      });
+      if(restack(n, SL)) rescoreOutfit(n);
+    }
     swapSeen.push(oKey(n)); if(o.fromLook) n.fromLook = o.fromLook; custom = n; checks = {}; render();
   };
   var ak = document.getElementById("ask"); if(ak) ak.onclick = function(){ askStylist(o, sk); };
@@ -3286,8 +3401,13 @@ function wireOutfit(o){
   var fv = document.getElementById("favsave"); if(fv) fv.onclick = function(){ toggleFav(o); fv.textContent = findFav(o)? "♥ Saved" : "♡ Save"; fv.setAttribute("aria-pressed", String(!!findFav(o))); var host = document.getElementById("favhost"); if(host){ host.innerHTML = favCard(); wireFavs(); } };
   paintStylist(o);
   var wo = document.getElementById("wore"); if(wo) wo.onclick = function(){
+    if(dayKey){
+      var pr = logPlan(o, sk, pickBelt(o), dayKey);
+      if(pr.error){ toast(pr.error); return; }
+      toast((pr.replaced? "Updated the plan for " : "Planned for ")+dayName(dayKey)+". It shows in Outfits, under Worn."); render(); return;
+    }
     logWear(o, sk, pickBelt(o));
-    [o.under,o.top,o.mid,o.bottom,o.outer,o.shoes,sk && sk.sock].forEach(function(p){ if(p){ p.wears=(p.wears||0)+1; p.lastWorn=Date.now(); } });
+    outfitParts(o).concat([sk && sk.sock]).forEach(function(p){ if(p){ p.wears=(p.wears||0)+1; p.lastWorn=Date.now(); } });
     rank=0; resetPick(); save(); toast("Logged to your Worn history. Those pieces move down tomorrow's list."); render();
   };
 }
@@ -3441,7 +3561,7 @@ function wireSwipe(list){
   Array.prototype.forEach.call(el.querySelectorAll("[data-sw]"), function(b){ b.onclick = function(){ rank = +b.getAttribute("data-sw"); resetPick(); render(); }; });
 }
 function renderToday(){
-  setHeader("Today", ctx.temp+"°F, "+ctx.sky+" · "+ctxInfo(ctx.where).label);
+  setHeader(dayKey? dayName(dayKey, true) : "Today", ctx.temp+"°F, "+ctx.sky+" · "+ctxInfo(ctx.where).label);
   if(ctx.req && !suggestions(ctx).length){ delete ctx.req; sugKey = null; }
   var list = suggestions(ctx), o = custom || (list.length? list[rank % list.length] : null);
   var wxc = weatherCard(), wxTop = (!ctx.wxLoc || wx.edit), plan = calCard()+noteCard()+mateCard();
@@ -3458,7 +3578,7 @@ function renderToday(){
       (ctx.under==="thermal" && !items.some(function(x){return x.role==="under" && status(x)==="own";})? '<p class="hint">No thermal in your closet yet. Add one and set its layer role to Under layer only.</p>':"")+'</div>',
     BC = (ctx.where==="client"? '<div><span class="lbl">Client</span><div class="seg" data-k="dressier"><button type="button" data-v="0" aria-pressed="'+(!ctx.dressier)+'">Standard</button><button type="button" data-v="1" aria-pressed="'+(!!ctx.dressier)+'">Dressier</button></div></div>':"");
   var h = '<div class="card row">'+BT+BS+BW+BK+BU+BC+'</div>';
-  var ctl = h; h = planBanner();
+  var ctl = h; h = (dayKey? "" : planBanner())+daySelHTML();
   if(!o){
     h += starterCard()+wxc+ctl+plan;
   } else {
@@ -3478,6 +3598,8 @@ function renderToday(){
   }
   document.getElementById("view").innerHTML = h;
   wireWeather(); wireCal(); wireNote(); wireMate();
+  var dp = document.getElementById("daypick"); if(dp) dp.onchange = function(){ setDay(dp.value); };
+  var mo = document.getElementById("mkopen"); if(mo) mo.onclick = mkOpen;
   var t = document.getElementById("temp");
   if(t){ t.oninput = function(){ ctx.temp = +t.value; document.getElementById("tempv").textContent = ctx.temp+"°F"; };
   t.onchange = function(){ rank=0; resetPick(); save(); render(); }; }
@@ -4370,6 +4492,9 @@ try{ if(window.matchMedia){ var mq = window.matchMedia("(prefers-color-scheme: d
 var TOUR = [
   {tab:"today", title:"Welcome to Fit Check", body:"This app keeps your closet in your pocket and suggests what to wear from the pieces you already own. This quick tour takes about a minute. You can leave at any time.", demo:"logo"},
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
+  {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
+  {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
+  {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
   {tab:"today", title:"The big + button", body:"The round button in the middle of the bottom bar adds a piece to your closet. Take a photo, and the app guesses the type and color and cuts out the background. You always get to review and change anything before it saves.", demo:"plus"},
   {tab:"closet", rel:"2026-12-07", title:"Closet: your pieces", body:"Every piece you own lives here. Use the tabs under the title to jump between Tops, Pants, Outerwear and Shoes. Open Filter and sort to narrow things down. Tap any piece to see its page and build an outfit around it.", demo:"tabs"},
   {tab:"week", rel:"2026-12-07", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
@@ -4390,6 +4515,9 @@ function tourDemoHTML(k){
   if(k==="swipe") return '<div class="tdemo"><span class="tdcard on"></span><span class="tdcard"></span><span class="tdcard"></span><span class="tdcard half"></span></div>';
   if(k==="plus") return '<div class="tdemo"><span class="tdplus">+</span></div>';
   if(k==="tabs") return '<div class="tdemo">'+chip("All",1)+chip("Tops")+chip("Pants")+chip("Shoes")+'</div>';
+  if(k==="create") return '<div class="tdemo">'+chip("Free")+chip("Category",1)+chip("Layout")+chip("Suggest")+'</div>';
+  if(k==="layers") return '<div class="tdemo">'+chip("1 Tee")+chip("2 Shirt",1)+chip("3 Sweater")+chip("4 Vest")+chip("5 Coat")+'</div>';
+  if(k==="dayplan") return '<div class="tdemo">'+chip("Today")+chip("Wed",1)+chip("Thu")+chip("Plan for Wed",1)+'</div>';
   if(k==="week") return '<div class="tdemo">'+chip("Today")+chip("Tomorrow",1)+chip("Wed")+chip("Thu")+'</div>';
   if(k==="folders") return '<div class="tdemo">'+chip("Work")+chip("Dinner",1)+chip("Weekend")+'</div>';
   if(k==="bag") return '<div class="tdemo">'+chip("Day 1")+chip("Day 2",1)+chip("Day 3")+chip("Save my suitcase",1)+'</div>';
@@ -4453,6 +4581,15 @@ var RELEASES = [
   ]},
   {id:"2026-12-08d", items:[
     ["Your own rules","Add things you always or never do, such as never brown shoes with black pants. Every suggestion follows them. You can also turn off a standard rule you disagree with. Find it in the menu under Your rules."]
+  ]},
+  {id:"2026-12-09", items:[
+    ["Layers your way","Add as many layers as you like. Each starts in its usual spot, and you can put it exactly where you want it, from closest to your skin to the outside. Tap + Add a layer under any outfit."]
+  ]},
+  {id:"2026-12-09b", items:[
+    ["Pick any day this week","The Day menu at the top of Today lets you work on tomorrow or any day this week, with that day's forecast and every editing control. Tap Plan for that day to save the outfit."]
+  ]},
+  {id:"2026-12-09c", items:[
+    ["Create an outfit","Tap + Create an outfit on Today. Choose Place freely, Select by category, Fit Check layout or Outfit suggestions. Build with any pieces, and Fit Check tells you right away whether it works and why."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -4834,7 +4971,7 @@ function toggleMenu(){ if(tab==="more"){ closeMenu(); return; } prevTab = tab; t
 var histMonth = null, histSel = null;
 var VERDICTS = [["worked","Worked","✓"],["ok","Okay","~"],["no","Did not work","✕"]];
 function logWear(o, sk, bk){
-  var parts = [o.under,o.top,o.mid,o.outer,o.bottom,o.shoes,sk && sk.sock,bk && bk.belt].filter(Boolean);
+  var parts = outfitParts(o).concat([sk && sk.sock, bk && bk.belt]).filter(Boolean);
   var key = dkey(new Date()), e = wlog.filter(function(w){ return w.date===key; })[0];
   var rec = {id:e? e.id : "w"+Date.now().toString(36), date:key, pieces:parts.map(function(p){ return {id:p.id, name:p.name, color:p.color, cat:p.cat}; }), where:ctx.where, temp:ctx.temp, sky:ctx.sky, bold:ctx.bold||0, wxText:(wx.cur? wx.cur.phrase : ""), events:eventsOn(new Date()).filter(function(v){return !v.allDay;}).slice(0,5).map(function(v){ return String(v.title||"").slice(0,60); }).filter(Boolean), verdict:e? e.verdict : "", note:e? e.note : ""};
   if(e) wlog[wlog.indexOf(e)] = rec; else wlog.push(rec);
@@ -4940,7 +5077,7 @@ function tomorrowKey(){ var d = new Date(); d.setDate(d.getDate()+1); return dke
 function logPlan(o, sk, bk, dateKey){
   var ex = histEntry(dateKey);
   if(ex && !ex.planned) return {error:"You already logged what you wore on that day."};
-  var parts = [o.under,o.top,o.mid,o.outer,o.bottom,o.shoes,sk && sk.sock,bk && bk.belt].filter(Boolean);
+  var parts = outfitParts(o).concat([sk && sk.sock, bk && bk.belt]).filter(Boolean);
   var rec = {id:ex? ex.id : "w"+Date.now().toString(36), date:dateKey, planned:true, ids:favIds(o), pieces:parts.map(function(p){ return {id:p.id, name:p.name, color:p.color, cat:p.cat}; }), where:ctx.where, mode:effMode(), bold:ctx.bold||0, verdict:"", note:ex? (ex.note||"") : ""};
   if(ex) wlog[wlog.indexOf(ex)] = rec; else wlog.push(rec);
   histSel = dateKey; save();
@@ -4958,8 +5095,171 @@ function wirePlanBanner(){
   var u = document.getElementById("planuse"); if(u) u.onclick = function(){ var o = e && outfitFromIds(e.ids||{}); if(!o){ toast("That plan has a piece that is no longer in your closet."); return; } resetPick(); custom = o; planDismissed = key; render(); window.scrollTo(0,0); toast("Showing your planned outfit."); };
   var n = document.getElementById("plannot"); if(n) n.onclick = function(){ planDismissed = key; render(); };
 }
+/* ---- Create an outfit: four ways in, one live scorer ----
+   Place freely: anything, any order. Select by category: browse by kind. Fit Check layout: fill the slots. Outfit suggestions: the stylist picks. */
+var mk = null;
+var MK_LAB = {under:"Under layer", top:"Top", mid:"Sweater or middle layer", outer:"Jacket or coat", bottom:"Bottoms", shoes:"Shoes"};
+var MK_CHIPS = [
+  {id:"all", label:"All", kinds:null},
+  {id:"top", label:"Tops", kinds:["top"]},
+  {id:"layers", label:"Under & middle", kinds:["under","mid"]},
+  {id:"outer", label:"Outerwear", kinds:["outer"]},
+  {id:"bottom", label:"Bottoms", kinds:["bottom"]},
+  {id:"shoes", label:"Shoes", kinds:["shoes"]}
+];
+function mkPool(){ return items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer" || x.cat==="bottom" || x.cat==="shoes"); }); }
+function mkItem(id){ return id? (items.filter(function(x){ return x.id===id; })[0] || null) : null; }
+function mkKind(p){ if(p.cat==="top"){ if(isUnderish(p)) return "under"; return p.role==="mid"? "mid" : "top"; } return p.cat; }
+function mkLayers(){ return mk.layers.map(mkItem).filter(Boolean); }
+function mkOutfit(){
+  var Ls = mkLayers(), b = mkItem(mk.bottom), sh = mkItem(mk.shoes);
+  var o = {under:null, top:null, mid:null, outer:null, extras:[], bottom:b, shoes:sh, score:0, why:[], warn:[]};
+  var hasTop = Ls.length>0 && restack(o, Ls);
+  return {o:o, hasTop:hasTop, bottom:b, shoes:sh, ok:!!(hasTop && b && sh)};
+}
+function mkAdd(p){
+  if(p.cat==="bottom"){ mk.bottom = p.id; return; }
+  if(p.cat==="shoes"){ mk.shoes = p.id; return; }
+  if(mk.layers.indexOf(p.id)>=0) return;
+  var L = mkLayers(), pos = (mk.mode==="free")? L.length : defaultPos(L, p);
+  mk.layers.splice(pos, 0, p.id);
+}
+function mkRemoveId(id){ if(mk.bottom===id) mk.bottom = null; else if(mk.shoes===id) mk.shoes = null; else { var i = mk.layers.indexOf(id); if(i>=0) mk.layers.splice(i,1); } }
+function mkIsSel(id){ return mk.bottom===id || mk.shoes===id || mk.layers.indexOf(id)>=0; }
+function mkUse(){
+  var r = mkOutfit(); if(!r.ok) return false;
+  var oc = r.o; rescoreOutfit(oc); oc.userLayers = true;
+  custom = oc; checks = {}; mk = null; tab = "today"; moreSub = "";
+  mkRender(); render(); window.scrollTo(0,0); toast("Your outfit is on Today. Swap, save or plan it from there.");
+  return true;
+}
+function mkGrid(list){
+  if(!list.length) return '<p class="hint">Nothing here yet. Add some in the Closet tab.</p>';
+  list = list.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  return '<div class="mkpick">'+list.map(function(p){
+    var on = mkIsSel(p.id);
+    return '<button type="button" class="mkcell'+(on? " on" : "")+'" data-mka="pick" data-v="'+esc(p.id)+'" aria-pressed="'+on+'">'+thumb(p)+'<span>'+esc(p.name)+'</span>'+(on? '<i class="mkchk" aria-hidden="true">✓</i>' : "")+'</button>';
+  }).join("")+'</div>';
+}
+function mkRow(p, idx, n){
+  var nm = esc(p.name).replace(/"/g,"&quot;"), arrows = idx!==null;
+  return '<div class="piece lrow">'+(arrows? '<span class="lnum" aria-hidden="true">'+(idx+1)+'</span>' : "")+thumb(p)+'<div class="lname"><div class="nm">'+esc(p.name)+'</div><div class="why">'+colorName(p.color)+'</div></div><div class="lbtns">'+
+    (arrows? '<button class="ghost" type="button" data-mka="mv" data-v="'+idx+'" data-d="-1" aria-label="Move '+nm+' closer to the skin"'+(idx===0? " disabled" : "")+'>↑</button><button class="ghost" type="button" data-mka="mv" data-v="'+idx+'" data-d="1" aria-label="Move '+nm+' farther out"'+(idx===n-1? " disabled" : "")+'>↓</button>' : "")+
+    '<button class="ghost" type="button" data-mka="rm" data-v="'+esc(p.id)+'" aria-label="Remove '+nm+'">Remove</button></div></div>';
+}
+function mkSingleRow(kind, p){ return p? mkRow(p, null, 0) : '<p class="hint mkph">Not chosen yet</p>'; }
+function mkOutfitHTML(){
+  var Ls = mkLayers(), b = mkItem(mk.bottom), sh = mkItem(mk.shoes), h = '<span class="lbl">Your outfit</span>';
+  if(mk.mode==="layout"){
+    ["under","top","mid","outer"].forEach(function(kind){
+      var ps = Ls.filter(function(p){ return mkKind(p)===kind; });
+      h += '<div class="mkslot"><div class="mkslab">'+MK_LAB[kind]+'</div>'+ps.map(function(p){ return mkRow(p, null, 0); }).join("")+
+        '<button class="ghost mkadd" type="button" data-mka="open" data-v="'+kind+'">'+(mk.open===kind? "Close list" : ps.length? "+ Add another" : "+ Choose")+'</button>'+(mk.open===kind? mkGrid(mkPool().filter(function(p){ return mkKind(p)===kind; })) : "")+'</div>';
+    });
+    [["bottom",b],["shoes",sh]].forEach(function(r){
+      h += '<div class="mkslot"><div class="mkslab">'+MK_LAB[r[0]]+'</div>'+mkSingleRow(r[0], r[1])+'<button class="ghost mkadd" type="button" data-mka="open" data-v="'+r[0]+'">'+(mk.open===r[0]? "Close list" : r[1]? "Change" : "+ Choose")+'</button>'+(mk.open===r[0]? mkGrid(mkPool().filter(function(p){ return p.cat===r[0]; })) : "")+'</div>';
+    });
+    return h;
+  }
+  if(!Ls.length) h += '<p class="hint">Pick a top below to start. Add as many layers as you like.</p>';
+  Ls.forEach(function(p,i){ h += mkRow(p, i, Ls.length); });
+  h += '<div class="mkslab" style="margin-top:10px">Bottoms</div>'+mkSingleRow("bottom", b)+'<div class="mkslab" style="margin-top:10px">Shoes</div>'+mkSingleRow("shoes", sh);
+  return h;
+}
+function mkPickerHTML(){
+  if(mk.mode==="layout") return "";
+  var chips = MK_CHIPS.filter(function(c){ return mk.mode==="free" || c.id!=="all"; });
+  var cur = chips.filter(function(c){ return c.id===mk.cat; })[0] || chips[0];
+  var list = mkPool().filter(function(p){ return !cur.kinds || cur.kinds.indexOf(mkKind(p))>=0; });
+  return '<span class="lbl" style="margin-top:14px">'+(mk.mode==="free"? "Tap anything to add it. Tap again to take it off." : "Pick by category")+'</span><div class="mkchips" role="tablist">'+chips.map(function(c){ return '<button type="button" class="mkchip'+(c.id===cur.id? " on" : "")+'" data-mka="cat" data-v="'+c.id+'" aria-pressed="'+(c.id===cur.id)+'">'+c.label+'</button>'; }).join("")+'</div>'+mkGrid(list);
+}
+function mkFootHTML(){
+  var r = mkOutfit(), need = [];
+  if(!r.hasTop) need.push("a top"); if(!r.bottom) need.push("bottoms"); if(!r.shoes) need.push("shoes");
+  if(need.length) return '<div class="mkfoot"><p class="hint" style="margin:0 0 8px">Add '+need.join(", ").replace(/, ([^,]*)$/, " and $1")+' to see how it works.</p><button class="primary" type="button" disabled>Use this outfit</button></div>';
+  var o = r.o; rescoreOutfit(o);
+  var bad = o.warn.filter(function(w){ return !LAYER_WARN.test(w); }).concat(o.warn.filter(function(w){ return LAYER_WARN.test(w); })).slice(0,3), good = o.why.slice(0,3);
+  var head = bad.length? "Heads-up" : "This works";
+  return '<div class="mkfoot"><div class="mkver '+(bad.length? "bad" : "good")+'"><b>'+head+'</b><ul class="rvlist">'+bad.map(function(w){ return '<li class="bad">'+esc(w)+'</li>'; }).join("")+good.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join("")+'</ul></div><button class="primary" type="button" data-mka="use">Use this outfit</button></div>';
+}
+function mkChooseHTML(){
+  function tile(a, t, d, pic){ return '<button type="button" class="mktile" data-mka="mode" data-v="'+a+'"><span class="mkpic" aria-hidden="true">'+pic+'</span><b>'+t+'</b><span>'+d+'</span></button>'; }
+  var c = function(cls){ return '<i class="tdcard '+(cls||"")+'"></i>'; };
+  return '<div class="mkgrab" aria-hidden="true"></div><h2 id="mkttl">How would you like to create an outfit?</h2><div class="mkgrid">'+
+    tile("free","Place freely","Pick anything, in any order",c("on")+c()+c("half"))+
+    tile("cat","Select by category","Browse tops, jackets, bottoms, shoes",c()+c("on")+c())+
+    tile("layout","Fit Check layout","Fill in a layout, slot by slot",'<i class="tdplus" style="width:34px;height:34px;font-size:22px">+</i>'+c("half")+'<i class="tdplus" style="width:34px;height:34px;font-size:22px">+</i>')+
+    tile("sugg","Outfit suggestions","Let the stylist suggest one",'<i style="font-size:34px;font-style:normal;color:var(--accent)">✦</i>')+
+    '</div><div class="actions" style="margin-top:14px"><button class="ghost" type="button" data-mka="close">Close</button></div>';
+}
+function mkTitle(){ return mk.mode==="free"? "Place freely" : mk.mode==="cat"? "Select by category" : "Fit Check layout"; }
+function mkBuildHTML(){
+  return '<div class="mkgrab" aria-hidden="true"></div><div class="mkhead"><button type="button" class="linkbtn" data-mka="back">‹ Other ways</button><b id="mkttl">'+mkTitle()+'</b><button type="button" class="linkbtn" data-mka="close">Close</button></div>'+mkOutfitHTML()+mkPickerHTML()+mkFootHTML();
+}
+function mkRender(){
+  var el = document.getElementById("mk"); if(!el) return;
+  if(!mk){ el.hidden = true; el.innerHTML = ""; return; }
+  var old = el.querySelector(".msheet"), y = old? old.scrollTop : 0;
+  el.hidden = false;
+  el.innerHTML = '<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="mkttl">'+(mk.mode==="choose"? mkChooseHTML() : mkBuildHTML())+'</div>';
+  var ns = el.querySelector(".msheet"); if(ns && y) ns.scrollTop = y;
+}
+function mkOpen(){ mk = {mode:"choose", layers:[], bottom:null, shoes:null, cat:"top", open:""}; mkRender(); }
+function mkClick(e){
+  var t = e.target; if(!t || !t.closest || !mk) return;
+  if(t.id==="mk"){ if(mk.mode==="choose"){ mk = null; mkRender(); } return; }
+  var b = t.closest("[data-mka]"); if(!b || b.disabled) return;
+  var a = b.getAttribute("data-mka"), v = b.getAttribute("data-v"), p;
+  if(a==="close"){ mk = null; mkRender(); return; }
+  if(a==="back"){ mk.mode = "choose"; mkRender(); return; }
+  if(a==="mode"){
+    if(v==="sugg"){ mk = null; mkRender(); custom = null; checks = {}; rank = 0; tab = "today"; moreSub = ""; render(); window.scrollTo(0,0); toast("Swipe the ideas at the top for outfits the stylist picked."); return; }
+    mk.mode = v; mk.cat = (v==="free")? "all" : "top"; mk.open = ""; mkRender(); return;
+  }
+  if(a==="cat"){ mk.cat = v; mkRender(); return; }
+  if(a==="open"){ mk.open = (mk.open===v)? "" : v; mkRender(); return; }
+  if(a==="pick"){ p = mkItem(v); if(!p) return; if(mkIsSel(p.id)) mkRemoveId(p.id); else mkAdd(p); if(mk.mode==="layout") mk.open = ""; mkRender(); return; }
+  if(a==="rm"){ mkRemoveId(v); mkRender(); return; }
+  if(a==="mv"){ var i = +v, j = i + (+b.getAttribute("data-d")); if(j<0 || j>=mk.layers.length) return; var s = mk.layers[i]; mk.layers[i] = mk.layers[j]; mk.layers[j] = s; mkRender(); return; }
+  if(a==="use"){ mkUse(); return; }
+}
+try{ document.addEventListener("keydown", function(e){ if(e.key==="Escape" && mk){ mk = null; mkRender(); } }); }catch(e){}
+try{ var mkEl = document.getElementById("mk"); if(mkEl) mkEl.addEventListener("click", mkClick); }catch(e){}
+function mkButtonHTML(){ return '<div class="actions mkopenrow"><button class="ghost" type="button" id="mkopen">+ Create an outfit</button></div>'; }
+
+/* ---- Pick another day this week: the same full editing controls, for a later day ---- */
+var dayKey = "";
+function dayObj(key){ return weekDays().filter(function(d){ return d.key===key; })[0] || null; }
+function dayName(key, cap){ var d = dayObj(key); if(!d) return key; return d.label==="Tomorrow"? (cap? "Tomorrow" : "tomorrow") : d.label; }
+function leaveDay(){
+  if(ctx.dayBase){ ctx.temp = ctx.dayBase.temp; ctx.sky = ctx.dayBase.sky; ctx.where = ctx.dayBase.where; ctx.dressier = !!ctx.dayBase.dressier; delete ctx.dayBase; }
+  dayKey = "";
+}
+function setDay(key){
+  var today = dkey(new Date());
+  if(!key || key===today){ if(dayKey){ leaveDay(); rank = 0; resetPick(); save(); } render(); return; }
+  var d = dayObj(key); if(!d) return;
+  if(!ctx.dayBase) ctx.dayBase = {temp:ctx.temp, sky:ctx.sky, where:ctx.where, dressier:!!ctx.dressier};
+  var ex = histEntry(key), wxd = dayWx(d);
+  var w = (ex && ex.planned && ex.where) || (weekV && weekV.where && weekV.where[key]) || weekP.where[key] || weekDefaultWhere(d.wd);
+  if(w==="skip") w = weekDefaultWhere(d.wd);
+  ctx.temp = Math.max(10, Math.min(105, wxd.temp)); ctx.sky = wxd.sky; ctx.where = w; ctx.dressier = false;
+  dayKey = key; rank = 0; resetPick();
+  var po = (ex && ex.planned && ex.ids)? outfitFromIds(ex.ids) : null; if(po) custom = po;
+  save(); render(); window.scrollTo(0,0);
+}
+function daySelHTML(){
+  if(dayKey && (dayKey===dkey(new Date()) || !dayObj(dayKey))) leaveDay();
+  var days = weekDays(), cur = dayKey || days[0].key;
+  var h = '<div class="dayrow"><label for="daypick">Day</label><select id="daypick">'+days.map(function(d){ var ex = histEntry(d.key); return '<option value="'+d.key+'"'+(d.key===cur? " selected" : "")+'>'+esc(d.label+" · "+d.sub+((ex && ex.planned && d.key!==days[0].key)? " (planned)" : ""))+'</option>'; }).join("")+'</select></div>';
+  if(dayKey){
+    var wk = dayObj(dayKey), known = wk && dayWx(wk).known;
+    h += '<p class="hint dayhint">Showing '+esc(dayName(dayKey))+'. Swap pieces, add layers, ask the stylist, all the same as today. '+(known? "The weather is that day's forecast." : "There is no forecast for that day yet, so adjust the temperature if you know better.")+' Tap Plan for '+esc(dayName(dayKey))+' to save it.</p>';
+  }
+  return h+mkButtonHTML();
+}
 function planBoxHTML(){
-  return '<div id="planbox" class="planbox" hidden><label for="plandate">Plan this outfit for</label><div class="reqrow"><input id="plandate" type="date" min="'+dkey(new Date())+'" value="'+tomorrowKey()+'"><button class="primary" type="button" id="plansave">Save plan</button></div><p class="hint" id="planmsg"></p></div>';
+  return '<div id="planbox" class="planbox" hidden><label for="plandate">Plan this outfit for</label><div class="reqrow"><input id="plandate" type="date" min="'+dkey(new Date())+'" value="'+(dayKey || tomorrowKey())+'"><button class="primary" type="button" id="plansave">Save plan</button></div><p class="hint" id="planmsg"></p></div>';
 }
 function wirePlan(o, sk){
   var b = document.getElementById("plan"), box = document.getElementById("planbox"); if(!b || !box) return;
@@ -5189,7 +5489,7 @@ function renderHistory(){
   if(histSel){
     var dt = new Date(histSel+"T12:00:00");
     h += '<div class="card"><h2>'+esc(dt.toLocaleDateString(undefined,{weekday:"long", month:"long", day:"numeric"}))+'</h2>';
-    if(!e) h += '<p class="hint">'+(histSel===dkey(now)? 'Nothing logged yet. On the Today tab, tap "I wore this."' : histSel>dkey(now)? 'Nothing planned. On the Today tab, tap "Plan it" on an outfit.' : "Nothing was logged for this day.")+'</p>';
+    if(!e) h += '<p class="hint">'+(histSel===dkey(now)? 'Nothing logged yet. On the Today tab, tap "I wore this."' : histSel>dkey(now)? 'Nothing planned. On the Today tab, pick that day in the Day menu, or tap "Plan it" on an outfit.' : "Nothing was logged for this day.")+'</p>';
     else if(e.planned){
       var past = histSel < dkey(now), okp = !!outfitFromIds(e.ids||{});
       h += '<p class="hint"><b>'+(past? "Planned, but not logged" : "Planned")+'</b>'+(e.where? ' · '+esc(ctxInfo(e.where).label) : '')+(e.mode && MODES[e.mode]? ' · '+esc(MODES[e.mode].label) : '')+'</p>'+flatLay(favLoose(e), true)+
