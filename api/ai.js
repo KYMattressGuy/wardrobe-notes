@@ -8,16 +8,39 @@ var OK_TYPES = { "image/jpeg": 1, "image/png": 1, "image/webp": 1, "image/gif": 
 
 // Daily counters. Kept in memory, so they reset if Vercel restarts the function.
 // A rough fence, not a vault. The spending limit in the Anthropic Console is the real backstop.
-var counts = { day: "", all: 0, who: {} };
+var counts = { day: "", all: 0, who: {}, codes: {}, bad: {} };
 function today(){ return new Date().toISOString().slice(0, 10); }
-function tick(who){
+function roll(){
   var d = today();
-  if(counts.day !== d){ counts = { day: d, all: 0, who: {} }; }
+  if(counts.day !== d){ counts = { day: d, all: 0, who: {}, codes: {}, bad: {} }; }
+}
+function tick(who){
+  roll();
   if(counts.all >= ALL_DAY) return false;
   var n = counts.who[who] || 0;
   if(n >= PER_DEVICE_DAY) return false;
   counts.who[who] = n + 1; counts.all++;
   return true;
+}
+
+// Invite codes. Set AI_CODES in Vercel as  label:CODE,label:CODE  (for example  friends:RIVER-4821,family:OAK-1937).
+// Leave AI_CODES empty and the AI is open to everyone, as before. Letters, numbers, spaces and dashes are ignored, and case does not matter.
+var PER_CODE_DAY = parseInt(process.env.AI_PER_CODE_DAY || "150", 10);
+function norm(c){ return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+function codeTable(){
+  var raw = String(process.env.AI_CODES || ""), t = {}, n = 0;
+  raw.split(",").forEach(function(part){
+    part = part.trim(); if(!part) return;
+    var i = part.indexOf(":"), label = i > 0 ? part.slice(0, i).trim() : "code" + (n + 1), code = norm(i > 0 ? part.slice(i + 1) : part);
+    if(code){ t[code] = label; n++; }
+  });
+  return n ? t : null;
+}
+function ipOf(req){ return String(req.headers["x-forwarded-for"] || "").split(",")[0].trim(); }
+function failedTooOften(ip){
+  roll();
+  counts.bad[ip] = (counts.bad[ip] || 0) + 1;
+  return counts.bad[ip] > 40;
 }
 
 function send(res, code, obj){ res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(obj)); }
@@ -35,7 +58,18 @@ function pullJSON(t){
 }
 
 module.exports = async function(req, res){
-  if(req.method === "GET") return send(res, process.env.ANTHROPIC_API_KEY ? 200 : 503, { ok: !!process.env.ANTHROPIC_API_KEY });
+  if(req.method === "GET"){
+    var q = {}; try{ q = new URL(req.url || "/", "http://x").searchParams; }catch(e){ q = { get: function(){ return null; } }; }
+    var admin = process.env.AI_ADMIN || "";
+    if(admin && q.get("report") === admin){
+      roll();
+      var rep = {};
+      Object.keys(counts.codes).forEach(function(l){ rep[l] = { calls: counts.codes[l].calls, devices: Object.keys(counts.codes[l].devs).length }; });
+      return send(res, 200, { day: counts.day, all: counts.all, perCodeLimit: PER_CODE_DAY, codes: rep });
+    }
+    var tbl = codeTable(), have = !!process.env.ANTHROPIC_API_KEY, c = q.get("code");
+    return send(res, have ? 200 : 503, { ok: have, gated: !!tbl, valid: !tbl || !!(c && tbl[norm(c)]) });
+  }
   if(req.method !== "POST") return send(res, 405, { code: "bad_request" });
   if(!process.env.ANTHROPIC_API_KEY) return send(res, 503, { code: "unavailable" });
   if(!sameSite(req)) return send(res, 403, { code: "bad_request" });
@@ -53,9 +87,18 @@ module.exports = async function(req, res){
   }
   content.push({ type: "text", text: b.prompt });
 
-  var ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  var ip = ipOf(req);
   var did = String(b.device || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+  var tbl = codeTable(), label = null;
+  roll();
+  if(tbl){
+    label = tbl[norm(b.code)];
+    if(!label){ var locked = failedTooOften(ip); return send(res, locked ? 429 : 401, { code: locked ? "rate_limited" : "need_code" }); }
+    var cc = counts.codes[label] || (counts.codes[label] = { calls: 0, devs: {} });
+    if(cc.calls >= PER_CODE_DAY) return send(res, 429, { code: "rate_limited" });
+  }
   if(!tick(ip + "|" + did)) return send(res, 429, { code: "rate_limited" });
+  if(label){ var c2 = counts.codes[label]; c2.calls++; c2.devs[ip + "|" + did] = 1; }
 
   try{
     var r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -76,4 +119,4 @@ module.exports = async function(req, res){
     return send(res, 502, { code: "upstream" });
   }
 };
-module.exports._reset = function(){ counts = { day: "", all: 0, who: {} }; };
+module.exports._reset = function(){ counts = { day: "", all: 0, who: {}, codes: {}, bad: {} }; };
