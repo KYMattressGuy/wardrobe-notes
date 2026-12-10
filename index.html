@@ -375,6 +375,8 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .cfav{position:absolute;top:6px;right:8px;font-size:14px;color:var(--accent)}
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
+.fixdone{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tucktip b{font-size:inherit;font-weight:700;color:var(--ink)}
 /* ---- Items in this outfit: a clean catalog grid ---- */
 .flat{gap:1px;padding:0;background:var(--line);border-radius:16px;overflow:hidden;border:0}
 .flat .fp{border-radius:0;box-shadow:none;background-color:var(--card);background-origin:content-box;padding:0}.flat .fp.cut{padding:10px}
@@ -452,7 +454,44 @@ button:not(:disabled):active{transform:scale(.97)}
 .wnlist{list-style:none;margin:0 0 12px;padding:0}.wnlist li{padding:8px 0;border-top:.5px solid var(--line)}.wnlist li b{display:block;font-size:15px}.wnlist li span{display:block;font-size:14px;color:var(--muted);margin-top:1px}
 .tlink{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;padding:6px}
 </style>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"></head>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1c1e"><style>
+.cbar{margin:10px 0 10px}.cbar input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:0;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);color:var(--ink)}
+.cgrid .tile .meta b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;min-height:2.5em}
+.cgrid .tile .meta .cn{min-height:1.2em}
+details.fdet>summary{display:flex;align-items:center;gap:8px;min-height:44px}
+</style>
+<style>
+/* type scale: 34 title / 22 section / 18 card title / 17 body / 14 hint / 13 label / 11 nav */
+h1,h1#title{font-size:34px;font-weight:700}
+h2{font-size:22px}
+.card>b:first-child,.card>summary b{font-size:18px;font-weight:700;letter-spacing:-.012em}
+.card>b:first-child+.hint{margin-top:4px}
+.hint{font-size:14px;line-height:1.45}
+label,.lbl{font-size:13px;font-weight:600;letter-spacing:.01em}
+.cap{font-size:12px;letter-spacing:.06em}
+nav button{font-size:11px}nav button.navadd span{font-size:11px}
+.card{margin-bottom:16px}
+.view>*+*{margin-top:0}
+details.sec{padding:0}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 16px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);flex:0 0 auto;transition:transform .2s ease}
+details.sec[open]>summary::after{transform:rotate(45deg)}
+details.sec>summary>span{display:block;min-width:0}
+details.sec>summary .hint{display:block;margin:2px 0 0}
+details.sec .secbody{padding:0 16px 16px}
+.card.sec{padding:0}
+#view>.card.sec+.card.sec{margin-top:-4px}
+</style>
+<style>.wiwrap{flex-basis:100%;width:100%}.piece:has(.wiwrap){flex-wrap:wrap;align-items:flex-start}.piece .actions:has([data-ww]){flex-wrap:wrap}.piece .actions [data-ww]{flex:1 1 100%}.swc .sp.newp{box-shadow:0 0 0 2px var(--accent);position:relative}.wibox{border-radius:16px;overflow:hidden;margin-top:2px}.wibox .flat{margin:0}</style>
+<style>
+.ci{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;display:block}
+.itile .ci{inset:10px}.flat .fp.cut{padding:0}.flat .fp.cut .ci{inset:10px}
+.swc .sp{position:relative}.swc .sp .ci{inset:5%}
+body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) saturate(1.07) brightness(1.02)}
+.beaurow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+</style>
+</head>
 <body>
 <div id="app">
   <header>
@@ -596,7 +635,9 @@ function setSyncNote(){
   var el = document.getElementById("sync"); if(!el) return;
   el.textContent = ({local:"Saved on this device only", connecting:"Connecting to your account…", saving:"Saving to your account…", synced:"Saved to your account", error:"Can't reach your account. Saved on this device."})[sync.state] || "";
 }
+var wiping = false;
 function save(){
+  if(wiping) return;
   sugKey = null; ruleCache = null;
   items.forEach(function(it){ var sg = sigOf(it); if(localSig[it.id]!==sg){ it.u = Date.now(); localSig[it.id] = sigOf(it); } });
   looks.forEach(function(lk){ var k = "l:"+lk.id; if(localSig[k]!==sigOf(lk)){ lk.u = Date.now(); localSig[k] = sigOf(lk); } });
@@ -1118,22 +1159,23 @@ function flatLay(o, compact){
   var slots = ((o.stack && o.stack.length)? o.stack.filter(function(p){ return p!==o.under; }).slice().reverse().map(function(p){ return [p===o.outer? "outer" : p===o.top? "top" : "mid", p]; }).concat([["bottom",o.bottom],["shoes",o.shoes]]) : [["outer",o.outer],["mid",o.mid],["top",o.top],["bottom",o.bottom],["shoes",o.shoes]]).filter(function(r){return r[1];});
   /* with no outer layer, let the top and the layer take the first row */
   var nMain = slots.filter(function(r){return r[0]!=="shoes";}).length;
-  var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p);
-    return '<div class="fp a-'+r[0]+wide+(p.cut? " cut" : "")+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'">'+(p.photo? "" : '<b>'+esc(p.name)+'</b>')+'</div>'; }).join("");
+  var cells = slots.map(function(r,i){ var p = r[1], wide = (r[0]!=="shoes" && nMain%2===1 && i===nMain-1)? " wide" : "", isCut = !!(p.photo && p.cut), st = isCut? "" : (p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p));
+    return '<div class="fp a-'+r[0]+wide+(p.cut? " cut" : "")+'" style="'+st+'" role="img" aria-label="'+esc(p.name)+'">'+(isCut? '<i class="ci" style="background-image:url(\''+p.photo+'\')"></i>' : (p.photo? "" : '<b>'+esc(p.name)+'</b>'))+'</div>'; }).join("");
   var missing = slots.filter(function(r){return !r[1].photo;}).length;
   return '<div class="flat">'+cells+'</div>'+((missing && !compact)? '<p class="hint">'+missing+(missing===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>' : "");
 }
 function setHeader(t, s){ document.getElementById("title").textContent=t; document.getElementById("subtitle").textContent=s; }
 
 /* ---- Ask the stylist: Claude gives a second opinion on the picked outfit ---- */
-var sampleFn = null, stylist = {key:"", text:"", busy:false, ctl:null};
+var sampleFn = null, stylist = {key:"", text:"", busy:false, ctl:null}, fixUndo = null;
 function outfitKey(o){ return stable({c:ctx, ids:[o.under,o.top,o.mid,o.bottom,o.outer,o.shoes].map(function(p){return p?p.id:null;}).concat(o.stack? ["#"].concat(o.stack.map(function(p){return p.id;})) : [])}); }
 function stylistView(o){ return o && stylist.key===outfitKey(o) && (stylist.text || stylist.busy); }
 function paintStylist(o){
   var el = document.getElementById("stylist"); if(!el || !o) return;
-  if(!stylistView(o)){ el.hidden = true; return; }
+  var fx = document.getElementById("stylistfix");
+  if(!stylistView(o)){ el.hidden = true; if(fx){ fx.innerHTML = stylistFixHTML(o); wireStylistFix(o); } return; }
   el.hidden = false; el.textContent = stylistClean(stylist.text) || "The stylist is looking at it…";
-  var fx = document.getElementById("stylistfix"); if(fx){ fx.innerHTML = stylistFixHTML(o); wireStylistFix(o); }
+  if(fx){ fx.innerHTML = stylistFixHTML(o); wireStylistFix(o); }
 }
 function stylistClean(t){ return String(t||"").replace(/\n?\s*SWAPS:[\s\S]*$/i, "").trim(); }
 
@@ -1286,17 +1328,20 @@ function applyStylistSwaps(o, list){
     if(!restack(n, SL)){ n.stack = null; n.extras = []; }
   }
   var r = scoreOutfit(n, ctx); n.score = r.score; n.why = r.why; n.warn = r.warn; n.bent = r.bent;
-  resetPick(); custom = n; render();
+  var prevO = o; resetPick(); custom = n; fixUndo = {prev:prevO, nk:outfitKey(n), n:list.length}; render();
   toast("Applied the stylist's change"+(list.length>1? "s" : "")+". Tap Ask the stylist to review the new outfit.");
 }
 function stylistFixHTML(o){
+  if(fixUndo && outfitKey(o)===fixUndo.nk) return '<p class="hint fixdone">Done. '+(fixUndo.n>1? "The stylist's changes are" : "The stylist's change is")+' in. <button class="ghost" type="button" id="sundo">Undo</button></p>';
   if(!stylist.swaps || !stylist.swaps.length || stylist.busy || stylist.key!==outfitKey(o)) return "";
   var list = stylist.swaps;
-  var rows = list.map(function(w,i){ return '<button class="ghost" type="button" data-sfix="'+i+'">'+(w.out? "Swap "+esc(w.out.name)+" for "+esc(w.inn.name) : "Add "+esc(w.inn.name))+'</button>'; }).join("");
-  if(list.length>1) rows += '<button class="primary" type="button" data-sfix="all">Apply all changes</button>';
-  return '<p class="hint">The stylist suggests:</p><div class="actions">'+rows+'</div>';
+  var says = list.map(function(w){ return w.out? "swap "+esc(w.out.name)+" for "+esc(w.inn.name) : "add "+esc(w.inn.name); }).join(", then ");
+  var h = '<p class="hint">The stylist says to '+says+'.</p><div class="actions"><button class="primary" type="button" data-sfix="all" id="dowhat">Do what it says</button></div>';
+  if(list.length>1) h += '<p class="hint">Or take just one:</p><div class="actions">'+list.map(function(w,i){ return '<button class="ghost" type="button" data-sfix="'+i+'">'+(w.out? "Swap "+esc(w.out.name)+" for "+esc(w.inn.name) : "Add "+esc(w.inn.name))+'</button>'; }).join("")+'</div>';
+  return h;
 }
 function wireStylistFix(o){
+  var ud = document.getElementById("sundo"); if(ud) ud.onclick = function(){ var f = fixUndo; fixUndo = null; if(f){ resetPick(); custom = f.prev; render(); toast("Put it back the way it was."); } };
   Array.prototype.forEach.call(document.querySelectorAll("[data-sfix]"), function(b){ b.onclick = function(){ var v = b.getAttribute("data-sfix"); applyStylistSwaps(o, v==="all"? stylist.swaps : [stylist.swaps[+v]]); }; });
 }
 function pieceLine(p){
@@ -1356,8 +1401,8 @@ function itmHTML(){
   var o = itm.o; if(!o) return "";
   var parts = outfitParts(o);
   var tiles = parts.map(function(p){
-    var st = p.photo? "background-image:url('"+p.photo+"')"+(p.cut? "" : ";background-size:cover;background-origin:padding-box") : shapeStyle(p)+";background-origin:content-box";
-    return '<div class="itile" style="'+st+'" role="group" aria-label="'+esc(p.name)+'">'+
+    var ic = !!(p.photo && p.cut), st = ic? "" : (p.photo? "background-image:url('"+p.photo+"');background-size:cover;background-origin:padding-box" : shapeStyle(p)+";background-origin:content-box");
+    return '<div class="itile" style="'+st+'" role="group" aria-label="'+esc(p.name)+'">'+(ic? '<i class="ci" style="background-image:url(\''+p.photo+'\')"></i>' : "")+
       '<button class="itap" type="button" data-ia="tile" data-v="'+esc(p.id)+'" aria-label="'+esc(p.name)+', see details"></button>'+
       (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+
       '<button class="imore" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'">•••</button></div>';
@@ -1589,9 +1634,19 @@ function wishHTML(){
   if(!w.length) return '<div class="empty">Nothing on your wishlist yet. Save pieces from the Shop tab, or from "Still needed" in the Check-up.</div>';
   return '<div class="card"><b>Wishlist</b><p class="hint">Pieces you want. When you buy one, tap "I bought it" and it moves into your closet.</p>'+
     w.map(function(x){ return '<div class="piece">'+thumb(x)+'<div style="flex:1;min-width:0"><div class="nm">'+esc(x.name)+'</div><div class="why">'+esc([x.color!=="unknown"? x.color : "", x.cat].filter(Boolean).join(" · "))+(x.wishNote? " · "+esc(x.wishNote) : "")+'</div>'+(x.wishWhy? '<div class="why">'+esc(x.wishWhy)+'</div>' : "")+
-      '<div class="actions"><button class="ghost" type="button" data-wb="'+x.id+'">I bought it</button><button class="ghost danger" type="button" data-wr="'+x.id+'">Remove</button></div></div></div>'; }).join("")+'</div>';
+      '<div class="actions"><button class="ghost" type="button" data-ww="'+x.id+'">'+(wishWI.id===x.id && !wishWI.busy? "Hide new outfits" : "What if I buy it?")+'</button><button class="ghost" type="button" data-wb="'+x.id+'">I bought it</button><button class="ghost danger" type="button" data-wr="'+x.id+'">Remove</button></div></div>'+(wishWI.id===x.id? '<div class="wiwrap">'+(wishWI.busy? '<p class="hint">Counting outfits…</p>' : (wishWI.impact && wishWI.impact.gain && wishWI.impact.gain.length? whatIfHTML(wishWI.impact) : '<p class="hint">It would not add outfits that match or come close to your best ones.</p>'))+'</div>' : '')+'</div></div>'; }).join("")+'</div>';
 }
+var wishWI = {id:"", busy:false, impact:null};
 function wireWish(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ww]"), function(b){ b.onclick = function(){
+    var id = b.getAttribute("data-ww");
+    if(wishWI.id===id && !wishWI.busy){ wishWI = {id:"", busy:false, impact:null}; render(); return; }
+    var x = items.filter(function(i){return i.id===id;})[0]; if(!x) return;
+    var ni = cleanShopItem({name:x.name, cat:x.cat, color:x.color, warmth:x.warmth, formal:x.formal, waterproof:!!x.waterproof, pattern:x.pattern, fabric:x.fabric, role:x.role}, x.name);
+    wishWI = {id:id, busy:true, impact:null}; render();
+    buyImpact(ni).then(function(imp){ if(wishWI.id!==id) return; wishWI.busy = false; wishWI.impact = imp; if(tab==="closet") render(); });
+  }; });
+  if(wishWI.id && wishWI.impact) wireWhatIf(wishWI.impact);
   Array.prototype.forEach.call(document.querySelectorAll("[data-wb]"), function(b){ b.onclick = function(){
     var x = items.filter(function(i){return i.id===b.getAttribute("data-wb");})[0]; if(!x) return;
     x.status = "own"; x.added = Date.now(); x.review = x.color==="unknown"; delete x.wishNote; delete x.wishWhy; delete x.wishAt;
@@ -2054,14 +2109,15 @@ function enumWith(c, ni){
   return out;
 }
 function buyImpact(ni, step){
-  var rows = [], best = null, i = 0;
+  var rows = [], best = null, i = 0, gain = [], seen = {};
   return new Promise(function(resolve){
     (function next(){
       if(i>=SCEN.length){
         var dups = items.filter(function(x){
           return status(x)==="own" && !x.uniform && x.cat===ni.cat && x.color===ni.color && (x.role||"base")===ni.role && Math.abs((x.formal||2)-ni.formal)<=0 && Math.abs((x.warmth||2)-ni.warmth)<=1;
         }).map(function(x){return x.name;}).slice(0,4);
-        return resolve({rows:rows, dups:dups, best:best});
+        gain.sort(function(a,b){ return b.o.score-a.o.score; });
+        return resolve({rows:rows, dups:dups, best:best, gain:gain.slice(0,12), sel:0});
       }
       var sc = SCEN[i++]; if(step) step(i, SCEN.length);
       setTimeout(function(){
@@ -2071,6 +2127,13 @@ function buyImpact(ni, step){
         var near = all.filter(function(o){ return o.score >= top-1.0; });
         var tier = !all.length? "not for this weather" : (all[0].score >= top-0.3? "matches your best" : (near.length? "close to your best" : "weaker than what you have"));
         rows.push({label:sc.label, count:near.length, tier:tier});
+        var took = 0;
+        for(var gi=0; gi<all.length && took<2; gi++){
+          var go = all[gi]; if(go.score < top-1.0) break;
+          var hasNew = ["top","mid","outer","bottom","shoes"].some(function(k){ return go[k] && go[k].id==="__shop"; }); if(!hasNew) continue;
+          var sig = ["top","outer","bottom"].map(function(k){ return go[k]? go[k].id : "-"; }).join("|"); if(seen[sig]) continue;
+          seen[sig] = 1; took++; gain.push({o:go, label:sc.label});
+        }
         if(all.length && (!best || all[0].score>best.score)) best = all[0];
         next();
       }, 0);
@@ -2463,12 +2526,36 @@ function wireGaps(){
     if(wishAdd({name:cd.name, cat:cd.cat, color:cd.color, warmth:a.warmth, formal:a.formal, waterproof:!!a.waterproof, pattern:a.pattern, fabric:a.fabric, role:(cd.cat==="top" && a.role==="mid")? "mid" : "base", why:cd.why})) render();
   }; });
 }
+/* ---- Shop: "What if I buy it": the new outfits you would gain, in the same swipe row used on Today ---- */
+var WI_SLOTS = ["outer","top","mid","bottom","shoes"];
+function whatIfCardHTML(o, i, on){
+  var ps = [o.outer || o.mid || o.top, o.outer? o.top : null, o.bottom, o.shoes].filter(Boolean);
+  if(ps.length<4 && o.mid && o.outer) ps.splice(1,0,o.mid);
+  ps = ps.slice(0,4);
+  var cells = ps.map(function(q){ var ic = !!(q.photo && q.cut), st = ic? "" : (q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q)); return '<div class="sp'+(q.id==="__shop"? " newp" : "")+'" style="'+st+'">'+(ic? '<i class="ci" style="background-image:url(\''+q.photo+'\')"></i>' : "")+'</div>'; }).join("");
+  var other = ["top","bottom","outer","mid","shoes"].map(function(k){ return o[k] && o[k].id!=="__shop"? o[k] : null; }).filter(Boolean)[0];
+  return '<button type="button" class="swc'+(on? " on" : "")+'" data-wi="'+i+'" aria-label="New outfit '+(i+1)+(on? ", showing now" : "")+'" aria-pressed="'+(!!on)+'"><div class="sg">'+cells+'</div><span class="sn">New with '+esc((other||{}).name||"your closet")+'</span></button>';
+}
+function whatIfHTML(im){
+  var sel = Math.max(0, Math.min(im.gain.length-1, im.sel||0)), g = im.gain[sel], o = g.o;
+  var it = shop.item || {name:"it"};
+  var h = '<p class="hint" style="margin-top:14px"><b>What if you bought it?</b> '+im.gain.length+' new outfit'+(im.gain.length===1? "" : "s")+' to try. Swipe to see them.</p>';
+  h += '<div class="swipe" id="wiswipe" role="list" aria-label="New outfits you would gain. Swipe sideways.">'+im.gain.map(function(x,i){ return whatIfCardHTML(x.o, i, i===sel); }).join("")+'</div>';
+  h += '<div class="wibox">'+flatLay(o, true)+'<p class="hint" style="margin-top:8px"><b>'+esc(g.label)+'.</b> '+esc((o.why||[]).slice(0,2).join(". "))+'</p></div>';
+  return h;
+}
+function wireWhatIf(imp){
+  imp = imp || shop.impact;
+  var el = document.getElementById("wiswipe"); if(!el || !imp) return;
+  var on = el.querySelector(".swc.on"); if(on){ try{ el.scrollLeft = Math.max(0, on.offsetLeft - 12); }catch(e){} }
+  Array.prototype.forEach.call(el.querySelectorAll("[data-wi]"), function(b){ b.onclick = function(){ imp.sel = +b.getAttribute("data-wi"); var y = window.pageYOffset; render(); try{ window.scrollTo(0,y); }catch(e){} }; });
+}
 function renderShop(){
   setHeader("Shop smart", "See what your closet is missing, or check a piece before you spend.");
   var can = !!sampleFn, waiting = pendingReceipts().length;
   var h = (waiting? '<div class="card"><b>First, add your recent buys</b><p class="hint">'+waiting+' purchase'+(waiting===1? " is" : "s are")+' waiting in Closet under Purchases to add. Add them first so these outfit counts include what you just bought.</p><div class="actions"><button class="ghost" type="button" id="gorcpt">Go to purchases</button></div></div>' : "")+
-    gapsHTML()+'<div class="card"><b>Found it on Vinted or Poshmark?</b><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, Fit Check will not appear in the Share list. Instead, tap Share on the listing, then Copy, open Fit Check, and paste the link below.</p><label for="shoplink">Listing link or text</label><input id="shoplink" type="text" inputmode="url" autocomplete="off" placeholder="Press and hold here, then tap Paste"><div class="actions"><button class="primary" type="button" id="shoplinkgo">Use this listing</button><button class="ghost" type="button" id="shoppaste">Paste from clipboard</button></div>'+
-    (shop.link? '<p class="hint">Checking: <a href="'+esc(shop.link).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+esc(shop.site || "the listing")+' listing</a></p>' : "")+'</div>' + shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
+    gapsHTML()+'<details class="card sec" id="shoplinkdet"'+(shop.link? " open" : "")+'><summary><span><b>Found it on Vinted or Poshmark?</b><span class="hint">Paste a listing to check it</span></span></summary><div class="secbody"><p class="hint">On Android, tap Share on the listing and choose Fit Check. On iPhone, Fit Check will not appear in the Share list. Instead, tap Share on the listing, then Copy, open Fit Check, and paste the link below.</p><label for="shoplink">Listing link or text</label><input id="shoplink" type="text" inputmode="url" autocomplete="off" placeholder="Press and hold here, then tap Paste"><div class="actions"><button class="primary" type="button" id="shoplinkgo">Use this listing</button><button class="ghost" type="button" id="shoppaste">Paste from clipboard</button></div>'+
+    (shop.link? '<p class="hint">Checking: <a href="'+esc(shop.link).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+esc(shop.site || "the listing")+' listing</a></p>' : "")+'</div></details>' + shopQHTML() + (!can? '' : '<div class="card row"><div><label for="shopfile">Or snap a photo (the AI stylist reads it)</label><input id="shopfile" type="file" accept="image/*"></div>'+
     (shop.photo? '<div class="photo-pick"><img class="lookimg" src="'+shop.photo+'" alt="The piece you are checking"></div>' : "")+
     '<div><label for="shopnote">Brand, name and price</label><input id="shopnote" type="text" maxlength="160" placeholder="for example: Faherty navy merino crew, $98" value="'+esc(shop.note).replace(/"/g,"&quot;")+'"></div>'+
     '<div class="actions"><button class="primary" type="button" id="shopgo"'+(shop.busy? " disabled":"")+'>'+(shop.busy? esc(shop.busy) : "Check it against my closet")+'</button></div>'+
@@ -2480,7 +2567,8 @@ function renderShop(){
       var im = shop.impact, mx = Math.max(1, Math.max.apply(null, im.rows.map(function(r){return r.count;})));
       h += '<p class="hint" style="margin-top:10px">Outfits it makes that match or nearly match your best</p>'+im.rows.map(function(r){ return '<div class="rvrow"><span class="rvl" style="width:150px">'+esc(r.label)+'</span><span class="rvbar"><i style="width:'+Math.round(r.count/mx*100)+'%"></i></span><span class="rvn">'+r.count+'</span></div>'; }).join("");
       if(im.dups.length) h += '<p class="hint" style="margin-top:10px">You already own something very close</p><ul class="rvlist">'+im.dups.map(function(n){return "<li>"+esc(n)+"</li>";}).join("")+'</ul>';
-      if(im.best){ var o = im.best; h += '<p class="hint" style="margin-top:10px">Best outfit with it</p><p class="why">'+["top","mid","outer","bottom","shoes"].map(function(k){ var x = o[k]; return x? (x.id==="__shop"? "<b>NEW: "+esc(x.name)+"</b>" : esc(x.name)) : null; }).filter(Boolean).join(" · ")+'</p>'; }
+      if(im.gain && im.gain.length){ h += whatIfHTML(im); }
+      else if(im.best){ var o = im.best; h += '<p class="hint" style="margin-top:10px">Best outfit with it</p><p class="why">'+["top","mid","outer","bottom","shoes"].map(function(k){ var x = o[k]; return x? (x.id==="__shop"? "<b>NEW: "+esc(x.name)+"</b>" : esc(x.name)) : null; }).filter(Boolean).join(" · ")+'</p>'; }
     }
     h += '<div class="stylist" id="shoptext"'+(shop.text? "" : " hidden")+'>'+esc(shop.text)+'</div>';
     if(!shop.busy && shop.text) h += '<div class="actions"><button class="ghost" type="button" id="shopwish">'+(onWishlist(shop.item.name)? "On your wishlist" : "Save to wishlist")+'</button></div>';
@@ -2489,7 +2577,7 @@ function renderShop(){
   document.getElementById("view").innerHTML = h;
   var f = document.getElementById("shopfile"); if(f) f.onchange = function(e){ if(e.target.files && e.target.files[0]) shrink(e.target.files[0], 640, function(u){ shop.photo = u; shop.item = null; shop.impact = null; shop.text = ""; render(); }); };
   var g = document.getElementById("shopgo"); if(g) g.onclick = runShop;
-  wireShopQ(); wireGaps();
+  wireShopQ(); wireGaps(); wireWhatIf();
   var sw = document.getElementById("shopwish"); if(sw) sw.onclick = function(){
     var it = shop.item, why = (shop.text.match(/VERDICT:\s*([^\n]*)/)||[])[1] || "";
     if(wishAdd({name:it.name, cat:it.cat, color:it.color, warmth:it.warmth, formal:it.formal, waterproof:it.waterproof, pattern:it.pattern, fabric:it.fabric, role:it.role, photo:shop.photo, note:shop.note, why:why})) render();
@@ -2904,12 +2992,13 @@ function bestValueHTML(){
   return mostWornHTML()+'<p class="hint" style="margin-top:12px">Best value so far (lowest cost per wear)</p><ul class="rvlist">'+v.map(function(r){ return '<li>'+esc(r.p.name)+' ($'+r.c.toFixed(2)+' a wear)</li>'; }).join("")+'</ul>';
 }
 function wearItToday(id){
-  var p = items.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+  var p = items.filter(function(x){ return x.id===id; })[0]; if(!p) return false;
   var slot = p.cat==="top"? (p.role==="mid"? "mid" : "top") : p.cat;
   var prev = ctx.req, req = {label:"Wear "+p.name}; req[slot] = [p.id];
   ctx.req = req; sugKey = null;
-  if(!suggestions(ctx).length){ if(prev) ctx.req = prev; else delete ctx.req; sugKey = null; toast("I could not build an outfit around that with today's settings. Try changing the weather or occasion on Today."); return; }
+  if(!suggestions(ctx).length){ if(prev) ctx.req = prev; else delete ctx.req; sugKey = null; toast("I could not build an outfit around that with today's settings. Try changing the weather or occasion on Today."); return false; }
   rank = 0; resetPick(); tab = "today"; render(); window.scrollTo(0,0);
+  return true;
 }
 function wireForgotten(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-fw]"), function(b){ b.onclick = function(){ wearItToday(b.getAttribute("data-fw")); }; });
@@ -3514,6 +3603,33 @@ function wireLayerInner(o, paint){
   }; });
 }
 
+function tuckTip(o){
+  if(!o || !o.top || !o.bottom) return "";
+  var bk = shapeKey(o.bottom), tk = shapeKey(o.top), mk = o.mid? shapeKey(o.mid) : "", ok = o.outer? shapeKey(o.outer) : "";
+  var knitTop = {sweater:1,qzip:1,cardigan:1,hoodie:1}, knitMid = knitTop[mk];
+  var dressy = (o.top.formal||0) >= 2 || (o.bottom.formal||0) >= 2;
+  var hasBelt = !!pickBelt(o) && !!(pickBelt(o) || {}).belt;
+  if(/untuckit|untucked|shirt.?tail|short.?hem/i.test(o.top.name||"") && (tk==="buttonshirt"||tk==="polo")) return "Leave it untucked. This shirt is cut with a shorter hem for exactly that."+(knitMid? " Just make sure the hem does not peek out below the "+(mk==="qzip"? "quarter-zip" : "sweater")+"." : "");
+  if(bk==="shorts") return "Leave it untucked with shorts. A tucked shirt looks too stiff there.";
+  if(bk==="skirt" || bk==="midi") return "A loose front tuck, just the part in the middle, shows your waist and keeps the top from swallowing the skirt.";
+  if(knitTop[tk]) return "Leave it untucked. Knits are made to hang, and tucking one adds bulk at the waist.";
+  if(tk==="hoodie") return "Leave it untucked.";
+  if(knitMid && (tk==="buttonshirt" || tk==="polo")) return "Tuck the "+(tk==="polo"? "polo" : "shirt")+" in so nothing bunches under the "+(mk==="qzip"? "quarter-zip" : "sweater")+". Then the "+(mk==="qzip"? "quarter-zip" : "sweater")+" hangs free over it.";
+  if(tk==="buttonshirt"){
+    if(ok==="blazer" || dressy || ctx.where==="client" || ctx.where==="worship") return "Tuck it in"+(hasBelt? " so the belt shows. That reads as finished." : " for a clean line. Under a jacket an untucked shirt looks like an accident.");
+    return "Either works. Untucked is fine only if the hem is flat and ends near the bottom of the belt. If it hangs lower, tuck it in.";
+  }
+  if(tk==="polo"){
+    if(dressy || ctx.where==="client") return "Tuck the polo in with a belt. Untucked, it reads as weekend wear.";
+    return "Tuck it in for work or dinner. On a day off, untucked is fine if the hem sits at the belt line.";
+  }
+  if(tk==="henley" || tk==="longsleeve") return "Untucked, if the hem ends at your belt line. If it is longer, a front tuck on one side fixes it.";
+  if(tk==="tee"){
+    if(isTee(o.top) && /graphic|print|logo|band/i.test(o.top.name||"")) return "Untucked. Tucking a graphic tee hides the print and shrinks the look.";
+    return "Untucked for a relaxed look. A half tuck, with just the front in, adds shape if the hem is long. Skip any tuck if the tee is boxy.";
+  }
+  return "";
+}
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
     h += flatLay(o, true)+'<div class="actions itmrow"><button class="ghost" type="button" id="itmopen">See items in this outfit</button></div>';
@@ -3538,6 +3654,7 @@ function outfitInner(o){
     rs = '<ul class="reasons">'+o.why.map(function(w){return '<li>'+esc(w)+'</li>';}).join("")+(o.bent||[]).map(function(w){return '<li class="twist">Twist: '+esc(w)+'</li>';}).join("")+hardWarn.map(function(w){return '<li class="bad">'+esc(w)+'</li>';}).join("")+softWarn.map(function(w){return '<li class="twist">Your call: '+esc(w)+'</li>';}).join("")+'</ul>';
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
+    var tt = tuckTip(o); if(tt) h += '<p class="hint tucktip" id="tucktip"><b>Tuck or untuck:</b> '+esc(tt)+'</p>';
     h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button><button class="ghost" id="shufbtn" type="button">Shuffle</button></div>';
     h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
@@ -3718,7 +3835,7 @@ function swipeCardHTML(o, i, on){
   var ps = [o.outer || o.mid || o.top, o.outer? o.top : null, o.bottom, o.shoes].filter(Boolean);
   if(ps.length<4 && o.mid && o.outer) ps.splice(1,0,o.mid);
   ps = ps.slice(0,4);
-  var cells = ps.map(function(q){ var st = q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q); return '<div class="sp" style="'+st+'"></div>'; }).join("");
+  var cells = ps.map(function(q){ var ic = !!(q.photo && q.cut), st = ic? "" : (q.photo? "background-image:url('"+q.photo+"')" : shapeStyle(q)); return '<div class="sp" style="'+st+'">'+(ic? '<i class="ci" style="background-image:url(\''+q.photo+'\')"></i>' : "")+'</div>'; }).join("");
   return '<button type="button" class="swc'+(on? " on" : "")+'" data-sw="'+i+'" aria-label="Outfit '+(i+1)+(on? ", showing now" : "")+'" aria-pressed="'+(!!on)+'"><div class="sg">'+cells+'</div><span class="sn">'+esc((o.top||o.bottom||{}).name||"Outfit")+'</span><span class="sn s2">'+esc((o.top && o.bottom? o.bottom.name : (o.shoes||{}).name)||"")+'</span></button>';
 }
 function swipeStripHTML(list, sel){
@@ -3755,15 +3872,14 @@ function renderToday(){
     h += starterCard()+wxc+ctl+plan;
   } else {
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
-    h += bkRemHTML()+firstOutfitCard()+lookBannerHTML(o)+(wxTop? wxc : "");
+    h += lookBannerHTML(o);
     var qp = todayPanel, skyL = ctx.sky.charAt(0).toUpperCase()+ctx.sky.slice(1), moreOn = (ctx.socks==="on" || (ctx.under||"none")!=="none");
     var pills = [["where", ctxInfo(ctx.where).label], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
     h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
     var panel = qp==="where"? BW+BC : qp==="wx"? BT+BS : qp==="style"? boldHTML() : qp==="more"? BK+BU : "";
     if(panel) h += '<div class="card row qpanel">'+panel+'</div>';
-    h += swipeStripHTML(list, rank % list.length);
     h += '<div class="card hero"><span class="cap">Suggested outfit</span>'+reqHTML()+'<div id="obox">'+outfitInner(o)+'</div></div>';
-    h += (wxTop? "" : wxc);
+    h += swipeStripHTML(list, rank % list.length)+bkRemHTML()+firstOutfitCard()+wxc;
     h += fewPiecesCard()+'<div id="favhost">'+favCard()+'</div>'+weekTeaserHTML();
     h += '<details class="card" id="moredet"'+(moreOpen? " open" : "")+'><summary><b>Plan the day</b><span class="sum">Where you are headed, calendar, a companion</span></summary>'+plan+'</details>';
     h += '<div id="askfhost">'+askFriendHTML()+'</div>';
@@ -3987,6 +4103,8 @@ function renderCloset(){
     if(filter==="check") return !!x.review;
     return filter==="all" || x.cat===filter;
   });
+  var cq = (ctx.cq||"").toLowerCase().replace(/^\s+|\s+$/g,"");
+  if(cq) shown = shown.filter(function(x){ return ((x.name||"")+" "+(x.brand||"")+" "+(x.color||"")+" "+(x.fabric||"")).toLowerCase().indexOf(cq)>=0; });
   var ccat = ctx.ccat || "all", ccn = {}, CATS = [["all","All"],["top","Tops"],["bottom","Pants"],["outer","Outerwear"],["shoes","Shoes"],["other","Other"]];
   function catOf(x){ return (x.cat==="top" || x.cat==="bottom" || x.cat==="outer" || x.cat==="shoes")? x.cat : "other"; }
   shown.forEach(function(x){ var k = catOf(x); ccn[k] = (ccn[k]||0)+1; });
@@ -4005,17 +4123,24 @@ function renderCloset(){
   var cgar = ctx.cgar || "all";
   if(cgar!=="all") shown = shown.filter(function(x){ return gtypeOf(x)===cgar; });
   shown = sortItems(shown, ctx.csort || "default");
-  var h = '<p class="statline"><b>'+keep.length+'</b> keeping · <b>'+listed.length+'</b> for sale · <b>'+needs+'</b> to check</p>';
-  var chips = [{id:"all",label:"All"},{id:"check",label:"Check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
-  h += '<div class="filters">'+chips.map(function(c){return '<button class="chipbtn" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.label+'</button>';}).join("")+'</div>';
+  var h = "";
+  var chips = [{id:"all",label:"Everything I keep"},{id:"check",label:"Needs a check ("+needs+")"},{id:"listed",label:"For sale ("+listed.length+")"},{id:"sold",label:"Sold ("+sold.length+")"},{id:"wish",label:"Wishlist ("+wished().length+")"}];
   if(filter!=="wish" && keep.length>=3){
     if(pickMode) h += '<div class="card pickbar"><b>'+(picked.length? picked.length+" picked" : "Tap pieces to pick them")+'</b><p class="hint" style="margin:2px 0 0">Pick a top, bottoms, a jacket or shoes, in any mix. I will build the outfits around them.</p><div class="actions" style="margin-top:8px"><button class="primary" type="button" id="pickgo"'+(picked.length? "" : " disabled")+'>Build outfit</button><button class="ghost" type="button" id="pickcancel">Cancel</button></div></div>';
     else h += '<div class="actions"><button class="ghost" type="button" id="pickstart">Pick pieces to build an outfit</button></div>';
   }
+  h += '<div class="cbar"><input type="search" id="cq" placeholder="Search your closet" aria-label="Search your closet" autocomplete="off" value="'+esc(ctx.cq||"").replace(/"/g,"&quot;")+'"></div>';
+  var nAct0 = 0;
   if(filter!=="wish"){
     h += '<div class="ctabs" role="tablist" aria-label="Kind of piece">'+CATS.filter(function(c){ return c[0]==="all" || ccn[c[0]]; }).map(function(c){ return '<button type="button" role="tab" data-cc="'+c[0]+'" aria-selected="'+(ccat===c[0])+'">'+c[1]+(c[0]==="all"? "" : '<span class="ccn">'+ccn[c[0]]+'</span>')+'</button>'; }).join("")+'</div>';
-    var nAct = (ctype!=="all"?1:0)+(cbrand!=="all"?1:0)+(cgar!=="all"?1:0)+((ctx.csort||"default")!=="default"?1:0);
-    h += '<details class="fdet" id="fdet"'+(fdetOpen? " open" : "")+'><summary>Filter and sort'+(nAct? ' <span class="fon">'+nAct+' on</span>' : '')+'</summary>';
+  }
+  {
+    var ctype = ctx.ctype || "all";
+    var nAct = (filter!=="all"?1:0)+(cq?1:0)+(ctype!=="all"?1:0)+(cbrand!=="all"?1:0)+(cgar!=="all"?1:0)+((ctx.csort||"default")!=="default"?1:0);
+    h += '<details class="fdet" id="fdet"'+(fdetOpen? " open" : "")+'><summary>Filters and sort'+(nAct? ' <span class="fon">'+nAct+' on</span>' : '')+'</summary>';
+    var showSel = '<div class="sortrow"><div style="grid-column:1/3"><label for="cshow">Show</label><select id="cshow">'+chips.map(function(c){ return '<option value="'+c.id+'"'+(filter===c.id? " selected":"")+'>'+c.label+'</option>'; }).join("")+'</select></div></div>';
+    h += showSel;
+    if(filter==="wish"){ h += '</details>'; } else {
     var kc = {}; statusShown.forEach(function(x){ var k = kindOf(x); kc[k] = (kc[k]||0)+1; });
     var kinds = [["all","All types ("+statusShown.length+")"]].concat(KINDS.filter(function(k){ return kc[k[0]]; }).map(function(k){ return [k[0], k[1]+" ("+kc[k[0]]+")"]; }));
     if(ctype!=="all" && !kc[ctype]) { ctx.ctype = "all"; }
@@ -4027,6 +4152,7 @@ function renderCloset(){
       h += '<div class="sortrow">'+bsel+gsel+'</div>';
     }
     h += '</details>';
+    }
   }
   if(filter==="listed" || filter==="sold"){
     var askTotal = listed.reduce(function(a,x){return a+money(x.listPrice);},0);
@@ -4043,12 +4169,14 @@ function renderCloset(){
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
-  if(filter==="all" && uncut) h += '<div class="card"><b>Clean up photos</b><p class="hint">'+uncut+' photo'+(uncut===1? "" : "s")+' still have their background. I will cut out the ones shot on a plain background and leave the rest exactly as they are. You can undo any piece from its own page.</p><div class="actions"><button class="ghost" type="button" id="cutall"'+(cutBusy? " disabled" : "")+'>Cut out backgrounds</button></div></div>';
+  if(filter==="all" && uncut) h += '<div class="card"><b>Clean up photos</b><p class="hint">'+uncut+' photo'+(uncut===1? "" : "s")+' still have their background. The quick tool only works on plain backgrounds and can tear a soft item. For best results, open a piece, tap Edit, and use Better cut-out, then check the result. You can undo any piece.</p><div class="actions"><button class="ghost" type="button" id="cutall"'+(cutBusy? " disabled" : "")+'>Cut out backgrounds</button></div></div>';
   if(memoryOnly) h += '<p class="hint">Saving is unavailable in this viewer, so changes last only until you close the page.</p>';
   document.getElementById("view").innerHTML = h;
   wireReceipts(); wireMail(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
   Array.prototype.forEach.call(document.querySelectorAll("[data-cc]"), function(b){ b.onclick = function(){ ctx.ccat = b.getAttribute("data-cc"); save(); render(); }; });
   var fd = document.getElementById("fdet"); if(fd) fd.ontoggle = function(){ fdetOpen = fd.open; };
+  var csh = document.getElementById("cshow"); if(csh) csh.onchange = function(){ filter = csh.value; render(); };
+  var cqi = document.getElementById("cq"); if(cqi) cqi.oninput = function(){ var pos = cqi.selectionStart; ctx.cq = cqi.value; renderCloset(); var n = document.getElementById("cq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
   var ct = document.getElementById("ctype"); if(ct) ct.onchange = function(){ ctx.ctype = ct.value; save(); render(); };
   var cs = document.getElementById("csort"); if(cs) cs.onchange = function(){ ctx.csort = cs.value; save(); render(); };
   var cbr = document.getElementById("cbrand"); if(cbr) cbr.onchange = function(){ ctx.cbrand = cbr.value; save(); render(); };
@@ -4150,15 +4278,80 @@ function cutAllPhotos(){
   })();
 }
 
+/* ---- Better cut-out: a small open-license model (BiRefNet, MIT) that runs on this phone. The first use downloads it once.
+   The photo never leaves the phone. Only the library (jsDelivr) and the model files (Hugging Face) are downloaded. ---- */
+var SEG_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+var SEG_MODEL = "onnx-community/BiRefNet_lite-ONNX";
+var seg = {p:null, pct:0, busy:false, label:""};
+function segLoad(){
+  if(seg.p) return seg.p;
+  seg.p = new Function("u","return import(u)")(SEG_LIB).then(function(m){
+    try{ m.env.allowLocalModels = false; }catch(e){}
+    var pc = function(d){ try{ if(d && d.status==="progress" && typeof d.progress==="number"){ seg.pct = Math.max(seg.pct, Math.round(d.progress)); var b = document.getElementById("cutbig"); if(b) b.textContent = "Downloading… "+seg.pct+"%"; } }catch(e){} };
+    return Promise.all([m.AutoModel.from_pretrained(SEG_MODEL, {progress_callback:pc}), m.AutoProcessor.from_pretrained(SEG_MODEL)]).then(function(r){ return {m:m, model:r[0], proc:r[1]}; });
+  }).catch(function(e){ seg.p = null; throw e; });
+  return seg.p;
+}
+/* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing */
+function segMask(src, w, h){
+  if(typeof window.__segMock==="function") return Promise.resolve(window.__segMock(w, h));
+  return segLoad().then(function(L){
+    return L.m.RawImage.fromURL(src).then(function(img){
+      return L.proc(img).then(function(inp){
+        return L.model({input_image: inp.pixel_values}).then(function(out){
+          var t = out.output_image || out[Object.keys(out)[0]]; t = t[0] || t;
+          var mk = L.m.RawImage.fromTensor(t.sigmoid().mul(255).to("uint8"));
+          return mk.resize(w, h).data;
+        });
+      });
+    });
+  });
+}
+function bigCutoutPhoto(src, cb){
+  var img = new Image();
+  img.onload = function(){
+    var m = 640, sc = Math.min(1, m/Math.max(img.width, img.height)), w = Math.max(8, Math.round(img.width*sc)), h = Math.max(8, Math.round(img.height*sc));
+    var c = document.createElement("canvas"); c.width = w; c.height = h; var g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+    var id; try{ id = g.getImageData(0, 0, w, h); }catch(e){ cb(null, "blocked"); return; }
+    segMask(src, w, h).then(function(mask){
+      var d = id.data, n = w*h, fg = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for(var i=0;i<n;i++){
+        var v = mask[i], a = v<40? 0 : (v>215? 255 : Math.round((v-40)*255/175));
+        d[i*4+3] = a;
+        if(a>30){ fg++; var px = i%w, py = (i/w)|0; if(px<x0) x0 = px; if(px>x1) x1 = px; if(py<y0) y0 = py; if(py>y1) y1 = py; }
+      }
+      var frac = fg/n;
+      if(frac<0.03 || frac>0.97 || x1<0){ cb(null, "nofind"); return; }
+      g.putImageData(id, 0, 0);
+      var pad = 6, cx = Math.max(0,x0-pad), cy = Math.max(0,y0-pad), cw = Math.min(w-cx, x1-x0+1+pad*2), ch = Math.min(h-cy, y1-y0+1+pad*2);
+      var o = document.createElement("canvas"); o.width = cw; o.height = ch; o.getContext("2d").drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+      cb(o.toDataURL("image/png"), "");
+    }).catch(function(e){ cb(null, "model"); });
+  };
+  img.onerror = function(){ cb(null, "open"); };
+  img.src = src;
+}
+function bigCutDraft(){
+  if(!draft || !draft.photo || cutBusy || seg.busy) return;
+  seg.busy = true; seg.pct = 0; if(!draft.orig) draft.orig = draft.photo;
+  var b = document.getElementById("cutbig"); if(b){ b.disabled = true; b.textContent = "Getting ready…"; }
+  bigCutoutPhoto(draft.orig, function(u, err){
+    seg.busy = false;
+    if(!u){ toast(err==="nofind"? "I could not find the clothing in that photo. Your photo is unchanged." : "The better cut-out could not run. Check your connection and try again. Your photo is unchanged."); renderAdd(); return; }
+    draft.photo = u; draft.cut = true; renderAdd(); toast("Done. Tap Undo if you prefer the original.");
+  });
+}
 function cutControls(d){
   if(!d.photo) return "";
   var h = '<div style="margin-top:8px"><span class="lbl">Cut out the clothing</span>'+
     '<div class="actions" style="margin-top:6px"><button class="ghost" type="button" id="cutgo"'+(cutBusy? " disabled" : "")+'>'+(cutBusy? "Working…" : (d.cut? "Cut out again" : "Remove background"))+'</button>'+(d.cut? '<button class="ghost" type="button" id="cutundo">Undo</button>' : "")+'</div>'+
+    '<div class="actions" style="margin-top:6px"><button class="primary" type="button" id="cutbig"'+((cutBusy||seg.busy)? " disabled" : "")+'>'+(seg.busy? "Working…" : "Better cut-out")+'</button></div><p class="hint">Better cut-out uses a small AI model that runs on your phone, so it handles busy backgrounds. The first time, it downloads the model once. Use Wi-Fi. Your photo never leaves your phone.</p>'+
     '<label for="cuttol" style="margin-top:8px">Strength: <span id="cuttolv">'+cutTol+'</span></label><input id="cuttol" type="range" min="18" max="70" value="'+cutTol+'"><p class="hint">Raise it if background is left behind. Lower it if the clothing is getting eaten. Works best on a plain bed, sheet or wall.</p></div>';
   return h;
 }
 function wireCut(){
   var g = document.getElementById("cutgo"); if(g) g.onclick = cutoutDraft;
+  var bg = document.getElementById("cutbig"); if(bg) bg.onclick = bigCutDraft;
   var u = document.getElementById("cutundo"); if(u) u.onclick = undoCutDraft;
   var t = document.getElementById("cuttol"); if(t) t.oninput = function(){ cutTol = +t.value; var v = document.getElementById("cuttolv"); if(v) v.textContent = cutTol; };
 }
@@ -4517,6 +4710,7 @@ function renderAdd(){
     '<div class="actions"><button class="ghost" id="cancel" type="button">Cancel</button><button class="primary" id="saveit" type="button">'+(editing?"Save changes":"Add to closet")+'</button></div>'+
     (editing? '<div class="actions"><button class="ghost danger" id="del" type="button">Remove from closet</button></div>':"");
   h = autoCard(d) + h;
+  if(editing && (d.status||"own")==="own") h = '<div class="card"><div class="actions"><button class="primary" id="styleit" type="button">Style this item</button></div><p class="hint">See outfits built around this piece, with today\'s weather and occasion. Changes you have not saved here are not kept.</p></div>' + h;
   if(!editing) h = quickCard() + bulkCard() + h;
   document.getElementById("view").innerHTML = h;
   wireBulk(); wireQuick();
@@ -4566,6 +4760,7 @@ function renderAdd(){
   var rp = document.getElementById("readphoto"); if(rp) rp.onclick = function(){ readPhotoNow(d); };
   wireCut(); wireCloseup(d); wireShape(d); wireSize(d);
   document.getElementById("cancel").onclick = function(){ draft=null; editing=null; tab="closet"; render(); };
+  var sty = document.getElementById("styleit"); if(sty) sty.onclick = function(){ var id = editing, dr = draft; draft = null; editing = null; if(!wearItToday(id)){ editing = id; draft = dr; } };
   function saveCurrent(next){
     if(!d.name.trim()){ toast("Give the piece a name first."); return; }
     d.name = d.name.trim(); d.brand = brandCanon(d.brand); if(d.brand) brandRemember(d.brand); else delete d.brand; var gs = gtypeOf(d); if(gs) d.gtype = gs; else delete d.gtype; d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
@@ -4668,10 +4863,16 @@ var TOUR = [
   {tab:"today", rel:"2026-12-09d", title:"Shuffle", body:"Not sure what to wear? Tap Shuffle near the top of Today. Fit Check picks a surprise outfit from your own closet that still fits the weather, the day and your rules, and tells you why it works. Tap again for another one. Like it? Swap, save or plan it like any other.", demo:"shuffle"},
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
   {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"Under the outfit on Today, tap See items in this outfit. You get a clean grid of every piece. Tap one for its details, or tap the three dots to swap it or mark it a favorite. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
+  {tab:"today", rel:"2026-12-09i", title:"Tuck or untuck", body:"Under the outfit you will see a short Tuck or untuck note. It tells you if the top looks best tucked in or left out, and why. A shirt under a blazer gets tucked, a hoodie hangs loose, and shorts always go untucked.", demo:"items"},
+  {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Ask the stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
   {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
   {tab:"today", title:"The big + button", body:"The round button in the middle of the bottom bar adds a piece to your closet. Take a photo, and the app guesses the type and color and cuts out the background. You always get to review and change anything before it saves.", demo:"plus"},
   {tab:"closet", rel:"2026-12-07", title:"Closet: your pieces", body:"Every piece you own lives here. Use the tabs under the title to jump between Tops, Pants, Outerwear and Shoes. Open Filter and sort to narrow things down. Tap any piece to see its page and build an outfit around it.", demo:"tabs"},
+  {tab:"closet", rel:"2026-12-09g", title:"Search and filters", body:"At the top of the Closet is one search box. Type a name, brand or color. Tap Filters and sort to choose what to show (for sale, sold, wishlist), the type, the brand and the order."},
+  {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. The first time it downloads once, so use Wi-Fi. Your photo never leaves your phone, and Undo brings the original back."},
+  {tab:"closet", rel:"2026-12-09k", title:"Style this item", body:"Open any piece and tap Style this item at the top. Fit Check jumps to Today and shows outfits built around that one piece, using the weather and occasion you have set. Tap Clear in the Request chip to go back to normal.", demo:"items"},
+  {tab:"shop", rel:"2026-12-09h", title:"What if you bought it", body:"In Shop, check a piece and scroll to What if you bought it. You get a row of the new outfits it would make with what you own. Swipe through them and tap one to see it larger. Wishlist pieces have the same button."},
   {tab:"week", rel:"2026-12-07", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
   {tab:"favs", title:"Favorites and folders", body:"Save outfits you love in Favorites and sort them into folders, such as Work or Dinner. Your favorites also show up as a swipe row at the bottom of Today.", demo:"folders"},
   {tab:"review", rel:"2026-12-07", title:"Packing for a trip", body:"In Closet, open Check-up, then Pack for a trip. Tell it where you are going and for how long. Each day gets a swipe row of outfits, and you tap the ones you want. Tap Save my suitcase to keep the plan.", demo:"bag"},
@@ -4779,6 +4980,29 @@ var RELEASES = [
   {id:"2026-12-09f", items:[
     ["Items in this outfit","On Today, tap See items in this outfit for a clean two-column view of every piece. Tap a piece for its details, or tap the three dots to swap it or mark it a favorite."],
     ["Cleaner outfit tiles","Outfit pictures now sit in tidy tiles. Pieces with a cut-out photo look their best, so try Clean up photos in the Closet tab."]
+  ]},
+  {id:"2026-12-09g", items:[
+    ["Outfit first on Today","Your suggested outfit now shows right under the buttons. Tips and weather moved below it."],
+    ["One search box in Closet","Search by name, brand or color, and find the other filters under Filters and sort."],
+    ["Tidier Settings and Shop","Settings is now three short sections, and the Vinted and Poshmark helper in Shop opens only when you need it."]
+  ]},
+  {id:"2026-12-09h", items:[
+    ["What if you bought it","After you check a piece in Shop, swipe through the new outfits it would make with what you already own. Tap one to see it larger."],
+    ["Wishlist what-ifs","On a wishlist piece, tap What if I buy it? to swipe through the new outfits it would give you."],
+    ["Photo polish","Cut-out photos now get a soft shadow and a little more pop. You can turn it off in Settings under Your style."],
+    ["Better cut-out","On a piece with a photo, tap Better cut-out for an AI background removal that runs on your phone. Undo brings the original back."],
+    ["Delete all my data","In Menu, Backup and restore, you can now erase everything the app saved on your phone. You type DELETE to confirm."]
+  ]},
+  {id:"2026-12-09i", items:[
+    ["Tuck or untuck","Under each outfit on Today, a short note now says whether the top goes tucked in or hangs loose, and why."]
+
+  ]},
+  {id:"2026-12-09j", items:[
+    ["Do what it says","After you tap Ask the stylist, one button, Do what it says, makes every swap the stylist suggested. An Undo button puts the outfit back."]
+
+  ]},
+  {id:"2026-12-09k", items:[
+    ["Style this item","Open any piece in your closet and tap Style this item. Today then shows outfits built around that piece."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -5056,13 +5280,31 @@ function restoreFrom(text){
   save(); toast("Restored "+d.items.length+" pieces from your backup."); tab = "closet"; render();
 }
 var setOpen = false;
+/* ---- Delete all my data: erases everything this app stored on this phone ---- */
+function wipeHTML(){
+  if(sync.db) return "";
+  return '<details class="more" id="wipedet" style="margin-top:16px"><summary>Delete all my data</summary><p class="hint">This erases your closet, photos, outfits, looks, settings, saved backups and the app\'s saved files from this phone. Download a backup first if you might want anything back. It cannot be undone.</p>'+
+    '<label for="wipeword">Type DELETE to confirm</label><input id="wipeword" type="text" autocomplete="off" autocapitalize="characters" placeholder="DELETE">'+
+    '<div class="actions"><button class="ghost danger" type="button" id="wipego" disabled>Delete everything on this phone</button></div></details>';
+}
+function wipeAll(){
+  wiping = true;
+  var back = function(){ try{ location.replace(location.pathname); }catch(e){ try{ location.reload(); }catch(e2){} } };
+  try{ var ks = [], i; for(i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^(wardrobe-notes|fitcheck)/.test(k)) ks.push(k); } ks.forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  var jobs = [];
+  try{ if(typeof indexedDB!=="undefined" && indexedDB) jobs.push(new Promise(function(r){ var q = indexedDB.deleteDatabase("wn-autobackups"); q.onsuccess = q.onerror = q.onblocked = function(){ r(); }; })); }catch(e){}
+  try{ if(typeof caches!=="undefined" && caches.keys) jobs.push(caches.keys().then(function(l){ return Promise.all(l.map(function(c){ return caches.delete(c); })); })); }catch(e){}
+  try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(l){ return Promise.all(l.map(function(r){ return r.unregister(); })); })); }catch(e){}
+  var fin = false, go = function(){ if(!fin){ fin = true; back(); } };
+  Promise.all(jobs.map(function(j){ return j.catch(function(){}); })).then(go); setTimeout(go, 2500);
+}
 function backupBody(){
   var kb = Math.round(backupJSON().length/1024), mb = (kb/1024).toFixed(1);
   var store = sync.db? "Your closet is also saved to your Claude account." : (kb>4000? "Warning: this device is nearly out of room ("+mb+" MB of about 5 MB). Download a backup now and remove a few photos." : "Saved on this device only ("+mb+" MB used of about 5 MB). Download a backup now and then so you never lose it.");
   return '<p class="hint" style="margin-top:0">'+store+'</p>'+
     '<div class="actions"><button class="ghost" type="button" id="bkd">Download backup</button><button class="ghost" type="button" id="bkc">Copy backup</button><button class="ghost" type="button" id="bkr">Restore from file</button></div>'+
     '<input type="file" id="bkf" accept=".json,application/json" hidden>'+
-    '<label for="bkt">Or paste a backup here</label><textarea id="bkt" rows="3" placeholder="Paste backup text"></textarea><div class="actions"><button class="ghost" type="button" id="bkp">Restore pasted backup</button></div>'+autoBackupHTML();
+    '<label for="bkt">Or paste a backup here</label><textarea id="bkt" rows="3" placeholder="Paste backup text"></textarea><div class="actions"><button class="ghost" type="button" id="bkp">Restore pasted backup</button></div>'+autoBackupHTML()+wipeHTML();
 }
 function lookHTML(){
   var ch = themeChoice(), p = palette(), names = p.rank.slice(0,5);
@@ -5073,10 +5315,16 @@ function lookHTML(){
   } else h += '<p class="hint" style="margin-top:8px">'+(ch==="auto"? "Follows your phone's light or dark setting." : ch==="light"? "Always light." : "Always dark.")+' Try Custom to color the app from your own closet.</p>';
   return h+'<div class="actions" style="margin-top:4px"><button class="ghost" type="button" id="tourbtn">Take the tour again</button></div><div style="height:6px"></div>';
 }
+function sec(id, title, sub, inner){ return '<details class="card sec" id="sec-'+id+'"'+(secOpen[id]? " open" : "")+'><summary><span><b>'+title+'</b><span class="hint">'+sub+'</span></span></summary><div class="secbody">'+inner+'</div></details>'; }
+var secOpen = {};
 function settingsBody(){
-  return codeHTML()+aiDataHTML(!aiGate.gated)+lookHTML()+'<span class="lbl" style="margin-top:0">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected":"")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected":"")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected":"")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+
-    '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p><span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+wxSettingsHTML()+''+sizeDefaultsHTML()+fiveLooksHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
-    '';
+  var ai = codeHTML()+aiDataHTML(!aiGate.gated);
+  var style = lookHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
+    '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p>'+
+    '<span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+
+    '<span class="lbl" style="margin-top:14px">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected" : "")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected" : "")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected" : "")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+'<span class="lbl" style="margin-top:14px">Photo polish</span><div class="beaurow"><span>Soft shadow and a little more pop on cut-out photos</span><div class="seg" id="beauseg" style="width:auto"><button type="button" data-bv="1" aria-pressed="'+(ctx.beauty!==false)+'">On</button><button type="button" data-bv="0" aria-pressed="'+(ctx.beauty===false)+'">Off</button></div></div><p class="hint">Only photos with the background cut out are changed. Your original photos are never touched.</p>'+fiveLooksHTML();
+  var wxs = wxSettingsHTML()+sizeDefaultsHTML();
+  return sec("ai","AI stylist and your data","Invite code, what gets sent",ai)+sec("style","Your style","Looks, occasions, rules, coverage",style)+sec("wx","Weather and sizes","ZIP code, default sizes",wxs);
 }
 var FEEDBACK_TO = "6068023456"; /* the maker's phone number, digits only, e.g. "8595551234". Leave empty to let people choose who to send to. */
 function sendFeedback(given){
@@ -5123,6 +5371,8 @@ function wireSettings(){
   var t = document.getElementById("taste"); if(t) t.onchange = function(){ ctx.taste = t.value.trim(); save(); toast("Saved."); };
   var cv = document.getElementById("covsel"); if(cv) cv.onchange = function(){ if(cv.value==="any") delete ctx.cover; else ctx.cover = cv.value; setOpen = true; save(); toast("Saved."); };
   var fb = document.getElementById("fbsend"); if(fb) fb.onclick = sendFeedback;
+  var ww = document.getElementById("wipeword"), wg = document.getElementById("wipego");
+  if(ww && wg){ ww.oninput = function(){ wg.disabled = ww.value.replace(/\s/g,"").toUpperCase()!=="DELETE"; }; wg.onclick = function(){ if(ww.value.replace(/\s/g,"").toUpperCase()==="DELETE") wipeAll(); }; }
   var bd = document.getElementById("bkd"); if(bd){
     bd.onclick = function(){ downloadBackup(function(ok){ if(ok){ ctx.autoBkFileAt = Date.now(); save(); } }); }; document.getElementById("bkc").onclick = copyBackup; wireAutoBackup();
     var f = document.getElementById("bkf"); document.getElementById("bkr").onclick = function(){ f.click(); }; f.onchange = function(){ readBackupFile(f); };
@@ -5137,7 +5387,7 @@ function logoMark(px){
   return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><rect width="512" height="512" rx="112" fill="#8a5a3b"/><path d="M256 186 V160 Q256 140 278 130 Q304 118 302 96 Q300 74 276 74 Q252 74 246 98" fill="none" stroke="#f6f0e6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polygon points="256,184 90,312 422,312" fill="#f6f0e6" stroke="#f6f0e6" stroke-width="22" stroke-linejoin="round"/><path d="M196 270 L232 298 L298 244" fill="none" stroke="#8a5a3b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 function aboutCard(){
-  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint"><b>Why I built this.</b> I am colorblind. Getting dressed meant asking someone whether things matched, or just hoping. So I built the helper I wanted: it knows what is in my closet, tells me the color of every piece in plain words, and explains why an outfit works, so I can trust it. If you have ever stood at your closet unsure, it is for you too. Colorblind or not.</p><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. This is a tester build, so please send feedback and download a backup now and then.</p></div>';
+  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint"><b>Why I built this.</b> I am colorblind. Getting dressed meant asking someone whether things matched, or just hoping. So I built the helper I wanted: it knows what is in my closet, tells me the color of every piece in plain words, and explains why an outfit works, so I can trust it. If you have ever stood at your closet unsure, it is for you too. Colorblind or not.</p><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. The AI features ask your permission first, and Better cut-out runs on your phone. You can erase everything any time with Delete all my data in Backup and restore.'+((typeof location!=="undefined" && /^https?:$/.test(location.protocol))? ' <a href="/privacy.html" target="_blank" rel="noopener">Read the privacy policy</a>.' : "")+'</p><p class="hint">This is a tester build, so please send feedback and download a backup now and then.</p></div>';
 }
 function renderMore(){
   if(!moreSub){
@@ -5149,9 +5399,11 @@ function renderMore(){
   }
   var row = MENU_ROWS.filter(function(r){ return r[0]===moreSub; })[0] || MENU_ROWS[0];
   setHeader(row[1], row[2]);
-  var body = moreSub==="settings"? '<div class="card">'+settingsBody()+'</div>' : moreSub==="backup"? '<div class="card">'+backupBody()+'</div>' : moreSub==="rules"? (rbOpen = true, myRulesCard()+overridesCard()+rulebookCard()) : moreSub==="feedback"? feedbackCard() : aboutCard();
+  var body = moreSub==="settings"? settingsBody() : moreSub==="backup"? '<div class="card">'+backupBody()+'</div>' : moreSub==="rules"? (rbOpen = true, myRulesCard()+overridesCard()+rulebookCard()) : moreSub==="feedback"? feedbackCard() : aboutCard();
   document.getElementById("view").innerHTML = '<button type="button" class="backrow" id="menuback">‹ Menu</button>'+body;
   document.getElementById("menuback").onclick = function(){ moreSub = ""; render(); window.scrollTo(0,0); };
+  Array.prototype.forEach.call(document.querySelectorAll("details.sec"), function(d){ d.ontoggle = function(){ secOpen[d.id.replace("sec-","")] = d.open; }; });
+  Array.prototype.forEach.call(document.querySelectorAll("#beauseg [data-bv]"), function(b){ b.onclick = function(){ ctx.beauty = b.getAttribute("data-bv")==="1"; save(); render(); }; });
   wireSettings(); wireRulebook(); wireMyRules(); if(moreSub==="feedback") wireFeedback();
 }
 function closeMenu(){ tab = prevTab || "today"; moreSub = ""; render(); window.scrollTo(0,0); }
@@ -5782,7 +6034,7 @@ function vt(fn){ try{ if(document.startViewTransition && !(window.matchMedia && 
 function render(){
   if(tab!=="favs") favFolder = null;
   if(tab!=="closet"){ pieceView = null; buildView = false; pickMode = false; picked = []; }
-  expireNote(); expireMate(); applyTheme();
+  expireNote(); expireMate(); applyTheme(); try{ document.body.classList.toggle("beau", ctx.beauty!==false); }catch(e){}
   var grp = NAVGROUP[tab] || tab; if(grp==="outfits") lastSub.outfits = tab; if(grp==="closet") lastSub.closet = tab;
   var nav = document.getElementById("nav");
   nav.innerHTML = [["today","Today"],["closet","Closet"],["add","Add"],["outfits","Outfits"],["shop","Shop"]].map(function(t){ if(t[0]==="add") return '<button type="button" class="navadd" data-t="add" aria-label="Add a piece"'+(grp==="add"?' aria-current="page"':"")+'><span class="nb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Add</span></button>'; return '<button type="button" data-t="'+t[0]+'"'+(grp===t[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+NAVICON[t[0]]+'</svg><span>'+t[1]+'</span></button>'; }).join("");
