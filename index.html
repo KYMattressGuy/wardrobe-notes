@@ -573,6 +573,18 @@ summary>*:first-child{flex:1 1 auto}
 @media (forced-colors:active){.primary{border:2px solid ButtonText}}
 </style>
 <style id="a11y2">.qpill,.seg button{min-width:44px}</style>
+<style id="a11y3">
+.reqrow{display:flex;flex-wrap:wrap;gap:8px}
+.reqrow input{flex:1 1 150px;min-width:0}
+.reqrow #reqgo{flex:0 0 auto;width:auto;min-width:80px}
+.subact .ghost{min-height:40px;padding-top:6px;padding-bottom:6px}
+</style>
+<style id="a11y4">
+.mainact #shufbtn{display:none}
+.reqrow{flex-direction:column;align-items:stretch}
+.reqrow input{flex:0 0 auto;width:100%}
+.reqrow #reqgo{width:100%}
+</style>
 </head>
 <body>
 <div id="app">
@@ -3837,8 +3849,8 @@ function outfitInner(o){
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
     var tt = tuckTip(o); if(tt) h += '<p class="hint tucktip" id="tucktip"><b>Tuck or untuck:</b> '+esc(tt)+'</p>';
-    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button><button class="ghost" id="shufbtn" type="button">Shuffle</button></div>';
-    h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
+    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button></div>';
+    h += '<div class="subact"><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
     h += '<details class="steps" id="steps"'+(stepsOpen? " open" : "")+'><summary><b>Pieces and why it works</b></summary>'+pcs+rs+'<div class="actions"><button class="ghost" id="swap" type="button"'+(Object.keys(checks).some(function(k){return checks[k];})? "" : " disabled")+'>Swap checked</button></div><p class="hint">Tick "Change" next to anything you would rather not wear, then tap Swap checked. Everything unticked stays.</p></details>';
   curSk = sk; curO = o; return h;
@@ -6377,7 +6389,7 @@ load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(
 /* accessibility helpers: text size (follows the phone's Dynamic Type), names for unlabeled inputs */
 window.applyTextSize = function(){ try{
   var m = (window.ctx && ctx.textSize) || "auto", z = 1;
-  if(m==="auto"){ if(window.CSS && CSS.supports && CSS.supports("font","-apple-system-body")){ var e = document.createElement("p"); e.style.cssText = "font:-apple-system-body;position:absolute;visibility:hidden"; document.body.appendChild(e); var fs = parseFloat(getComputedStyle(e).fontSize); document.body.removeChild(e); if(fs>0) z = Math.min(1.6, Math.max(1, fs/17)); } }
+  if(m==="auto"){ if(window.CSS && CSS.supports && CSS.supports("font","-apple-system-body")){ var e = document.createElement("p"); e.style.cssText = "font:-apple-system-body;position:absolute;visibility:hidden"; document.body.appendChild(e); var fs = parseFloat(getComputedStyle(e).fontSize); document.body.removeChild(e); if(fs>0) z = Math.min(1.25, Math.max(1, fs/17)); } }
   else z = +m || 1;
   document.documentElement.style.zoom = z===1? "" : z;
 }catch(x){} };
