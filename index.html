@@ -796,10 +796,15 @@ function easterDate(y){
       mo = Math.floor((h + l - 7*m + 114)/31), da = ((h + l - 7*m + 114)%31) + 1;
   return new Date(y, mo-1, da);
 }
+/* First full day of Hanukkah (25 Kislev), 2025 to 2040. Checked against published dates. Years outside this table show no Hanukkah. */
+var HANUKKAH = {2025:"2025-12-15",2026:"2026-12-05",2027:"2027-12-25",2028:"2028-12-13",2029:"2029-12-02",2030:"2030-12-21",2031:"2031-12-10",2032:"2032-11-28",2033:"2033-12-17",2034:"2034-12-07",2035:"2035-12-26",2036:"2036-12-14",2037:"2037-12-03",2038:"2038-12-22",2039:"2039-12-12",2040:"2040-11-30"};
 var HOLIDAYS = [
   {id:"christmas", label:"Christmas", before:24, after:1, date:function(y){ return new Date(y,11,25); },
    pal:["red","green","burgundy","navy","cream","white","black","gray","tan"], palW:1.6, lean:0.6, pat:-0.4, contrast:"mid", fit:{}, tex:["velvet","wool","knit","flannel","cashmere"], lift:0.4,
    blurb:"Warm and festive. Red, green, deep burgundy and navy, with a good sweater, velvet, wool or flannel. Dress it up for a party or down for the couch."},
+  {id:"hanukkah", label:"Hanukkah", before:10, after:7, span:8, date:function(y){ var k = HANUKKAH[y]; if(!k) return new Date(y+60, 0, 1); var q = k.split("-"); return new Date(+q[0], +q[1]-1, +q[2]); },
+   pal:["blue","navy","white","gray","cream","denim"], palW:1.5, lean:0.1, pat:-0.2, contrast:"mid", fit:{}, tex:["knit","wool","cotton"], lift:0.3,
+   blurb:"Warm and festive for candle lighting and family gatherings. Blue, white and silver-gray, in a nice sweater or a collared shirt. Dress it up or keep it cozy."},
   {id:"nye", label:"New Year's Eve", before:5, after:1, date:function(y){ return new Date(y,11,31); },
    pal:["black","navy","gray","burgundy","white","cream"], palW:1.5, lean:0, pat:0.8, contrast:"high", fit:{fitted:0.4}, tex:["wool","velvet","silk","leather"], lift:0.7,
    blurb:"Dark, sharp and polished. Black, navy or deep burgundy, a close fit and one dressy touch."},
@@ -818,6 +823,15 @@ var HOLIDAYS = [
   {id:"july4", label:"Fourth of July", before:7, after:0, date:function(y){ return new Date(y,6,4); },
    pal:["red","white","blue","navy","denim","tan"], palW:1.5, lean:-0.1, pat:-0.2, contrast:"mid", fit:{relaxed:0.3}, tex:["cotton","linen","denim"], lift:-0.4,
    blurb:"Bright and easy. Red, white and blue in some mix, light cotton and denim, built for heat and a lawn chair."},
+  {id:"mothers", label:"Mother's Day", before:7, after:0, date:function(y){ return nthWd(y,4,0,2); },
+   pal:["pink","cream","white","blue","green","tan","navy","gray"], palW:1.5, lean:-0.2, pat:0.2, contrast:"low", fit:{}, tex:["cotton","linen","knit"], lift:0.4,
+   blurb:"Brunch-ready and a little dressy. Soft pinks, blues and creams, light fabrics and a collared shirt or a nice knit, comfortable enough to sit through a long meal."},
+  {id:"juneteenth", label:"Juneteenth", before:7, after:0, date:function(y){ return new Date(y,5,19); },
+   pal:["red","green","black","white","navy","orange","tan"], palW:1.5, lean:0, pat:-0.2, contrast:"high", fit:{}, tex:["cotton","linen"], lift:0.2,
+   blurb:"Proud and celebratory. Red, green and black, or crisp white with one bold accent, in clean cotton or linen. Dress it up for a program or a family gathering, or keep it easy for a cookout."},
+  {id:"fathers", label:"Father's Day", before:7, after:0, date:function(y){ return nthWd(y,5,0,3); },
+   pal:["navy","blue","tan","olive","gray","white","denim","green"], palW:1.4, lean:0.2, pat:0, contrast:"mid", fit:{relaxed:0.2}, tex:["cotton","denim","knit"], lift:0.1,
+   blurb:"Relaxed but put together. Navy, blue, olive and tan, a good polo or a casual button shirt, and shoes you can stand in at a cookout or sit in at a nice lunch."},
   {id:"halloween", label:"Halloween", before:10, after:0, date:function(y){ return new Date(y,9,31); },
    pal:["orange","black","burgundy","gray","brown","purple","olive"], palW:1.5, lean:0.3, pat:-0.5, contrast:"high", fit:{relaxed:0.2}, tex:["flannel","knit","wool"], lift:-0.5,
    blurb:"Playful fall. Orange, black and deep colors, flannel or a cozy knit, and room to be a little fun."},
@@ -842,7 +856,7 @@ function holActive(){
   });
   return best;
 }
-function holWhen(diff){ return diff===0? "That is today." : diff>0? "That is in "+diff+" day"+(diff===1? "" : "s")+"." : "That was "+(-diff)+" day"+(diff===-1? "" : "s")+" ago."; }
+function holWhen(diff, h){ if(h && h.span && diff<0 && -diff<h.span) return "It is day "+(1-diff)+" of "+h.span+"."; return diff===0? "That is today." : diff>0? "That is in "+diff+" day"+(diff===1? "" : "s")+"." : "That was "+(-diff)+" day"+(diff===-1? "" : "s")+" ago."; }
 function syncHoliday(){
   var key = (ctx.holPick||"")+"|"+JSON.stringify(ctx.holOff||{})+"|"+dkey(holRef());
   if(key===_holKey && MODES.holiday) return; _holKey = key;
@@ -850,7 +864,7 @@ function syncHoliday(){
   var src = a? a.h : {pal:[], palW:0, lean:0, pat:0, contrast:null, fit:{}, tex:[], lift:0};
   ["pal","palW","lean","pat","contrast","fit","tex","lift"].forEach(function(k){ m[k] = src[k]; });
   m.label = a? "Holiday: "+a.h.label : "Holiday";
-  m.blurb = a? a.h.blurb+" "+holWhen(a.diff)+" Built from the pieces you own." : "No holiday is close right now, so this stays neutral. Pick one below to try its look.";
+  m.blurb = a? a.h.blurb+" "+holWhen(a.diff, a.h)+" Built from the pieces you own." : "No holiday is close right now, so this stays neutral. Pick one below to try its look.";
   m.hol = true; MODES.holiday = m;
 }
 MODES.holiday = {label:"Holiday", blurb:"", pal:[], palW:0, lean:0, pat:0, contrast:null, fit:{}, tex:[], lift:0, hol:true};
@@ -5082,6 +5096,14 @@ var RELEASES = [
   ]},
   {id:"2026-12-11a", items:[
     ["Holiday style","Pick Holiday in the Style list on Today. It leans your outfit toward the colors and dress level of the closest holiday, such as Christmas, Thanksgiving or Easter. Choose which holidays show in Settings."]
+
+  ]},
+  {id:"2026-12-11b", items:[
+    ["Hanukkah","Hanukkah is now in the Holiday style, with its dates worked out through 2040. You can turn it off in Settings, under Holidays to show."]
+
+  ]},
+  {id:"2026-12-11c", items:[
+    ["Three more holidays","The Holiday style now includes Mother's Day, Juneteenth and Father's Day. Turn any of them off in Settings, under Holidays to show."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
