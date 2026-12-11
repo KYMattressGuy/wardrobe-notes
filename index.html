@@ -787,15 +787,82 @@ var ERAS = {
   hiphop00:{label:"2000s Hip-Hop", blurb:"Clean and crisp. White tees, dark denim, throwback shirts, leather jackets and bright white sneakers.", pal:["white","black","denim","blue","red","gray","navy","tan"], palW:1.4, lean:0, pat:-0.2, contrast:"high", fit:{relaxed:0.3, fitted:-0.2}, tex:["cotton","denim","leather","synthetic","nylon"], lift:-0.2}
 };
 Object.keys(ERAS).forEach(function(k){ var e = ERAS[k]; e.era = true; e.blurb += " Built from the pieces you own."; MODES[k] = e; });
+/* ---- Holiday style: a calendar of holidays. The style leans your own pieces toward the colors and dress level of the holiday you are in or near. ---- */
+function nthWd(y, m, wd, n){ var d = new Date(y, m, 1); var off = (wd - d.getDay() + 7) % 7; return new Date(y, m, 1 + off + (n-1)*7); }
+function lastWd(y, m, wd){ var d = new Date(y, m+1, 0); return new Date(y, m, d.getDate() - ((d.getDay() - wd + 7) % 7)); }
+function easterDate(y){
+  var a = y%19, b = Math.floor(y/100), c = y%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3),
+      h = (19*a + b - d - g + 15)%30, i = Math.floor(c/4), k = c%4, l = (32 + 2*e + 2*i - h - k)%7, m = Math.floor((a + 11*h + 22*l)/451),
+      mo = Math.floor((h + l - 7*m + 114)/31), da = ((h + l - 7*m + 114)%31) + 1;
+  return new Date(y, mo-1, da);
+}
+var HOLIDAYS = [
+  {id:"christmas", label:"Christmas", before:24, after:1, date:function(y){ return new Date(y,11,25); },
+   pal:["red","green","burgundy","navy","cream","white","black","gray","tan"], palW:1.6, lean:0.6, pat:-0.4, contrast:"mid", fit:{}, tex:["velvet","wool","knit","flannel","cashmere"], lift:0.4,
+   blurb:"Warm and festive. Red, green, deep burgundy and navy, with a good sweater, velvet, wool or flannel. Dress it up for a party or down for the couch."},
+  {id:"nye", label:"New Year's Eve", before:5, after:1, date:function(y){ return new Date(y,11,31); },
+   pal:["black","navy","gray","burgundy","white","cream"], palW:1.5, lean:0, pat:0.8, contrast:"high", fit:{fitted:0.4}, tex:["wool","velvet","silk","leather"], lift:0.7,
+   blurb:"Dark, sharp and polished. Black, navy or deep burgundy, a close fit and one dressy touch."},
+  {id:"valentine", label:"Valentine's Day", before:7, after:0, date:function(y){ return new Date(y,1,14); },
+   pal:["burgundy","red","black","navy","pink","cream","white","gray"], palW:1.5, lean:0.2, pat:0.4, contrast:"mid", fit:{fitted:0.2}, tex:["knit","wool","silk","velvet"], lift:0.5,
+   blurb:"Date-night polish. Deep reds, burgundy, black or navy, a soft knit or a sharp jacket, nothing sloppy."},
+  {id:"stpat", label:"St. Patrick's Day", before:5, after:0, date:function(y){ return new Date(y,2,17); },
+   pal:["green","olive","white","tan","navy","gray","cream"], palW:1.5, lean:0.2, pat:0, contrast:null, fit:{relaxed:0.2}, tex:["cotton","knit","wool"], lift:-0.2,
+   blurb:"Easy and a bit playful. Something green is the whole idea, in a sweater, a polo or an accent, over simple neutrals."},
+  {id:"easter", label:"Easter", before:10, after:0, date:easterDate,
+   pal:["blue","pink","cream","white","green","tan","navy","gray"], palW:1.5, lean:-0.2, pat:0.2, contrast:"low", fit:{}, tex:["cotton","linen","knit"], lift:0.5,
+   blurb:"Fresh and a little dressy. Soft blues, pinks and creams, light fabrics, a crisp collar, and a shoe you can sit in a pew in."},
+  {id:"memorial", label:"Memorial Day", before:4, after:0, date:function(y){ return lastWd(y,4,1); },
+   pal:["navy","white","red","blue","tan","denim","gray"], palW:1.4, lean:0, pat:0.2, contrast:null, fit:{relaxed:0.2}, tex:["cotton","linen","denim"], lift:-0.2,
+   blurb:"Relaxed and clean. Navy, white and a touch of red or blue, in cotton and denim, good for a cookout or a parade."},
+  {id:"july4", label:"Fourth of July", before:7, after:0, date:function(y){ return new Date(y,6,4); },
+   pal:["red","white","blue","navy","denim","tan"], palW:1.5, lean:-0.1, pat:-0.2, contrast:"mid", fit:{relaxed:0.3}, tex:["cotton","linen","denim"], lift:-0.4,
+   blurb:"Bright and easy. Red, white and blue in some mix, light cotton and denim, built for heat and a lawn chair."},
+  {id:"halloween", label:"Halloween", before:10, after:0, date:function(y){ return new Date(y,9,31); },
+   pal:["orange","black","burgundy","gray","brown","purple","olive"], palW:1.5, lean:0.3, pat:-0.5, contrast:"high", fit:{relaxed:0.2}, tex:["flannel","knit","wool"], lift:-0.5,
+   blurb:"Playful fall. Orange, black and deep colors, flannel or a cozy knit, and room to be a little fun."},
+  {id:"thanksgiving", label:"Thanksgiving", before:7, after:0, date:function(y){ return nthWd(y,10,4,4); },
+   pal:["burgundy","brown","olive","tan","cream","navy","orange","green","gray"], palW:1.7, lean:1.1, pat:0, contrast:"low", fit:{relaxed:0.2}, tex:["wool","knit","flannel","corduroy","suede"], lift:0.2,
+   blurb:"Warm and comfortable with a little polish. Burgundy, brown, olive, camel and cream, in knits, wool and corduroy, with room to eat."}
+];
+var _holKey = "";
+function holRef(){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(dayKey||""); var n = new Date(); return m? new Date(+m[1], +m[2]-1, +m[3]) : new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function holiday(id){ return HOLIDAYS.filter(function(h){ return h.id===id; })[0] || null; }
+function holNext(h, r){ var best = null; [r.getFullYear()-1, r.getFullYear(), r.getFullYear()+1].forEach(function(y){ var d = h.date(y), diff = Math.round((d - r)/86400000); if(best===null || Math.abs(diff) < Math.abs(best)) best = diff; }); return best; }
+function holActive(){
+  var r = holRef(), pick = ctx.holPick && holiday(ctx.holPick);
+  if(pick) return {h:pick, diff:holNext(pick, r)};
+  var best = null;
+  HOLIDAYS.forEach(function(h){
+    if(ctx.holOff && ctx.holOff[h.id]) return;
+    [r.getFullYear()-1, r.getFullYear(), r.getFullYear()+1].forEach(function(y){
+      var diff = Math.round((h.date(y) - r)/86400000);
+      if(diff <= h.before && diff >= -h.after){ if(!best || Math.abs(diff) < Math.abs(best.diff)) best = {h:h, diff:diff}; }
+    });
+  });
+  return best;
+}
+function holWhen(diff){ return diff===0? "That is today." : diff>0? "That is in "+diff+" day"+(diff===1? "" : "s")+"." : "That was "+(-diff)+" day"+(diff===-1? "" : "s")+" ago."; }
+function syncHoliday(){
+  var key = (ctx.holPick||"")+"|"+JSON.stringify(ctx.holOff||{})+"|"+dkey(holRef());
+  if(key===_holKey && MODES.holiday) return; _holKey = key;
+  var a = holActive(), m = MODES.holiday || {};
+  var src = a? a.h : {pal:[], palW:0, lean:0, pat:0, contrast:null, fit:{}, tex:[], lift:0};
+  ["pal","palW","lean","pat","contrast","fit","tex","lift"].forEach(function(k){ m[k] = src[k]; });
+  m.label = a? "Holiday: "+a.h.label : "Holiday";
+  m.blurb = a? a.h.blurb+" "+holWhen(a.diff)+" Built from the pieces you own." : "No holiday is close right now, so this stays neutral. Pick one below to try its look.";
+  m.hol = true; MODES.holiday = m;
+}
+MODES.holiday = {label:"Holiday", blurb:"", pal:[], palW:0, lean:0, pat:0, contrast:null, fit:{}, tex:[], lift:0, hol:true};
 function modeOptionsHTML(sel){
-  var base = [], era = [];
+  syncHoliday(); var base = [], era = [];
   Object.keys(MODES).forEach(function(k){ (MODES[k].era? era : base).push(k); });
   function opt(k){ return '<option value="'+k+'"'+(k===sel? " selected":"")+'>'+MODES[k].label+'</option>'; }
   return base.map(opt).join("")+'<optgroup label="Trends and decades">'+era.map(opt).join("")+'</optgroup>';
 }
-function baseModeKeys(){ return Object.keys(MODES).filter(function(k){ return !MODES[k].era; }); }
+function baseModeKeys(){ return Object.keys(MODES).filter(function(k){ return !MODES[k].era && !MODES[k].hol; }); }
 function modeFor(w){ return (ctx.modeBy && MODES[ctx.modeBy[w]])? ctx.modeBy[w] : "ivy"; }
-function effMode(){ return (ctx.modeNow && ctx.modeFor===ctx.where && MODES[ctx.modeNow])? ctx.modeNow : modeFor(ctx.where); }
+function effMode(){ syncHoliday(); return (ctx.modeNow && ctx.modeFor===ctx.where && MODES[ctx.modeNow])? ctx.modeNow : modeFor(ctx.where); }
 var _cl = {};
 function colorL(id){ if(_cl[id]!==undefined) return _cl[id]; var c = COLORS.filter(function(x){return x.id===id;})[0]; if(!c || id==="multi") return (_cl[id] = null); var h = hx(c.hex); return (_cl[id] = rgb2lab(h[0],h[1],h[2])[0]); }
 function scoreOutfit(o, c){
@@ -3797,11 +3864,16 @@ var BOLD = [
   {label:"A twist", hint:"One guideline may bend, on purpose: a color accent, a subtle pattern mix, or a dressy and casual mix."},
   {label:"Bold", hint:"Up to two bends: pattern on pattern, two bold colors, a bigger dressy and casual mix."}
 ];
+function holPickHTML(em){
+  if(em!=="holiday") return "";
+  var r = holRef(), list = HOLIDAYS.filter(function(h){ return !(ctx.holOff && ctx.holOff[h.id]) || ctx.holPick===h.id; }).sort(function(a,b){ var x = holNext(a,r), y = holNext(b,r); return (x<0? x+400 : x) - (y<0? y+400 : y); });
+  return '<label for="holsel" style="margin-top:10px">Which holiday</label><select id="holsel"><option value="">Automatic, whichever is closest</option>'+list.map(function(h){ return '<option value="'+h.id+'"'+(ctx.holPick===h.id? " selected":"")+'>'+esc(h.label)+'</option>'; }).join("")+'</select>';
+}
 function boldHTML(){
   var b = ctx.bold||0;
   var em = effMode(), modeOpts = modeOptionsHTML(em);
   var same = em===modeFor(ctx.where);
-  return '<div class="boldbox"><label for="mode">Style</label><select id="mode">'+modeOpts+'</select><p class="hint" id="modeh">'+MODES[em].blurb+'</p><div class="actions" id="modeact"'+(same? " hidden":"")+'><button class="ghost" type="button" id="modedef">Use this for every '+esc(ctxInfo(ctx.where).label.toLowerCase())+'</button></div>'+
+  return '<div class="boldbox"><label for="mode">Style</label><select id="mode">'+modeOpts+'</select><p class="hint" id="modeh">'+MODES[em].blurb+'</p>'+holPickHTML(em)+'<div class="actions" id="modeact"'+(same? " hidden":"")+'><button class="ghost" type="button" id="modedef">Use this for every '+esc(ctxInfo(ctx.where).label.toLowerCase())+'</button></div>'+
     '<div class="temp" style="margin-top:12px"><label for="bold" style="margin:0">Boldness</label><b id="boldv">'+BOLD[b].label+'</b></div>'+
     '<input id="bold" type="range" min="0" max="2" step="1" value="'+b+'" aria-label="Boldness" aria-valuetext="'+BOLD[b].label+'"><div class="ticks"><span>Classic</span><span>A twist</span><span>Bold</span></div>'+
     '<p class="hint" id="boldh">'+BOLD[b].hint+'</p><p class="hint">Weather, shoe and uniform rules never bend. See The rulebook in the top-right menu.</p></div>';
@@ -3823,8 +3895,10 @@ function wireBold(){
     ctx.modeNow = m.value; ctx.modeFor = ctx.where;
     document.getElementById("modeh").textContent = MODES[m.value].blurb;
     var act = document.getElementById("modeact"); if(act) act.hidden = (m.value===modeFor(ctx.where));
+    if(m.value==="holiday" || document.getElementById("holsel")){ sugKey = null; save(); render(); return; }
     liveOutfit(); save();
   };
+  var hs = document.getElementById("holsel"); if(hs) hs.onchange = function(){ if(hs.value) ctx.holPick = hs.value; else delete ctx.holPick; sugKey = null; syncHoliday(); save(); render(); };
   var d = document.getElementById("modedef"); if(d) d.onclick = function(){
     ctx.modeBy = ctx.modeBy || {}; ctx.modeBy[ctx.where] = effMode(); save();
     var act = document.getElementById("modeact"); if(act) act.hidden = true; toast("Saved. "+MODES[effMode()].label+" is now your default for "+ctxInfo(ctx.where).label.toLowerCase()+".");
@@ -4872,6 +4946,7 @@ var TOUR = [
   {tab:"closet", rel:"2026-12-09g", title:"Search and filters", body:"At the top of the Closet is one search box. Type a name, brand or color. Tap Filters and sort to choose what to show (for sale, sold, wishlist), the type, the brand and the order."},
   {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. The first time it downloads once, so use Wi-Fi. Your photo never leaves your phone, and Undo brings the original back."},
   {tab:"closet", rel:"2026-12-09k", title:"Style this item", body:"Open any piece and tap Style this item at the top. Fit Check jumps to Today and shows outfits built around that one piece, using the weather and occasion you have set. Tap Clear in the Request chip to go back to normal.", demo:"items"},
+  {tab:"today", rel:"2026-12-11a", title:"Holiday style", body:"Open the Style list on Today and pick Holiday. Fit Check finds the holiday closest to the day you are dressing for and leans the outfit toward its colors and dress level. Not the one you wanted? Pick another from the Which holiday list. In Settings you can turn off holidays you do not celebrate.", demo:"items"},
   {tab:"shop", rel:"2026-12-09h", title:"What if you bought it", body:"In Shop, check a piece and scroll to What if you bought it. You get a row of the new outfits it would make with what you own. Swipe through them and tap one to see it larger. Wishlist pieces have the same button."},
   {tab:"week", rel:"2026-12-07", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
   {tab:"favs", title:"Favorites and folders", body:"Save outfits you love in Favorites and sort them into folders, such as Work or Dinner. Your favorites also show up as a swipe row at the bottom of Today.", demo:"folders"},
@@ -5003,6 +5078,10 @@ var RELEASES = [
   ]},
   {id:"2026-12-09k", items:[
     ["Style this item","Open any piece in your closet and tap Style this item. Today then shows outfits built around that piece."]
+
+  ]},
+  {id:"2026-12-11a", items:[
+    ["Holiday style","Pick Holiday in the Style list on Today. It leans your outfit toward the colors and dress level of the closest holiday, such as Christmas, Thanksgiving or Easter. Choose which holidays show in Settings."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -5320,7 +5399,7 @@ var secOpen = {};
 function settingsBody(){
   var ai = codeHTML()+aiDataHTML(!aiGate.gated);
   var style = lookHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
-    '<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p>'+
+    '<span class="lbl" style="margin-top:14px">Holidays to show</span><p class="hint">The Holiday style only suggests the ones you leave on.</p>'+HOLIDAYS.map(function(h){ return '<label class="holchk" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-hol="'+h.id+'"'+((ctx.holOff && ctx.holOff[h.id])? "" : " checked")+'> '+esc(h.label)+'</label>'; }).join("")+'<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p>'+
     '<span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+
     '<span class="lbl" style="margin-top:14px">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected" : "")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected" : "")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected" : "")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+'<span class="lbl" style="margin-top:14px">Photo polish</span><div class="beaurow"><span>Soft shadow and a little more pop on cut-out photos</span><div class="seg" id="beauseg" style="width:auto"><button type="button" data-bv="1" aria-pressed="'+(ctx.beauty!==false)+'">On</button><button type="button" data-bv="0" aria-pressed="'+(ctx.beauty===false)+'">Off</button></div></div><p class="hint">Only photos with the background cut out are changed. Your original photos are never touched.</p>'+fiveLooksHTML();
   var wxs = wxSettingsHTML()+sizeDefaultsHTML();
@@ -5365,6 +5444,7 @@ function wireSettings(){
   Array.prototype.forEach.call(document.querySelectorAll("#themeseg button"), function(b){ b.onclick = function(){ ctx.theme = b.getAttribute("data-th"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#thememode button"), function(b){ b.onclick = function(){ ctx.themeMode = b.getAttribute("data-tm"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-hol]"), function(cb){ cb.onchange = function(){ ctx.holOff = ctx.holOff || {}; if(cb.checked) delete ctx.holOff[cb.getAttribute("data-hol")]; else ctx.holOff[cb.getAttribute("data-hol")] = true; sugKey = null; setOpen = true; save(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-modeby]"), function(sel){ sel.onchange = function(){ ctx.modeBy = ctx.modeBy || {}; ctx.modeBy[sel.getAttribute("data-modeby")] = sel.value; setOpen = true; save(); toast("Saved."); }; });
   wireSizeDefaults(); wireFillSizes(); wireSlots();
   var wf = document.getElementById("wxfind"); if(wf) wf.onclick = findTown;
