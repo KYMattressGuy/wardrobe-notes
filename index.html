@@ -613,6 +613,9 @@ summary>*:first-child{flex:1 1 auto}
 <style id="topact3">
 #obox .flat .fp.a-shoes{aspect-ratio:1/1;width:50%;justify-self:center;background-size:cover}
 </style>
+<style id="topact4">
+.topact .ghost{white-space:normal;line-height:1.15;font-size:.9em;padding:8px 6px;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div id="app">
@@ -5871,7 +5874,7 @@ function shuffleOutfit(){
   shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-60);
   var oc = copyOutfit(pick); rescoreOutfit(oc);
   checks = {}; swapSeen = []; custom = oc; pieceView = null; layerOpen = false;
-  var sy = window.scrollY||0; render(); window.scrollTo(0,sy); toast("Shuffled. Tap Shuffle again for another.");
+  var sy = window.scrollY||0; render(); window.scrollTo(0,sy);
   return true;
 }
 /* ---- Create an outfit: four ways in, one live scorer ----
