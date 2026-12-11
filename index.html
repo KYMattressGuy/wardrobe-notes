@@ -585,6 +585,15 @@ summary>*:first-child{flex:1 1 auto}
 .reqrow input{flex:0 0 auto;width:100%}
 .reqrow #reqgo{width:100%}
 </style>
+<style id="obx">
+/* buttons sit right under the pictures; the "why" text follows */
+#obox{display:flex;flex-direction:column}
+#obox>*{order:5}
+#obox>.flat{order:0}
+#obox>.mainact{order:1}
+#obox>.subact{order:2}
+#obox>#layerhost{order:3}
+</style>
 </head>
 <body>
 <div id="app">
@@ -6391,13 +6400,13 @@ load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});
 /* reveal watcher: replay the "laying clothes on the bed" settle only when the outfit's pieces change */
 (function(){ try{
-  var last = "", v = document.getElementById("view"); if(!v || !window.MutationObserver) return;
+  var last = "", last_seen = false, v = document.getElementById("view"); if(!v || !window.MutationObserver) return;
   var busy = false;
   new MutationObserver(function(){ if(busy) return;
     var ob = document.getElementById("obox"); if(!ob) return;
     var key = Array.prototype.map.call(ob.querySelectorAll(".fp"), function(e){ return e.getAttribute("aria-label"); }).join("|");
     if(!key || key===last) return; last = key; busy = true;
-    ob.classList.remove("reveal"); void ob.offsetWidth; ob.classList.add("reveal");
+    ob.classList.remove("reveal"); void ob.offsetWidth; ob.classList.add("reveal"); try{ var r = ob.getBoundingClientRect(); if(last_seen && (r.top<60 || r.top>window.innerHeight*0.45)) window.scrollTo({top: Math.max(0, window.pageYOffset + r.top - 70), behavior:'smooth'}); }catch(e){} last_seen = true;
     setTimeout(function(){ ob.classList.remove("reveal"); busy = false; }, 900);
   }).observe(v, {childList:true, subtree:true});
 }catch(e){} })();
