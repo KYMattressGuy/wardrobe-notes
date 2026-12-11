@@ -594,6 +594,13 @@ summary>*:first-child{flex:1 1 auto}
 #obox>.subact{order:2}
 #obox>#layerhost{order:3}
 </style>
+<style id="tiles2">
+/* show the whole photo: tall tiles, and shoes shown whole on the studio backdrop */
+#obox .flat .fp{aspect-ratio:4/5}
+#obox .flat .fp.wide{aspect-ratio:16/10}
+#obox .flat .fp.a-shoes{aspect-ratio:16/8;background-size:contain;background-repeat:no-repeat;background-position:center}
+#obox .flat .fp:not(.cut):not(.a-shoes){background-position:center 30%}
+</style>
 </head>
 <body>
 <div id="app">
