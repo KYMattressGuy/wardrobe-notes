@@ -601,6 +601,18 @@ summary>*:first-child{flex:1 1 auto}
 #obox .flat .fp.a-shoes{aspect-ratio:16/8;background-size:contain;background-repeat:no-repeat;background-position:center}
 #obox .flat .fp:not(.cut):not(.a-shoes){background-position:center 30%}
 </style>
+<style id="topact">
+.topact{display:flex;gap:8px;margin:0 0 12px}
+.topact .ghost{flex:1 1 0;min-width:0;text-decoration:none;opacity:1;background:var(--fill,rgba(118,118,128,.14));font-weight:600}
+#obox>.topact{order:-1}
+</style>
+<style id="topact2">
+#obox .flat .fp.wide{aspect-ratio:4/5;width:50%;justify-self:center}
+.topact .ghost{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:.95em}
+</style>
+<style id="topact3">
+#obox .flat .fp.a-shoes{aspect-ratio:1/1;width:50%;justify-self:center;background-size:cover}
+</style>
 </head>
 <body>
 <div id="app">
@@ -3842,7 +3854,7 @@ function tuckTip(o){
 }
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
-    h += flatLay(o, true)+'<div class="actions itmrow"><button class="ghost" type="button" id="itmopen">See items in this outfit</button></div>';
+    h += '<div class="topact"><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Show another</button></div>'+flatLay(o, true)+'<div class="actions itmrow"><button class="ghost" type="button" id="itmopen">See items in this outfit</button></div>';
     var stk = (o.stack && o.stack.length)? o.stack : null; var nph = outfitParts(o).filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under && !stk) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
     if(!stk && ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
@@ -3865,8 +3877,8 @@ function outfitInner(o){
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
     var tt = tuckTip(o); if(tt) h += '<p class="hint tucktip" id="tucktip"><b>Tuck or untuck:</b> '+esc(tt)+'</p>';
-    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button><button class="ghost" id="another" type="button">Show another</button></div>';
-    h += '<div class="subact"><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
+    h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button></div>';
+    h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button">Plan it</button>')+'<button class="ghost" id="ask" type="button"'+(sampleFn? "" : " hidden")+'>Ask the stylist</button><button class="ghost" id="addlayer" type="button" aria-expanded="'+layerOpen+'">+ Add a layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
     h += '<details class="steps" id="steps"'+(stepsOpen? " open" : "")+'><summary><b>Pieces and why it works</b></summary>'+pcs+rs+'<div class="actions"><button class="ghost" id="swap" type="button"'+(Object.keys(checks).some(function(k){return checks[k];})? "" : " disabled")+'>Swap checked</button></div><p class="hint">Tick "Change" next to anything you would rather not wear, then tap Swap checked. Everything unticked stays.</p></details>';
   curSk = sk; curO = o; return h;
