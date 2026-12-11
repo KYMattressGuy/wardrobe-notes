@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fit Check</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%238a5a3b%22%2F%3E%3Cpath%20d%3D%22M256%20186%20V160%20Q256%20140%20278%20130%20Q304%20118%20302%2096%20Q300%2074%20276%2074%20Q252%2074%20246%2098%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2220%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpolygon%20points%3D%22256%2C184%2090%2C312%20422%2C312%22%20fill%3D%22%23f6f0e6%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M196%20270%20L232%20298%20L298%20244%22%20fill%3D%22none%22%20stroke%3D%22%238a5a3b%22%20stroke-width%3D%2222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236a4730%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232b1d15%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M256%20214%20V182%20Q256%20156%20282%20146%20Q314%20133%20312%20104%20Q310%2074%20278%2074%20Q248%2074%20242%20100%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M256%20214%20L82%20338%20Q66%20350%2086%20350%20H426%20Q446%20350%20430%20338%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2224%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M194%20300%20L234%20330%20L304%20266%22%20fill%3D%22none%22%20stroke%3D%22%23e7b21b%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -491,6 +491,88 @@ details.sec .secbody{padding:0 16px 16px}
 body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) saturate(1.07) brightness(1.02)}
 .beaurow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 </style>
+<style id="studio">
+/* Studio look: every piece sits on the same soft backdrop, in the same size of tile. */
+:root{--studio-a:#fbf9f6;--studio-b:#ece7e0;--studio-edge:rgba(60,45,30,.10)}
+@media (prefers-color-scheme:dark){:root{--studio-a:#2b2926;--studio-b:#1f1e1c;--studio-edge:rgba(255,255,255,.08)}}
+.flat{gap:8px;padding:8px;background:transparent;border-radius:20px}
+.flat .fp{border-radius:16px;background-color:var(--studio-b);background-image:radial-gradient(120% 90% at 50% 0%,var(--studio-a),var(--studio-b));box-shadow:inset 0 0 0 1px var(--studio-edge);overflow:hidden}
+.flat .fp[style*="url("]{background-size:cover;background-position:center}
+.flat .fp.cut{padding:14px;background-origin:border-box;background-clip:border-box}
+.flat .fp b{background:rgba(255,255,255,.78);border-radius:8px;margin:8px;padding:3px 8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.prog{height:8px;border-radius:99px;background:var(--fill);overflow:hidden;margin:10px 0 6px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s ease}
+.phototip{background:var(--tint);border-radius:12px;padding:8px 10px}
+.photoguide{margin:6px 0 0}
+</style>
+<style id="calmtoday">
+/* Today: one star. The outfit leads; everything else is quieter. */
+.hero{padding-top:14px}
+.hero .reqbox{margin-top:14px;padding-top:12px;border-top:1px solid rgba(128,128,128,.22)}
+.hero #reqgo{background:transparent;color:inherit;border:1px solid rgba(128,128,128,.45);box-shadow:none}
+.hero #reqtext{background:transparent}
+.mainact #wore{flex:2 1 auto;font-size:1.05em;padding-top:14px;padding-bottom:14px}
+.mainact #shufbtn{display:none}
+.subact{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:6px}
+.subact .ghost{background:transparent;border-color:transparent;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font-size:.92em;opacity:.85;min-height:44px}
+details.calm{padding-top:10px;padding-bottom:10px}
+details.calm>summary{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+details.calm .sum{font-weight:400;opacity:.7;font-size:.9em}
+.qbar{margin-bottom:8px}
+</style>
+<style id="calmtoday2">
+/* keep "I wore this" on the first screen */
+#obox .flat .fp{aspect-ratio:3/2}
+#subtitle{display:none}
+#obox .flat .fp.a-shoes{aspect-ratio:16/4}
+#obox .flat .fp.wide{aspect-ratio:16/5}
+</style>
+<style id="wnmorecss">.wnmore{margin:6px 0 10px}.wnmore>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}</style>
+<style id="samplecss">
+#samplebar{padding:12px 14px}
+#samplebar .hint{display:none}
+#samplebar .actions{margin-top:8px}
+#samplebar button{min-height:44px}
+</style>
+<style id="motion">
+/* Outfit "reveal": pieces settle in one after another, only when the outfit changes */
+@keyframes layin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+#obox.reveal .flat .fp{animation:layin .45s cubic-bezier(.2,.8,.2,1) both}
+#obox.reveal .flat .fp:nth-child(2){animation-delay:70ms}
+#obox.reveal .flat .fp:nth-child(3){animation-delay:140ms}
+#obox.reveal .flat .fp:nth-child(4){animation-delay:210ms}
+#obox.reveal .flat .fp:nth-child(5){animation-delay:280ms}
+/* soft shimmer for "loading" lines */
+@keyframes shim{0%{opacity:.45}50%{opacity:1}100%{opacity:.45}}
+.shim{animation:shim 1.3s ease-in-out infinite}
+.swipe{scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.swipe>*{scroll-snap-align:start}
+button,.qpill,summary{transition:transform .12s ease,background-color .2s ease,opacity .2s ease}
+@media (prefers-reduced-motion:reduce){.shim{animation:none}}
+</style>
+<style id="tokens">
+/* Design tokens: one spacing ladder, two radii, one soft shadow */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--r-card:18px;--r-btn:14px;--shadow-card:0 1px 2px rgba(40,25,10,.05),0 8px 22px rgba(40,25,10,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shadow-card:none}}
+:root[data-theme="dark"]{--shadow-card:none}
+.card{border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4);margin-bottom:var(--sp-4)}
+.primary,.ghost{border-radius:var(--r-btn)}
+.qpill{box-shadow:none}
+/* accent is saved for the one main action in each card */
+.reqrow .primary,#wxuse,#wxre,#wxchange{background:transparent;color:inherit;border:1px solid var(--line)}
+</style>
+<style id="a11y">
+/* 44px minimum tap targets */
+button,.qpill,select,summary,.seg button,.qkind,.chip,label.file,input[type=file]::file-selector-button{min-height:44px}
+summary{display:flex;align-items:center}
+summary>*:first-child{flex:1 1 auto}
+.tabbar button,nav button{min-height:48px}
+/* light-mode green was 4.4:1; this is 5.3:1 */
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--good:#1f7a38}}
+:root[data-theme="light"]{--good:#1f7a38}
+@media (forced-colors:active){.primary{border:2px solid ButtonText}}
+</style>
+<style id="a11y2">.qpill,.seg button{min-width:44px}</style>
 </head>
 <body>
 <div id="app">
@@ -2078,9 +2160,9 @@ var wxOpen = false;
 function weatherCard(){
   if(!WX_ON) return "";
   var loc = ctx.wxLoc;
-  if(!loc) return '<div class="card"><b>Live weather</b><p class="hint">Enter your ZIP code and the temperature and sky fill in for you each day. Your ZIP stays on this device and goes only to the weather lookup.</p>'+wxZipForm("")+wxCredit()+'</div>';
+  if(!loc) return '<details class="card calm" id="wxzipdet"><summary><b>Live weather</b><span class="sum">Add your ZIP to fill it in for you</span></summary><p class="hint">Your ZIP stays on this device and goes only to the weather lookup.</p>'+wxZipForm("")+wxCredit()+'</details>';
   if(wx.edit) return '<div class="card"><b>Change town</b>'+wxZipForm("")+wxCredit()+'</div>';
-  if(wx.state==="loading" && !wx.cur) return '<div class="card"><b>Weather</b><p class="hint">Checking '+esc(loc.name)+'…</p></div>';
+  if(wx.state==="loading" && !wx.cur) return '<div class="card"><b>Weather</b><p class="hint shim">Checking '+esc(loc.name)+'…</p></div>';
   var change = '<button class="ghost" type="button" id="wxchange">Change town</button>';
   if(wx.state==="error" && !wx.cur) return '<div class="card"><b>Weather</b><p class="hint bad">'+esc(wx.err)+'</p><div class="actions"><button class="ghost" type="button" id="wxre">Try again</button>'+change+'</div>'+wxCredit()+'</div>';
   if(wx.cur){
@@ -3134,6 +3216,25 @@ function renderReview(){
 
 /* ---- Looks I like: saved outfit photos that teach the stylist your taste ---- */
 var imgOK = false, lookBusy = {}, lookOut = {}, lookQueue = Promise.resolve();
+/* ---- A gentle check of a new photo: dark, washed out, or soft. Never blocks anything. ---- */
+var photoTip = {id:"", msg:""};
+function photoAdvice(c){
+  try{
+    var w = c.width, h = c.height, id = c.getContext("2d").getImageData(0,0,w,h).data, n = w*h, g = new Float32Array(n), sum = 0, i, x, y;
+    for(i=0;i<n;i++){ g[i] = 0.299*id[i*4] + 0.587*id[i*4+1] + 0.114*id[i*4+2]; sum += g[i]; }
+    var mean = sum/n, lv = 0, cnt = 0;
+    for(y=1;y<h-1;y+=2) for(x=1;x<w-1;x+=2){ var k = y*w+x, l = 4*g[k]-g[k-1]-g[k+1]-g[k-w]-g[k+w]; lv += l*l; cnt++; }
+    lv = cnt? lv/cnt : 999;
+    if(mean<62) return "This photo looks dark, so colors may read wrong. Near a window, without flash, works best.";
+    if(mean>228) return "This photo looks washed out. Move away from direct sun or a bright light.";
+    if(lv<PHOTO_SOFT) return "This photo looks a little soft. Hold steady, tap the piece to focus, and fill the frame.";
+  }catch(e){}
+  return "";
+}
+var PHOTO_SOFT = 30;
+function photoGuideHTML(){
+  return '<details class="more photoguide"><summary>How to shoot a piece</summary><ul class="rvlist"><li>Lay it flat on a plain, light sheet or floor.</li><li>Use window light. Skip the flash.</li><li>Shoot from straight above and fill the frame.</li><li>Smooth out wrinkles and button it up.</li></ul></details>';
+}
 function shrink(file, max, cb){
   var r = new FileReader();
   r.onload = function(){ var img = new Image(); img.onload = function(){
@@ -3955,19 +4056,19 @@ function renderToday(){
       (ctx.under==="thermal" && !items.some(function(x){return x.role==="under" && status(x)==="own";})? '<p class="hint">No thermal in your closet yet. Add one and set its layer role to Under layer only.</p>':"")+'</div>',
     BC = (ctx.where==="client"? '<div><span class="lbl">Client</span><div class="seg" data-k="dressier"><button type="button" data-v="0" aria-pressed="'+(!ctx.dressier)+'">Standard</button><button type="button" data-v="1" aria-pressed="'+(!!ctx.dressier)+'">Dressier</button></div></div>':"");
   var h = '<div class="card row">'+BT+BS+BW+BK+BU+BC+'</div>';
-  var ctl = h; h = (dayKey? "" : planBanner())+codeHintHTML()+daySelHTML();
+  var ctl = h; h = (dayKey? "" : planBanner())+codeHintHTML(); var dsel = daySelHTML();
   if(!o){
-    h += starterCard()+wxc+ctl+plan;
+    h += dsel+starterCard()+wxc+ctl+plan;
   } else {
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
-    h += lookBannerHTML(o);
+    h += sampleBannerHTML()+lookBannerHTML(o);
     var qp = todayPanel, skyL = ctx.sky.charAt(0).toUpperCase()+ctx.sky.slice(1), moreOn = (ctx.socks==="on" || (ctx.under||"none")!=="none");
     var pills = [["where", ctxInfo(ctx.where).label], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
     h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
     var panel = qp==="where"? BW+BC : qp==="wx"? BT+BS : qp==="style"? boldHTML() : qp==="more"? BK+BU : "";
     if(panel) h += '<div class="card row qpanel">'+panel+'</div>';
-    h += '<div class="card hero"><span class="cap">Suggested outfit</span>'+reqHTML()+'<div id="obox">'+outfitInner(o)+'</div></div>';
-    h += swipeStripHTML(list, rank % list.length)+bkRemHTML()+firstOutfitCard()+wxc;
+    h += '<div class="card hero"><span class="cap">Suggested outfit</span><div id="obox">'+outfitInner(o)+'</div>'+reqHTML()+'</div>';
+    h += swipeStripHTML(list, rank % list.length)+bkRemHTML()+firstOutfitCard()+'<details class="card calm" id="daydet"'+(dayKey? " open" : "")+'><summary><b>Another day, or build your own</b><span class="sum">Plan ahead or create an outfit by hand</span></summary>'+dsel+'</details>'+wxc;
     h += fewPiecesCard()+'<div id="favhost">'+favCard()+'</div>'+weekTeaserHTML();
     h += '<details class="card" id="moredet"'+(moreOpen? " open" : "")+'><summary><b>Plan the day</b><span class="sum">Where you are headed, calendar, a companion</span></summary>'+plan+'</details>';
     h += '<div id="askfhost">'+askFriendHTML()+'</div>';
@@ -4168,7 +4269,7 @@ function renderBuilder(){
   wirePvCards(pvList, renderBuilder);
 }
 function itemDate(p){
-  var t = +p.added || 0;
+  var t = +p.added || 0; if(t < 1577836800000) t = 0;
   if(!t && /^i[0-9a-z]{7,9}$/.test(p.id||"")){ var n = parseInt(p.id.slice(1), 36); if(n > 1577836800000 && n < 4102444800000) t = n; }
   if(!t) return "";
   var d = new Date(t); return (d.getMonth()+1)+"/"+d.getDate()+"/"+d.getFullYear();
@@ -4257,10 +4358,10 @@ function renderCloset(){
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
-  if(filter==="all" && uncut) h += '<div class="card"><b>Clean up photos</b><p class="hint">'+uncut+' photo'+(uncut===1? "" : "s")+' still have their background. The quick tool only works on plain backgrounds and can tear a soft item. For best results, open a piece, tap Edit, and use Better cut-out, then check the result. You can undo any piece.</p><div class="actions"><button class="ghost" type="button" id="cutall"'+(cutBusy? " disabled" : "")+'>Cut out backgrounds</button></div></div>';
+  if(filter==="all" && (uncut || cutAll.run)) h += '<div class="card"><b>Give your photos a catalog look</b>'+(cutAll.run? '<div id="cutallbox"></div>' : '<p class="hint">'+uncut+' photo'+(uncut===1? "" : "s")+' still show their background. Better cut-out removes it on your phone, one piece at a time. The first run downloads a model once, so use Wi-Fi. You can undo any piece.</p><div class="actions"><button class="primary" type="button" id="cutbigall"'+(cutBusy? " disabled" : "")+'>Cut out all '+uncut+'</button></div><details class="more"><summary>Quick tool instead</summary><p class="hint">Only works on plain backgrounds and can tear a soft item. Better cut-out is the safer choice.</p><div class="actions"><button class="ghost" type="button" id="cutall"'+(cutBusy? " disabled" : "")+'>Use the quick tool</button></div></details>')+'</div>';
   if(memoryOnly) h += '<p class="hint">Saving is unavailable in this viewer, so changes last only until you close the page.</p>';
   document.getElementById("view").innerHTML = h;
-  wireReceipts(); wireMail(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos;
+  wireReceipts(); wireMail(); wireWish(); var ca = document.getElementById("cutall"); if(ca) ca.onclick = cutAllPhotos; var cb2 = document.getElementById("cutbigall"); if(cb2) cb2.onclick = bigCutAll; if(cutAll.run) paintCutAll();
   Array.prototype.forEach.call(document.querySelectorAll("[data-cc]"), function(b){ b.onclick = function(){ ctx.ccat = b.getAttribute("data-cc"); save(); render(); }; });
   var fd = document.getElementById("fdet"); if(fd) fd.ontoggle = function(){ fdetOpen = fd.open; };
   var csh = document.getElementById("cshow"); if(csh) csh.onchange = function(){ filter = csh.value; render(); };
@@ -4418,6 +4519,39 @@ function bigCutoutPhoto(src, cb){
   };
   img.onerror = function(){ cb(null, "open"); };
   img.src = src;
+}
+/* ---- Better cut-out for the whole closet: one piece at a time, with progress and a Stop button ---- */
+var cutAll = {run:false, stop:false, n:0, total:0, ok:0, bad:0, skip:{}, lock:null};
+function bigCutAll(){
+  if(cutAll.run || cutBusy || seg.busy) return;
+  var todo = items.filter(function(x){ return x.photo && !x.cut && !cutAll.skip[x.id]; });
+  if(!todo.length){ toast("Every photo is already cut out."); return; }
+  cutAll.run = true; cutAll.stop = false; cutAll.n = 0; cutAll.total = todo.length; cutAll.ok = 0; cutAll.bad = 0; seg.pct = 0;
+  try{ if(navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function(l){ cutAll.lock = l; }, function(){}); }catch(e){}
+  paintCutAll();
+  (function next(){
+    var it = todo.shift();
+    if(!it || cutAll.stop){ return finish(); }
+    bigCutoutPhoto(it.photo, function(u, err){
+      cutAll.n++;
+      if(u){ it.orig = it.orig || it.photo; it.photo = u; it.cut = true; it.cutBy = "big"; cutAll.ok++; if(cutAll.ok%3===0) save(); }
+      else { cutAll.bad++; cutAll.skip[it.id] = err || "x"; if(err==="model"){ cutAll.model = true; return finish(); } }
+      paintCutAll(); setTimeout(next, 30);
+    });
+  })();
+  function finish(){
+    cutAll.run = false; try{ if(cutAll.lock) cutAll.lock.release(); }catch(e){} cutAll.lock = null; save();
+    var msg = cutAll.model? "Better cut-out could not run. Check your connection and try again." : cutAll.stop? "Stopped. "+cutAll.ok+" done. Tap again to carry on with the rest." : "Done. "+cutAll.ok+" cut out"+(cutAll.bad? ", "+cutAll.bad+" could not be separated and stayed as they were." : ".");
+    cutAll.model = false; toast(msg); render();
+  }
+}
+function paintCutAll(){
+  var el = document.getElementById("cutallbox"); if(!el) return;
+  var pct = cutAll.total? Math.round(cutAll.n*100/cutAll.total) : 0;
+  el.innerHTML = '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Cutting out photos"><i style="width:'+pct+'%"></i></div>'+
+    '<p class="hint" aria-live="polite">'+(cutAll.n===0 && seg.pct<100 && seg.pct>0? "Downloading the model, "+seg.pct+"%…" : (cutAll.n+" of "+cutAll.total+" done"+(cutAll.bad? ", "+cutAll.bad+" skipped" : "")+". Keep this screen open."))+'</p>'+
+    '<div class="actions"><button class="ghost" type="button" id="cutstop">Stop</button></div>';
+  var b = document.getElementById("cutstop"); if(b) b.onclick = function(){ cutAll.stop = true; b.disabled = true; b.textContent = "Stopping…"; };
 }
 function bigCutDraft(){
   if(!draft || !draft.photo || cutBusy || seg.busy) return;
@@ -4743,6 +4877,13 @@ function runBulk(fileList){
 
 /* ---- Getting started: nudges while the closet is small ---- */
 function ownCount(cat){ return items.filter(function(x){ return status(x)==="own" && (!cat || x.cat===cat); }).length; }
+
+function sampleCount(){ return items.filter(function(x){ return x.sample; }).length; }
+function sampleBannerHTML(){
+  if(!sampleCount()) return "";
+  var mine = items.filter(function(x){ return !x.sample && status(x)==="own"; }).length;
+  return '<div class="card calm" id="samplebar"><b>'+(mine? "You have "+mine+" of your own now" : "This is a sample closet")+'</b><p class="hint">'+(mine? "Remove the sample pieces when you are ready." : "Look around, then add your own pieces.")+'</p><div class="actions">'+(mine? '' : '<button class="ghost" type="button" id="sampleadd">Add my own</button>')+'<button class="'+(mine? 'primary' : 'ghost')+'" type="button" id="samplerm">Remove sample pieces</button></div></div>';
+}
 function starterCard(){
   var t = ownCount("top"), b = ownCount("bottom"), sh = ownCount("shoes");
   function row(ok, label){ return '<li>'+(ok? '<span class="ok">✓</span>' : '<span class="todo">○</span>')+' '+label+'</li>'; }
@@ -4751,13 +4892,15 @@ function starterCard(){
 }
 function firstOutfitCard(){
   if(ctx.onboarded!==true || ctx.firstOutfit) return "";
-  return '<div class="card" id="firstoutfit"><b>Here is your first outfit</b><p class="hint">Tap <b>I wore this</b> to log it, <b>Show another</b> for more, or <b>♡ Save</b> to keep it. Use the buttons above the outfit to change the occasion, the weather or the style.</p><div class="actions"><button class="ghost" type="button" id="firstok">Got it</button></div></div>';
+  return '<div class="card" id="firstoutfit"><b>Here is your first outfit</b><p class="hint">Tap <b>I wore this</b> to log it, or <b>Show another</b>.</p><div class="actions"><button class="ghost" type="button" id="firstok">Got it</button></div></div>';
 }
 function fewPiecesCard(){
   var n = ownCount(); if(n>=8 || ctx.nudgeOff || ctx.onboarded!==true) return "";
   return '<div class="card" id="fewpieces"><b>'+n+' piece'+(n===1? '' : 's')+' so far</b><p class="hint">Add a few more and the suggestions get much more varied. Try Add many at once.</p><div class="actions"><button class="ghost" type="button" id="fewadd">Add more</button><button class="ghost" type="button" id="fewoff">Not now</button></div></div>';
 }
 function wireNudges(){
+  var sr = document.getElementById("samplerm"); if(sr) sr.onclick = function(){ items = items.filter(function(x){ return !x.sample; }); sugKey = null; rank = 0; save(); render(); toast("Sample pieces removed."); };
+  var sa = document.getElementById("sampleadd"); if(sa) sa.onclick = function(){ tab = "add"; draft = null; editing = null; render(); window.scrollTo(0,0); };
   var a = document.getElementById("starteradd"); if(a) a.onclick = function(){ tab = "add"; draft = null; editing = null; render(); window.scrollTo(0,0); };
   var f = document.getElementById("firstok"); if(f) f.onclick = function(){ ctx.firstOutfit = true; save(); render(); };
   var fa = document.getElementById("fewadd"); if(fa) fa.onclick = function(){ tab = "add"; draft = null; editing = null; render(); window.scrollTo(0,0); };
@@ -4769,7 +4912,7 @@ function renderAdd(){
   var d = draft, wl = WARMTH_LABELS[d.cat];
   if(!editing) applyDefaultSize(d);
   var h = '<div class="card row">'+
-    '<div class="photo-pick">'+thumb(d)+'<div style="flex:1"><label for="file">Photo (optional)</label><input id="file" type="file" accept="image/*"><p class="hint">Drag a photo here, or choose a file. A plain background works best.</p>'+cutControls(d)+readControls(d)+'</div></div>'+
+    '<div class="photo-pick">'+thumb(d)+'<div style="flex:1"><label for="file">Photo (optional)</label><input id="file" type="file" accept="image/*"><p class="hint">Drag a photo here, or choose a file. A plain background works best.</p>'+((photoTip.id===d.id && photoTip.msg)? '<p class="hint phototip" role="status"><b>Tip:</b> '+esc(photoTip.msg)+'</p>' : "")+photoGuideHTML()+cutControls(d)+readControls(d)+'</div></div>'+
     closeupBlock(d)+
     '<div><label for="name">Name</label><input id="name" type="text" value="'+esc(d.name).replace(/"/g,"&quot;")+'" placeholder="e.g. Blue oxford shirt"></div>'+
     '<div><label for="brand">Brand (optional)</label><input id="brand" type="text" autocomplete="off" autocapitalize="words" maxlength="40" value="'+esc(d.brand||"").replace(/"/g,"&quot;")+'" placeholder="Start typing, like Ralph Lauren"><div class="brandsug" id="brandsug"></div><p class="hint" style="margin:6px 0 0">Not on the list? Just type it. Your own brands are saved for next time.</p></div>'+
@@ -4838,7 +4981,7 @@ function renderAdd(){
       var m = 360, s = Math.min(1, m/Math.max(img.width,img.height)), c = document.createElement("canvas");
       c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      d.photo = c.toDataURL("image/jpeg",0.72); d.cut = false; delete d.orig;
+      d.photo = c.toDataURL("image/jpeg",0.72); d.cut = false; delete d.orig; photoTip = {id:d.id, msg:photoAdvice(c)};
       var bs = Math.min(1, 1000/Math.max(img.width,img.height)), bc = document.createElement("canvas"); bc.width = Math.round(img.width*bs); bc.height = Math.round(img.height*bs); bc.getContext("2d").drawImage(img,0,0,bc.width,bc.height);
       readBig = {id:d.id, of:d.photo, data:bc.toDataURL("image/jpeg",0.8)};
       renderAdd(); if(!editing) readPhotoNow(d);
@@ -4960,6 +5103,7 @@ var TOUR = [
   {tab:"closet", rel:"2026-12-09g", title:"Search and filters", body:"At the top of the Closet is one search box. Type a name, brand or color. Tap Filters and sort to choose what to show (for sale, sold, wishlist), the type, the brand and the order."},
   {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. The first time it downloads once, so use Wi-Fi. Your photo never leaves your phone, and Undo brings the original back."},
   {tab:"closet", rel:"2026-12-09k", title:"Style this item", body:"Open any piece and tap Style this item at the top. Fit Check jumps to Today and shows outfits built around that one piece, using the weather and occasion you have set. Tap Clear in the Request chip to go back to normal.", demo:"items"},
+  {tab:"closet", rel:"2026-12-11d", title:"Cut out all your photos", body:"Tap Cut out all on the Closet tab. Fit Check works through your photos one at a time, shows its progress, and keeps your original of each so you can undo it. Keep the screen on and stay on Wi-Fi.", demo:"items"},
   {tab:"today", rel:"2026-12-11a", title:"Holiday style", body:"Open the Style list on Today and pick Holiday. Fit Check finds the holiday closest to the day you are dressing for and leans the outfit toward its colors and dress level. Not the one you wanted? Pick another from the Which holiday list. In Settings you can turn off holidays you do not celebrate.", demo:"items"},
   {tab:"shop", rel:"2026-12-09h", title:"What if you bought it", body:"In Shop, check a piece and scroll to What if you bought it. You get a row of the new outfits it would make with what you own. Swipe through them and tap one to see it larger. Wishlist pieces have the same button."},
   {tab:"week", rel:"2026-12-07", title:"Plan tomorrow or the whole week", body:"Under Outfits, the Week page reads the real forecast for your town. Each day gets a swipe row of outfits that suit the weather and the occasion. Tap one, then Plan this day, or Plan all days.", demo:"week"},
@@ -5104,11 +5248,19 @@ var RELEASES = [
   ]},
   {id:"2026-12-11c", items:[
     ["Three more holidays","The Holiday style now includes Mother's Day, Juneteenth and Father's Day. Turn any of them off in Settings, under Holidays to show."]
+  ]},
+  {id:"2026-12-11d", items:[
+    ["Today puts the outfit first","The outfit is now the first thing you see, with one clear button, I wore this. The rest moved underneath."],
+    ["Catalog-look photos","Cut out all your photos in one go from the Closet tab. Tiles now share one soft backdrop, and the app tells you when a photo is too dark or blurry."],
+    ["Text size","Settings now has Text size. It can follow your phone's own setting, or you can pick Large or Larger."],
+    ["New icon","A new app icon and a smoother outfit reveal. Reduce Motion is respected everywhere."],
+    ["Sample closet is easier to leave","When you try the sample closet, a banner lets you remove the sample pieces in one tap."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
 function seenNow(){ ctx.seenRel = RELEASES[RELEASES.length-1].id; }
 function unseenReleases(){ var si = ctx.seenRel? relIndex(ctx.seenRel) : -1; return RELEASES.slice(si+1); }
+function wnLi(it){ return '<li><b>'+esc(it[0])+'</b><span>'+esc(it[1])+'</span></li>'; }
 function whatsNewShow(all){
   var el = document.getElementById("tour"); if(!el) return;
   var rel = all? RELEASES.slice(-1) : unseenReleases(); if(!rel.length) return;
@@ -5116,7 +5268,7 @@ function whatsNewShow(all){
   var ids = {}; rel.forEach(function(r){ ids[r.id] = 1; });
   var steps = TOUR.filter(function(t){ return t.rel && ids[t.rel]; });
   el.hidden = false; tourI = 99;
-  el.innerHTML = '<div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ttl"><h2 id="ttl" style="margin-top:2px">What is new</h2><p style="margin-bottom:8px">Fit Check has been updated. Here is what changed:</p><ol class="wnlist">'+items.map(function(it){ return '<li><b>'+esc(it[0])+'</b><span>'+esc(it[1])+'</span></li>'; }).join("")+'</ol><div class="actions"><button class="ghost" type="button" id="wngot">Got it</button>'+(steps.length? '<button class="primary" type="button" id="wnshow">Show me</button>' : '')+'</div></div>';
+  el.innerHTML = '<div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ttl"><h2 id="ttl" style="margin-top:2px">What is new</h2><p style="margin-bottom:8px">Fit Check has been updated. Here is what changed:</p><ol class="wnlist">'+items.slice(0,4).map(wnLi).join("")+'</ol>'+(items.length>4? '<details class="wnmore"><summary>'+(items.length-4)+' more change'+(items.length-4===1? '' : 's')+'</summary><ol class="wnlist">'+items.slice(4).map(wnLi).join("")+'</ol></details>' : '')+'<div class="actions"><button class="ghost" type="button" id="wngot">Got it</button>'+(steps.length? '<button class="primary" type="button" id="wnshow">Show me</button>' : '')+'</div></div>';
   function close(){ el.hidden = true; el.innerHTML = ""; tourI = -1; seenNow(); save(); }
   document.getElementById("wngot").onclick = close;
   var sh = document.getElementById("wnshow"); if(sh) sh.onclick = function(){ close(); tourList = steps; tourGo(0); };
@@ -5138,7 +5290,7 @@ function sampleCloset(){
     ["Brown leather boots","shoes","brown",{fabric:"leather",warmth:3,formal:2}], ["White leather sneakers","shoes","white",{fabric:"leather",formal:1}], ["Brown suede loafers","shoes","brown",{fabric:"suede",formal:3}],
     ["Brown leather belt","belt","brown",{fabric:"leather",warmth:1}]
   ];
-  return rows.map(function(r, i){ var o = JSON.parse(JSON.stringify(base)); o.id = "sample"+i; o.name = r[0]; o.cat = r[1]; o.color = r[2]; for(var k in r[3]) o[k] = r[3][k]; return o; });
+  return rows.map(function(r, i){ var o = JSON.parse(JSON.stringify(base)); o.id = "sample"+i; o.sample = true; o.name = r[0]; o.cat = r[1]; o.color = r[2]; for(var k in r[3]) o[k] = r[3][k]; return o; });
 }
 
 /* ---- Five looks you love: one photo per situation. The app reads each one and learns your taste. ---- */
@@ -5421,6 +5573,7 @@ var secOpen = {};
 function settingsBody(){
   var ai = codeHTML()+aiDataHTML(!aiGate.gated);
   var style = lookHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
+    '<span class="lbl" style="margin-top:14px">Text size</span><p class="hint">Match phone follows your phone\'s own text size setting.</p><div class="seg" id="tsseg">'+[["auto","Match phone"],["1","Standard"],["1.15","Large"],["1.3","Larger"]].map(function(v){ return '<button type="button" data-ts="'+v[0]+'" aria-pressed="'+((ctx.textSize||"auto")===v[0])+'">'+v[1]+'</button>'; }).join("")+'</div>'+
     '<span class="lbl" style="margin-top:14px">Holidays to show</span><p class="hint">The Holiday style only suggests the ones you leave on.</p>'+HOLIDAYS.map(function(h){ return '<label class="holchk" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-hol="'+h.id+'"'+((ctx.holOff && ctx.holOff[h.id])? "" : " checked")+'> '+esc(h.label)+'</label>'; }).join("")+'<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p>'+
     '<span class="lbl" style="margin-top:12px">Rule set</span><div class="seg" id="ruleset">'+[["men","Men\'s"],["women","Women\'s"],["both","Both"]].map(function(v){return '<button type="button" data-rs="'+v[0]+'" aria-pressed="'+((ctx.rules||"both")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+
     '<span class="lbl" style="margin-top:14px">Coverage</span><div class="two" style="align-items:center"><span>How much to cover</span><select id="covsel"><option value="any"'+((ctx.cover||"any")==="any"? " selected" : "")+'>Any</option><option value="modest"'+(ctx.cover==="modest"? " selected" : "")+'>Shoulders and knees covered</option><option value="full"'+(ctx.cover==="full"? " selected" : "")+'>Arms and legs fully covered</option></select></div><p class="hint">Outfits that do not fit this are marked down. For best results, set the sleeves on your tops.</p>'+'<span class="lbl" style="margin-top:14px">Photo polish</span><div class="beaurow"><span>Soft shadow and a little more pop on cut-out photos</span><div class="seg" id="beauseg" style="width:auto"><button type="button" data-bv="1" aria-pressed="'+(ctx.beauty!==false)+'">On</button><button type="button" data-bv="0" aria-pressed="'+(ctx.beauty===false)+'">Off</button></div></div><p class="hint">Only photos with the background cut out are changed. Your original photos are never touched.</p>'+fiveLooksHTML();
@@ -5466,6 +5619,7 @@ function wireSettings(){
   Array.prototype.forEach.call(document.querySelectorAll("#themeseg button"), function(b){ b.onclick = function(){ ctx.theme = b.getAttribute("data-th"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#thememode button"), function(b){ b.onclick = function(){ ctx.themeMode = b.getAttribute("data-tm"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ts]"), function(b){ b.onclick = function(){ ctx.textSize = b.getAttribute("data-ts"); save(); if(window.applyTextSize) window.applyTextSize(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-hol]"), function(cb){ cb.onchange = function(){ ctx.holOff = ctx.holOff || {}; if(cb.checked) delete ctx.holOff[cb.getAttribute("data-hol")]; else ctx.holOff[cb.getAttribute("data-hol")] = true; sugKey = null; setOpen = true; save(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-modeby]"), function(sel){ sel.onchange = function(){ ctx.modeBy = ctx.modeBy || {}; ctx.modeBy[sel.getAttribute("data-modeby")] = sel.value; setOpen = true; save(); toast("Saved."); }; });
   wireSizeDefaults(); wireFillSizes(); wireSlots();
@@ -5486,10 +5640,10 @@ function wireSettings(){
 var moreSub = "", prevTab = "today";
 var MENU_ROWS = [["settings","Settings","Coverage, style, rule set, sizes"],["backup","Backup and restore","Keep your closet safe"],["rules","Your rules","Add your own, and see every rule the stylist follows"],["new","What is new","The latest additions"],["tour","Take the tour","A one-minute walk through the app"],["about","About","What this app is"],["feedback","Tester feedback","Tell me what you like and what you do not"]];
 function logoMark(px){
-  return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><rect width="512" height="512" rx="112" fill="#8a5a3b"/><path d="M256 186 V160 Q256 140 278 130 Q304 118 302 96 Q300 74 276 74 Q252 74 246 98" fill="none" stroke="#f6f0e6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><polygon points="256,184 90,312 422,312" fill="#f6f0e6" stroke="#f6f0e6" stroke-width="22" stroke-linejoin="round"/><path d="M196 270 L232 298 L298 244" fill="none" stroke="#8a5a3b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return '<svg role="img" aria-label="Fit Check logo" viewBox="0 0 512 512" width="'+px+'" height="'+px+'" style="display:block;flex:none"><defs><linearGradient id="lmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a4730"/><stop offset="1" stop-color="#2b1d15"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lmg)"/><path d="M256 214 V182 Q256 156 282 146 Q314 133 312 104 Q310 74 278 74 Q248 74 242 100" fill="none" stroke="#f6f0e6" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M256 214 L82 338 Q66 350 86 350 H426 Q446 350 430 338 Z" fill="none" stroke="#f6f0e6" stroke-width="24" stroke-linejoin="round"/><path d="M194 300 L234 330 L304 266" fill="none" stroke="#e7b21b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 function aboutCard(){
-  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint"><b>Why I built this.</b> I am colorblind. Getting dressed meant asking someone whether things matched, or just hoping. So I built the helper I wanted: it knows what is in my closet, tells me the color of every piece in plain words, and explains why an outfit works, so I can trust it. If you have ever stood at your closet unsure, it is for you too. Colorblind or not.</p><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. The AI features ask your permission first, and Better cut-out runs on your phone. You can erase everything any time with Delete all my data in Backup and restore.'+((typeof location!=="undefined" && /^https?:$/.test(location.protocol))? ' <a href="/privacy.html" target="_blank" rel="noopener">Read the privacy policy</a>.' : "")+'</p><p class="hint">This is a tester build, so please send feedback and download a backup now and then.</p></div>';
+  return '<div class="card"><div style="margin:0 0 10px">'+logoMark(56)+'</div><b>Fit Check</b><p class="hint"><b>Why I built this.</b> I am colorblind. Getting dressed meant asking someone whether things matched, or just hoping. So I built the helper I wanted: it knows what is in my closet, tells me the color of every piece in plain words, and explains why an outfit works, so I can trust it. If you have ever stood at your closet unsure, it is for you too. Colorblind or not.</p><p class="hint">A wardrobe and outfit helper for men and women. Add what you own, and it suggests outfits for the weather and the occasion, in the style you choose. It advises; you make the final call.</p><p class="hint"><b>Made for everyone.</b> Fit Check works with VoiceOver, larger text and Reduce Motion. Every color is named in words, never shown by color alone. Pick a text size in Settings.</p><p class="hint">Your closet and photos stay on this device unless you export a backup. The AI features ask your permission first, and Better cut-out runs on your phone. You can erase everything any time with Delete all my data in Backup and restore.'+((typeof location!=="undefined" && /^https?:$/.test(location.protocol))? ' <a href="/privacy.html" target="_blank" rel="noopener">Read the privacy policy</a>.' : "")+'</p><p class="hint">This is a tester build, so please send feedback and download a backup now and then.</p></div>';
 }
 function renderMore(){
   if(!moreSub){
@@ -6206,5 +6360,33 @@ function ptrInit(){
 
 load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});</script></body>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});
+/* reveal watcher: replay the "laying clothes on the bed" settle only when the outfit's pieces change */
+(function(){ try{
+  var last = "", v = document.getElementById("view"); if(!v || !window.MutationObserver) return;
+  var busy = false;
+  new MutationObserver(function(){ if(busy) return;
+    var ob = document.getElementById("obox"); if(!ob) return;
+    var key = Array.prototype.map.call(ob.querySelectorAll(".fp"), function(e){ return e.getAttribute("aria-label"); }).join("|");
+    if(!key || key===last) return; last = key; busy = true;
+    ob.classList.remove("reveal"); void ob.offsetWidth; ob.classList.add("reveal");
+    setTimeout(function(){ ob.classList.remove("reveal"); busy = false; }, 900);
+  }).observe(v, {childList:true, subtree:true});
+}catch(e){} })();
+
+/* accessibility helpers: text size (follows the phone's Dynamic Type), names for unlabeled inputs */
+window.applyTextSize = function(){ try{
+  var m = (window.ctx && ctx.textSize) || "auto", z = 1;
+  if(m==="auto"){ if(window.CSS && CSS.supports && CSS.supports("font","-apple-system-body")){ var e = document.createElement("p"); e.style.cssText = "font:-apple-system-body;position:absolute;visibility:hidden"; document.body.appendChild(e); var fs = parseFloat(getComputedStyle(e).fontSize); document.body.removeChild(e); if(fs>0) z = Math.min(1.6, Math.max(1, fs/17)); } }
+  else z = +m || 1;
+  document.documentElement.style.zoom = z===1? "" : z;
+}catch(x){} };
+(function(){ try{
+  window.applyTextSize();
+  function name(){ Array.prototype.forEach.call(document.querySelectorAll("input:not([aria-label]),select:not([aria-label]),textarea:not([aria-label])"), function(i){
+    if(i.type==="hidden" || (i.id && document.querySelector('label[for="'+i.id+'"]')) || i.closest("label")) return;
+    i.setAttribute("aria-label", i.getAttribute("placeholder") || i.title || (i.type==="file"? "Choose a photo or file" : "Field")); }); }
+  name(); if(window.MutationObserver) new MutationObserver(name).observe(document.body, {childList:true, subtree:true});
+}catch(e){} })();
+</script></body>
 </html>
