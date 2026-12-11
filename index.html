@@ -1577,10 +1577,10 @@ function askStylist(o, sk){
     tasteText()+" On client days he wants it to look like he considered his outfit. His favorites are marked FAVORITE. Work-uniform pieces are only for work days.\n\n"+
     "TODAY: "+ctx.temp+"°F, sky "+ctx.sky+", going to: "+where+(ctx.where==="client" && ctx.dressier? " (client expects dressier)":"")+
     (ctx.under&&ctx.under!=="none"? ", wearing a "+ctx.under+" underneath":"")+".\n\n"+
-    (ctx.note? "HIS NOTES FOR TODAY (honor these): "+ctx.note+"\n\n" : "")+(ctx.mate? "HE IS GOING WITH A COMPANION who is wearing "+(ctx.mate.summary||ctx.mate.colors.join(", "))+" (colors: "+ctx.mate.colors.join(", ")+"; dress level "+ctx.mate.formal+" of 3). He wants to coordinate with them: echo one color, not match head to toe.\n\n" : "")+"THE APP'S PICK:\n"+picked.join("\n")+"\n\n"+
+    (ctx.note? "HIS NOTES FOR TODAY (honor these): "+ctx.note+"\n\n" : "")+(ctx.mate? "HE IS GOING WITH A COMPANION who is wearing "+(ctx.mate.summary||ctx.mate.colors.join(", "))+" (colors: "+ctx.mate.colors.join(", ")+"; dress level "+ctx.mate.formal+" of 3). He wants to coordinate with them: echo one color, not match head to toe.\n\n" : "")+"THE APP'S PICK:\n"+picked.join("\n")+"\n\n"+((o.why&&o.why.length)? "WHY THE APP CHOSE IT (its own checks): "+o.why.slice(0,4).join("; ")+(o.warn&&o.warn.length? ". Concerns it noted: "+o.warn.slice(0,2).join("; ") : "")+"\n\n" : "")+
     (looks.some(function(l){return l.notes;})? "LOOKS HE SAVED (outfits he is drawn to; say whether the pick matches this taste):\n"+looks.filter(function(l){return l.notes;}).slice(-12).map(function(l){return "- "+(l.title||"Look")+": "+l.notes;}).join("\n")+"\n\n" : "")+
     "HIS CLOSET (only things he owns; colors are labelled correctly):\n"+pool.map(pieceLine).join("\n")+"\n\n"+
-    "Reply in plain, friendly language, no jargon, under 150 words, as:\n"+
+    "Respect the app's reasoning. Only suggest a swap if you see a real problem (a clash, wrong warmth, wrong dress level). A different but equally good choice is not a reason to swap; say Keep it. If you do swap, say what is wrong with the pick.\n\nReply in plain, friendly language, no jargon, under 150 words, as:\n"+
     "VERDICT: one line (Keep it / Small swap / Rethink).\n"+
     "WHY: two or three short sentences on what works or what is off (color, proportion, warmth, dress level).\n"+
     "SWAP: only if you would change something, name the exact closet piece to swap in and for which piece. Use names exactly as listed. Otherwise write 'None'.\n"+
@@ -4510,47 +4510,50 @@ function cutAllPhotos(){
   })();
 }
 
-/* ---- Better cut-out: a small open-license model (BiRefNet, MIT) that runs on this phone. The first use downloads it once.
-   The photo never leaves the phone. Only the library (jsDelivr) and the model files (Hugging Face) are downloaded. ---- */
-var SEG_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
-var SEG_MODEL = "onnx-community/BiRefNet_lite-ONNX";
+/* ---- Better cut-out: a tiny open-license model (U2-Net-P, Apache-2.0, 4.5 MB) that runs on this phone.
+   The photo never leaves the phone. The model file ships with the app; only the small runtime library (jsDelivr) is downloaded. ---- */
+var SEG_LIB = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+var SEG_FILE = "u2netp.onnx";
 var seg = {p:null, pct:0, busy:false, label:""};
 function segLoad(){
   if(seg.p) return seg.p;
-  seg.p = new Function("u","return import(u)")(SEG_LIB).then(function(m){
-    try{ m.env.allowLocalModels = false; }catch(e){} try{ m.env.backends.onnx.wasm.numThreads = 1; }catch(e){}
-    var pc = function(d){ try{ if(d && d.status==="progress" && typeof d.progress==="number"){ seg.pct = Math.max(seg.pct, Math.round(d.progress)); var b = document.getElementById("cutbig"); if(b) b.textContent = "Downloading… "+seg.pct+"%"; } }catch(e){} };
-    return Promise.all([m.AutoModel.from_pretrained(SEG_MODEL, {progress_callback:pc}), m.AutoProcessor.from_pretrained(SEG_MODEL)]).then(function(r){ return {m:m, model:r[0], proc:r[1]}; });
+  seg.p = new Promise(function(res, rej){
+    if(window.ort) return res(window.ort);
+    var s = document.createElement("script"); s.src = SEG_LIB+"ort.min.js"; s.onload = function(){ res(window.ort); }; s.onerror = function(){ rej(new Error("lib")); }; document.head.appendChild(s);
+  }).then(function(ort){
+    try{ ort.env.wasm.wasmPaths = SEG_LIB; ort.env.wasm.numThreads = 1; }catch(e){}
+    return fetch(SEG_FILE).then(function(r){ if(!r.ok) throw new Error("file"); return r.arrayBuffer(); }).then(function(buf){
+      seg.pct = 100; return ort.InferenceSession.create(new Uint8Array(buf), {executionProviders:["wasm"]});
+    }).then(function(sess){ return {ort:ort, sess:sess}; });
   }).catch(function(e){ seg.p = null; throw e; });
   return seg.p;
 }
-/* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing */
-/* picture size the model looks at. Phones get a smaller one, because iOS closes a page that uses too much memory.
-   If the page was closed during the last run, the next run starts smaller still. */
-function segSize(){
-  var s = (window.matchMedia && matchMedia("(pointer:coarse)").matches)? 512 : 768;
-  try{ var f = +localStorage.getItem("fc_seg_run"); if(f){ s = Math.max(256, Math.floor(f*0.75/32)*32); } }catch(e){}
-  return s;
-}
-/* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing */
+/* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing.
+   The model looks at a fixed 320 x 320 picture, so memory use is small and the same every time. */
 function segMask(src, w, h){
   if(typeof window.__segMock==="function") return Promise.resolve(window.__segMock(w, h));
-  var S = segSize(), crashed = false;
-  try{ crashed = !!localStorage.getItem("fc_seg_run"); localStorage.setItem("fc_seg_run", String(S)); }catch(e){}
-  if(crashed && !seg.warned){ seg.warned = true; try{ toast("The last cut-out ran out of memory. Trying a smaller size."); }catch(e){} }
+  var S = 320;
   return segLoad().then(function(L){
     return new Promise(function(res, rej){
       var im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ rej(new Error("img")); }; im.src = src;
     }).then(function(im){
       var c = document.createElement("canvas"); c.width = S; c.height = S; var g = c.getContext("2d"); g.drawImage(im, 0, 0, S, S);
-      var px = g.getImageData(0, 0, S, S).data, n = S*S, f = new Float32Array(3*n), mean = [0.485,0.456,0.406], sd = [0.229,0.224,0.225];
-      for(var i=0;i<n;i++){ for(var k=0;k<3;k++) f[k*n+i] = (px[i*4+k]/255 - mean[k])/sd[k]; }
-      var t0 = new L.m.Tensor("float32", f, [1,3,S,S]);
-      return L.model({input_image: t0}).then(function(out){
-        var t = out.output_image || out[Object.keys(out)[0]]; t = t[0] || t;
-        var mk = L.m.RawImage.fromTensor(t.sigmoid().mul(255).to("uint8"));
-        try{ localStorage.removeItem("fc_seg_run"); }catch(e){}
-        return mk.resize(w, h).data;
+      var px = g.getImageData(0, 0, S, S).data, n = S*S, f = new Float32Array(3*n), mean = [0.485,0.456,0.406], sd = [0.229,0.224,0.225], mx = 1e-6, i, k;
+      for(i=0;i<px.length;i++){ if(i%4<3 && px[i]>mx) mx = px[i]; }
+      for(i=0;i<n;i++){ for(k=0;k<3;k++) f[k*n+i] = (px[i*4+k]/mx - mean[k])/sd[k]; }
+      var t0 = new L.ort.Tensor("float32", f, [1,3,S,S]), feeds = {}; feeds[L.sess.inputNames[0]] = t0;
+      return L.sess.run(feeds).then(function(out){
+        var o = out[L.sess.outputNames[0]].data, lo = 1e9, hi = -1e9, m8 = new Uint8ClampedArray(n);
+        for(i=0;i<n;i++){ if(o[i]<lo) lo = o[i]; if(o[i]>hi) hi = o[i]; }
+        for(i=0;i<n;i++) m8[i] = Math.round((o[i]-lo)/(hi-lo+1e-9)*255);
+        /* stretch the small mask to the photo's size */
+        var mc = document.createElement("canvas"); mc.width = S; mc.height = S; var mg = mc.getContext("2d"), idm = mg.createImageData(S, S);
+        for(i=0;i<n;i++){ idm.data[i*4] = idm.data[i*4+1] = idm.data[i*4+2] = m8[i]; idm.data[i*4+3] = 255; }
+        mg.putImageData(idm, 0, 0);
+        var oc = document.createElement("canvas"); oc.width = w; oc.height = h; var og = oc.getContext("2d"); og.imageSmoothingEnabled = true; og.drawImage(mc, 0, 0, w, h);
+        var od = og.getImageData(0, 0, w, h).data, r = new Uint8ClampedArray(w*h);
+        for(i=0;i<w*h;i++) r[i] = od[i*4];
+        return r;
       });
     });
   });
@@ -4568,8 +4571,8 @@ function bigCutoutPhoto(src, cb){
         d[i*4+3] = a;
         if(a>30){ fg++; var px = i%w, py = (i/w)|0; if(px<x0) x0 = px; if(px>x1) x1 = px; if(py<y0) y0 = py; if(py>y1) y1 = py; }
       }
-      var frac = fg/n;
-      if(frac<0.03 || frac>0.97 || x1<0){ cb(null, "nofind"); return; }
+      var frac = fg/n, amb = 0, sure = 0; for(var j=0;j<n;j++){ var q = mask[j]; if(q>38 && q<217) amb++; if(q>=128) sure++; }
+      if(frac<0.03 || frac>0.97 || x1<0 || amb > 0.4*Math.max(sure, 0.03*n)){ cb(null, "nofind"); return; }
       g.putImageData(id, 0, 0);
       var pad = 6, cx = Math.max(0,x0-pad), cy = Math.max(0,y0-pad), cw = Math.min(w-cx, x1-x0+1+pad*2), ch = Math.min(h-cy, y1-y0+1+pad*2);
       var o = document.createElement("canvas"); o.width = cw; o.height = ch; o.getContext("2d").drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
@@ -4626,7 +4629,7 @@ function cutControls(d){
   if(!d.photo) return "";
   var h = '<div style="margin-top:8px"><span class="lbl">Cut out the clothing</span>'+
     '<div class="actions" style="margin-top:6px"><button class="ghost" type="button" id="cutgo"'+(cutBusy? " disabled" : "")+'>'+(cutBusy? "Working…" : (d.cut? "Cut out again" : "Remove background"))+'</button>'+(d.cut? '<button class="ghost" type="button" id="cutundo">Undo</button>' : "")+'</div>'+
-    '<div class="actions" style="margin-top:6px"><button class="primary" type="button" id="cutbig"'+((cutBusy||seg.busy)? " disabled" : "")+'>'+(seg.busy? "Working…" : "Better cut-out")+'</button></div><p class="hint">Better cut-out uses a small AI model that runs on your phone, so it handles busy backgrounds. The first time, it downloads the model once. Use Wi-Fi. Your photo never leaves your phone.</p>'+
+    '<div class="actions" style="margin-top:6px"><button class="primary" type="button" id="cutbig"'+((cutBusy||seg.busy)? " disabled" : "")+'>'+(seg.busy? "Working…" : "Better cut-out")+'</button></div><p class="hint">Better cut-out uses a tiny AI model that runs on your phone, so it handles busy backgrounds. It needs a connection the first time. Your photo never leaves your phone. If a photo is too hard to call, it stays as it was.</p>'+
     '<label for="cuttol" style="margin-top:8px">Strength: <span id="cuttolv">'+cutTol+'</span></label><input id="cuttol" type="range" min="18" max="70" value="'+cutTol+'"><p class="hint">Raise it if background is left behind. Lower it if the clothing is getting eaten. Works best on a plain bed, sheet or wall.</p></div>';
   return h;
 }
@@ -5160,7 +5163,7 @@ var TOUR = [
   {tab:"today", title:"The big + button", body:"The round button in the middle of the bottom bar adds a piece to your closet. Take a photo, and the app guesses the type and color and cuts out the background. You always get to review and change anything before it saves.", demo:"plus"},
   {tab:"closet", rel:"2026-12-07", title:"Closet: your pieces", body:"Every piece you own lives here. Use the tabs under the title to jump between Tops, Pants, Outerwear and Shoes. Open Filter and sort to narrow things down. Tap any piece to see its page and build an outfit around it.", demo:"tabs"},
   {tab:"closet", rel:"2026-12-09g", title:"Search and filters", body:"At the top of the Closet is one search box. Type a name, brand or color. Tap Filters and sort to choose what to show (for sale, sold, wishlist), the type, the brand and the order."},
-  {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. The first time it downloads once, so use Wi-Fi. Your photo never leaves your phone, and Undo brings the original back."},
+  {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. It is tiny, and it needs a connection the first time. Your photo never leaves your phone, and Undo brings the original back."},
   {tab:"closet", rel:"2026-12-09k", title:"Style this item", body:"Open any piece and tap Style this item at the top. Fit Check jumps to Today and shows outfits built around that one piece, using the weather and occasion you have set. Tap Clear in the Request chip to go back to normal.", demo:"items"},
   {tab:"closet", rel:"2026-12-11d", title:"Cut out all your photos", body:"Tap Cut out all on the Closet tab. Fit Check works through your photos one at a time, shows its progress, and keeps your original of each so you can undo it. Keep the screen on and stay on Wi-Fi.", demo:"items"},
   {tab:"today", rel:"2026-12-11a", title:"Holiday style", body:"Open the Style list on Today and pick Holiday. Fit Check finds the holiday closest to the day you are dressing for and leans the outfit toward its colors and dress level. Not the one you wanted? Pick another from the Which holiday list. In Settings you can turn off holidays you do not celebrate.", demo:"items"},
