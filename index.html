@@ -4487,23 +4487,39 @@ var seg = {p:null, pct:0, busy:false, label:""};
 function segLoad(){
   if(seg.p) return seg.p;
   seg.p = new Function("u","return import(u)")(SEG_LIB).then(function(m){
-    try{ m.env.allowLocalModels = false; }catch(e){}
+    try{ m.env.allowLocalModels = false; }catch(e){} try{ m.env.backends.onnx.wasm.numThreads = 1; }catch(e){}
     var pc = function(d){ try{ if(d && d.status==="progress" && typeof d.progress==="number"){ seg.pct = Math.max(seg.pct, Math.round(d.progress)); var b = document.getElementById("cutbig"); if(b) b.textContent = "Downloading… "+seg.pct+"%"; } }catch(e){} };
     return Promise.all([m.AutoModel.from_pretrained(SEG_MODEL, {progress_callback:pc}), m.AutoProcessor.from_pretrained(SEG_MODEL)]).then(function(r){ return {m:m, model:r[0], proc:r[1]}; });
   }).catch(function(e){ seg.p = null; throw e; });
   return seg.p;
 }
 /* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing */
+/* picture size the model looks at. Phones get a smaller one, because iOS closes a page that uses too much memory.
+   If the page was closed during the last run, the next run starts smaller still. */
+function segSize(){
+  var s = (window.matchMedia && matchMedia("(pointer:coarse)").matches)? 512 : 768;
+  try{ var f = +localStorage.getItem("fc_seg_run"); if(f){ s = Math.max(256, Math.floor(f*0.75/32)*32); } }catch(e){}
+  return s;
+}
+/* gives back one 0..255 value per pixel at w x h: how sure the model is that the pixel is the clothing */
 function segMask(src, w, h){
   if(typeof window.__segMock==="function") return Promise.resolve(window.__segMock(w, h));
+  var S = segSize(), crashed = false;
+  try{ crashed = !!localStorage.getItem("fc_seg_run"); localStorage.setItem("fc_seg_run", String(S)); }catch(e){}
+  if(crashed && !seg.warned){ seg.warned = true; try{ toast("The last cut-out ran out of memory. Trying a smaller size."); }catch(e){} }
   return segLoad().then(function(L){
-    return L.m.RawImage.fromURL(src).then(function(img){
-      return L.proc(img).then(function(inp){
-        return L.model({input_image: inp.pixel_values}).then(function(out){
-          var t = out.output_image || out[Object.keys(out)[0]]; t = t[0] || t;
-          var mk = L.m.RawImage.fromTensor(t.sigmoid().mul(255).to("uint8"));
-          return mk.resize(w, h).data;
-        });
+    return new Promise(function(res, rej){
+      var im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ rej(new Error("img")); }; im.src = src;
+    }).then(function(im){
+      var c = document.createElement("canvas"); c.width = S; c.height = S; var g = c.getContext("2d"); g.drawImage(im, 0, 0, S, S);
+      var px = g.getImageData(0, 0, S, S).data, n = S*S, f = new Float32Array(3*n), mean = [0.485,0.456,0.406], sd = [0.229,0.224,0.225];
+      for(var i=0;i<n;i++){ for(var k=0;k<3;k++) f[k*n+i] = (px[i*4+k]/255 - mean[k])/sd[k]; }
+      var t0 = new L.m.Tensor("float32", f, [1,3,S,S]);
+      return L.model({input_image: t0}).then(function(out){
+        var t = out.output_image || out[Object.keys(out)[0]]; t = t[0] || t;
+        var mk = L.m.RawImage.fromTensor(t.sigmoid().mul(255).to("uint8"));
+        try{ localStorage.removeItem("fc_seg_run"); }catch(e){}
+        return mk.resize(w, h).data;
       });
     });
   });
