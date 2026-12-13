@@ -616,7 +616,7 @@ summary>*:first-child{flex:1 1 auto}
 <style id="topact4">
 .topact .ghost{white-space:normal;line-height:1.15;font-size:.9em;padding:8px 6px;overflow-wrap:anywhere}
 </style>
-</head>
+<style id="gap2">.gap2row button{flex:1 1 0;min-width:0}</style></head>
 <body>
 <div id="app">
   <header>
@@ -2627,6 +2627,9 @@ function kindOwned(cat, label, at){
 }
 function gapSig(){ return items.filter(function(x){ return status(x)==="own"; }).map(function(x){ return x.id; }).join(",")+"|"+JSON.stringify(ctx.myRules||[])+JSON.stringify(ctx.ruleOff||{}); }
 var gaps = {busy:"", list:null, thin:[], early:false, sig:"", err:false};
+/* Passing on a recommendation: remembered on this phone, so the same piece does not keep coming back. */
+function gapPassed(cat, kind, color){ return !!((ctx.gapPass && ctx.gapPass[cat+"|"+kind+"|"+color]) || (ctx.gapPassKind && ctx.gapPassKind[cat+"|"+kind])); }
+function gapPassCount(){ return Object.keys(ctx.gapPass||{}).length + Object.keys(ctx.gapPassKind||{}).length; }
 function gapFind(prog){
   return new Promise(function(resolve){
     try{
@@ -2643,7 +2646,7 @@ function gapFind(prog){
             var a = k.at, name = quickName(col, k.label);
             var ni = cleanShopItem({name:name, cat:cat, color:col, warmth:a.warmth, formal:a.formal, waterproof:!!a.waterproof, pattern:a.pattern, fabric:a.fabric, role:(cat==="top" && a.role==="mid")? "mid" : "base"}, name);
             var dup = items.some(function(x){ return status(x)==="own" && !x.uniform && x.cat===ni.cat && x.color===ni.color && (x.role||"base")===ni.role && (x.formal||2)===ni.formal && Math.abs((x.warmth||2)-ni.warmth)<=1; });
-            if(dup || onWishlist(name) || kindOwned(cat, k.label, a)) return;
+            if(dup || onWishlist(name) || kindOwned(cat, k.label, a) || gapPassed(cat, k.label, col)) return;
             cands.push({ni:ni, cat:cat, kind:k.label, color:col, name:name, at:a});
           });
         });
@@ -2711,15 +2714,23 @@ function gapsHTML(){
       var sz = gapSizeText(g.cat), q = gapQuery(g);
       h += '<div class="gaprow"><div class="nm"><b>'+esc(g.name)+'</b> <span class="rvpri">'+esc(["top","bottom","outer","shoes"].indexOf(g.cat)>=0? {top:"top",bottom:"pants",outer:"outerwear",shoes:"shoes"}[g.cat] : g.cat)+'</span></div><div class="why">'+esc(g.why)+'</div>'+
         (sz? '<div class="why">Your usual '+esc(sz)+'.</div>' : "")+
-        '<div class="actions" style="margin-top:6px"><button class="ghost" type="button" data-gc="'+i+'">Check this one</button><button class="ghost" type="button" data-gw="'+i+'"'+(onWishlist(g.name)? " disabled" : "")+'>'+(onWishlist(g.name)? "On your wishlist" : "Save to wishlist")+'</button></div>'+
+        '<div class="actions" style="margin-top:6px"><button class="ghost" type="button" data-gc="'+i+'">Check this one</button><button class="ghost" type="button" data-gw="'+i+'"'+(onWishlist(g.name)? " disabled" : "")+'>'+(onWishlist(g.name)? "On your wishlist" : "Save to wishlist")+'</button></div><div class="actions gap2row" style="margin-top:6px"><button class="ghost" type="button" data-gp="'+i+'" aria-label="Pass on '+esc(g.name)+'">Pass</button><button class="ghost" type="button" data-gk="'+i+'" aria-label="Never suggest any '+esc(g.kind.toLowerCase())+'">Never this kind</button></div>'+
         '<div class="slinks"><span class="hint" style="margin:0">Search:</span>'+STORES.map(function(st){ return '<a href="'+esc(storeUrl(st, q)).replace(/"/g,"&quot;")+'" target="_blank" rel="noopener noreferrer'+(AFFILIATE[st.id]? " sponsored" : "")+'">'+esc(st.name)+'</a>'; }).join("")+'</div></div>';
     });
+    if(gapPassCount()) h += '<p class="hint" style="margin-top:10px">You have passed on '+gapPassCount()+' suggestion'+(gapPassCount()===1? "" : "s")+'. <button class="ghost" type="button" id="gapback">Bring them back</button></p>';
     if(gaps.list.length && affiliateOn()) h += '<p class="hint">Some store links may earn Fit Check a small commission. That never changes what I recommend.</p>';
   }
   return h+'</div>';
 }
 function wireGaps(){
   var g = document.getElementById("gapgo"); if(g) g.onclick = gapsRun;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gp],[data-gk]"), function(b){ b.onclick = function(){
+    var kind = b.hasAttribute("data-gk"), cd = gaps.list && gaps.list[+b.getAttribute(kind? "data-gk" : "data-gp")]; if(!cd) return;
+    if(kind){ ctx.gapPassKind = ctx.gapPassKind || {}; ctx.gapPassKind[cd.cat+"|"+cd.kind] = 1; gaps.list = gaps.list.filter(function(x){ return !(x.cat===cd.cat && x.kind===cd.kind); }); toast("Got it. No more "+cd.kind.toLowerCase()+" suggestions."); }
+    else { ctx.gapPass = ctx.gapPass || {}; ctx.gapPass[cd.cat+"|"+cd.kind+"|"+cd.color] = 1; gaps.list = gaps.list.filter(function(x){ return x!==cd; }); toast("Passed. It will not come up again."); }
+    save(); render();
+  }; });
+  var bk = document.getElementById("gapback"); if(bk) bk.onclick = function(){ ctx.gapPass = {}; ctx.gapPassKind = {}; save(); toast("Brought back. Tap Look again to include them."); render(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-gc]"), function(b){ b.onclick = function(){
     var cd = gaps.list && gaps.list[+b.getAttribute("data-gc")]; if(!cd || shop.busy) return;
     var idx = quickList(cd.cat).filter(function(k){ return k.label===cd.kind; })[0];
@@ -5165,6 +5176,7 @@ var TOUR = [
   {tab:"closet", rel:"2026-12-09g", title:"Search and filters", body:"At the top of the Closet is one search box. Type a name, brand or color. Tap Filters and sort to choose what to show (for sale, sold, wishlist), the type, the brand and the order."},
   {tab:"closet", rel:"2026-12-09h", title:"Better cut-out", body:"When you edit a piece with a photo, tap Better cut-out. A small AI model on your phone removes the background, even a busy one. It is tiny, and it needs a connection the first time. Your photo never leaves your phone, and Undo brings the original back."},
   {tab:"closet", rel:"2026-12-09k", title:"Style this item", body:"Open any piece and tap Style this item at the top. Fit Check jumps to Today and shows outfits built around that one piece, using the weather and occasion you have set. Tap Clear in the Request chip to go back to normal.", demo:"items"},
+  {tab:"shop", rel:"2026-12-12a", title:"Pass on a suggestion", body:"Under What is your closet missing, tap Pass on a piece you do not want. Never this kind drops every color of it. Passed ones will not come back unless you tap Bring them back."},
   {tab:"closet", rel:"2026-12-11d", title:"Cut out all your photos", body:"Tap Cut out all on the Closet tab. Fit Check works through your photos one at a time, shows its progress, and keeps your original of each so you can undo it. Keep the screen on and stay on Wi-Fi.", demo:"items"},
   {tab:"today", rel:"2026-12-11a", title:"Holiday style", body:"Open the Style list on Today and pick Holiday. Fit Check finds the holiday closest to the day you are dressing for and leans the outfit toward its colors and dress level. Not the one you wanted? Pick another from the Which holiday list. In Settings you can turn off holidays you do not celebrate.", demo:"items"},
   {tab:"shop", rel:"2026-12-09h", title:"What if you bought it", body:"In Shop, check a piece and scroll to What if you bought it. You get a row of the new outfits it would make with what you own. Swipe through them and tap one to see it larger. Wishlist pieces have the same button."},
@@ -5317,6 +5329,9 @@ var RELEASES = [
     ["Text size","Settings now has Text size. It can follow your phone's own setting, or you can pick Large or Larger."],
     ["New icon","A new app icon and a smoother outfit reveal. Reduce Motion is respected everywhere."],
     ["Sample closet is easier to leave","When you try the sample closet, a banner lets you remove the sample pieces in one tap."]
+  ]},
+  {id:"2026-12-12a", items:[
+    ["Pass on a suggestion","In Shop, under What is your closet missing, tap Pass on a piece you do not want, or Never this kind to drop every color of it. Bring them all back any time."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
@@ -5591,6 +5606,7 @@ function restoreFrom(text){
   if(d.ctx && d.ctx.taste && !ctx.taste) ctx.taste = d.ctx.taste;
   if(d.ctx && d.ctx.tasteLooks && !ctx.tasteLooks) ctx.tasteLooks = d.ctx.tasteLooks;
   if(d.ctx && Array.isArray(d.ctx.myRules)){ var have = {}; (ctx.myRules||[]).forEach(function(r){ have[r.id] = 1; }); ctx.myRules = (ctx.myRules||[]).concat(d.ctx.myRules.filter(function(r){ return r && r.id && r.a && !have[r.id]; })); }
+  ["gapPass","gapPassKind"].forEach(function(n){ if(d.ctx && d.ctx[n] && typeof d.ctx[n]==="object"){ ctx[n] = ctx[n] || {}; Object.keys(d.ctx[n]).forEach(function(k){ if(d.ctx[n][k]) ctx[n][k] = 1; }); } });
   if(d.ctx && d.ctx.ruleOff && typeof d.ctx.ruleOff==="object"){ ctx.ruleOff = ctx.ruleOff || {}; Object.keys(d.ctx.ruleOff).forEach(function(k){ if(d.ctx.ruleOff[k]) ctx.ruleOff[k] = 1; }); }
   save(); toast("Restored "+d.items.length+" pieces from your backup."); tab = "closet"; render();
 }
