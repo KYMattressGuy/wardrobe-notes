@@ -1247,9 +1247,10 @@ function buildSuggestions(c){
       bots.forEach(function(b){
         var bw = tw + b.warmth*0.5;
         outs.forEach(function(o){
-          if(Math.abs(bw + extra + (o? o.warmth : 0) - target) > limit) return;
+          var dW = bw + extra + (o? o.warmth : 0) - target;
+          if(Math.abs(dW) > limit + (o? 0 : 0.3)) return;
           if(c.where==="store" && isTee(tc[0]) && !tc[1] && !o && !ruleOff("teeLayer")) return;
-          trip.push({tc:tc, b:b, o:o});
+          trip.push({tc:tc, b:b, o:o, u:(!o && dW < -limit)? -dW : 0});
         });
       });
     });
@@ -1257,18 +1258,30 @@ function buildSuggestions(c){
     if(trip.length > 320 && shoes.length > 1){
       trip.forEach(function(t){ t.s = scoreOutfit({top:t.tc[0], mid:t.tc[1], bottom:t.b, outer:t.o, shoes:null, under:thermal}, c).score; });
       trip.sort(function(a,b){ return b.s-a.s; });
-      trip = trip.slice(0, 320);
+      var keepNoCoat = trip.slice(260).filter(function(t){ return !t.o; }).slice(0, 60);
+      trip = trip.slice(0, 260).concat(keepNoCoat);
     }
     var out = [];
     trip.forEach(function(t){
       shoes.forEach(function(sh){
         var oc = {top:t.tc[0], mid:t.tc[1], bottom:t.b, outer:t.o, shoes:sh, under:thermal};
-        var r = scoreOutfit(oc, c); oc.score=r.score; oc.why=r.why; oc.warn=r.warn; oc.bent=r.bent; out.push(oc);
+        var r = scoreOutfit(oc, c); oc.score=r.score; oc.why=r.why; oc.warn=r.warn; oc.bent=r.bent; oc.underBy = t.u;
+        if(t.u>0) oc.score += t.u*1.5;
+        if(!oc.outer){ var li = oc.warn.indexOf("A little light for "+c.temp+"\u00b0F"); if(li>=0){ oc.warn.splice(li,1); oc.why = (oc.why||[]).concat(["A coat is an easy add. Tap + Add a layer if you will be outside a while"]); } }
+        out.push(oc);
       });
     });
     return out;
   }
   var list = run(1.2); if(list.length<12) list = run(3); if(!list.length) list = run(99);
+  /* OUTER_AFTER: a sweater or other mid layer comes first. Outerwear is an added layer (the + Add a layer button),
+     so a look with no coat ranks ahead of the same look with one, unless it is wet, you asked for outerwear,
+     or the occasion is dressy (a blazer is part of that look). If it is too cold for no coat, those looks do not exist and a coat stays. */
+  var wetDay = c.sky==="rain" || c.sky==="snow", keepOuter = wetDay || dressyWhere(c.where) || !!(rq && rq.outer);
+  if(!keepOuter){
+    var noCoat = list.some(function(o){ return !o.outer; });
+    if(noCoat) list.forEach(function(o){ if(o.outer) o.score -= 5; });
+  }
   list.sort(function(a,b){return b.score-a.score;});
   var picked = [], keys = ["top","mid","outer","bottom","shoes"];
   for(var i=0;i<list.length && picked.length<(c.tripPool||12);i++){
@@ -5332,6 +5345,9 @@ var RELEASES = [
   ]},
   {id:"2026-12-12a", items:[
     ["Pass on a suggestion","In Shop, under What is your closet missing, tap Pass on a piece you do not want, or Never this kind to drop every color of it. Bring them all back any time."]
+  ]},
+  {id:"2026-12-13a", items:[
+    ["Sweater first, coat on top","Suggested outfits now lead with a sweater or other mid layer when it is warm enough, and treat a coat as an added layer. Tap + Add a layer to put one on. Below about 36°F, rain or snow, and dressy days, the coat stays in."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
