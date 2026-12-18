@@ -738,7 +738,7 @@ function wireReceipts(){
   }; });
 }
 function load(){
-  try{ var raw = localStorage.getItem(KEY); if(raw){ var d = JSON.parse(raw); items = normalize(d.items||[]); looks = d.looks||[]; ratings = d.ratings||[]; wlog = d.wlog||[]; favs = d.favs||[]; if(d.ctx){ ctx = d.ctx; delete ctx.req; if(ctx.dayBase){ ctx.temp = ctx.dayBase.temp; ctx.sky = ctx.dayBase.sky; ctx.where = ctx.dayBase.where; ctx.dressier = !!ctx.dayBase.dressier; delete ctx.dayBase; } }
+  try{ var raw = null; try{ raw = localStorage.getItem(KEY); }catch(e){ raw = null; } if(idbBoot && idbBoot.json){ var lsAt = -1; if(raw){ try{ lsAt = JSON.parse(raw).at || 0; }catch(e){ lsAt = -1; } } if((idbBoot.at||0) > lsAt) raw = idbBoot.json; } if(raw){ var d = JSON.parse(raw); items = normalize(d.items||[]); looks = d.looks||[]; ratings = d.ratings||[]; wlog = d.wlog||[]; favs = d.favs||[]; if(d.ctx){ ctx = d.ctx; delete ctx.req; if(ctx.dayBase){ ctx.temp = ctx.dayBase.temp; ctx.sky = ctx.dayBase.sky; ctx.where = ctx.dayBase.where; ctx.dressier = !!ctx.dayBase.dressier; delete ctx.dayBase; } }
       if(!ctx.where){ ctx.where = "store"; ctx.dressier = false; }
       if(!ctx.under) ctx.under = "none";
       if(!ctx.socks) ctx.socks = "off";
@@ -761,6 +761,35 @@ function setSyncNote(){
   el.textContent = ({local:"Saved on this device only", connecting:"Connecting to your account…", saving:"Saving to your account…", synced:"Saved to your account", error:"Can't reach your account. Saved on this device."})[sync.state] || "";
 }
 var wiping = false;
+/* ---- Storage: the phone's small store (about 5 MB) first, then IndexedDB (hundreds of MB) when the closet outgrows it ---- */
+var lsBig = false, idbBad = false, idbGood = false, idbTimer = null, idbPending = null, idbBoot = null;
+function idbOpen(){ return new Promise(function(res, rej){ try{ var q = indexedDB.open("wn-main", 1); q.onupgradeneeded = function(){ try{ q.result.createObjectStore("kv"); }catch(e){} }; q.onsuccess = function(){ res(q.result); }; q.onerror = q.onblocked = function(){ rej(q.error || new Error("idb")); }; }catch(e){ rej(e); } }); }
+function idbGet(){ return idbOpen().then(function(db){ return new Promise(function(res, rej){ var r = db.transaction("kv", "readonly").objectStore("kv").get("state"); r.onsuccess = function(){ res(r.result || null); }; r.onerror = function(){ rej(r.error); }; }); }); }
+function idbPut(rec){ return idbOpen().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(rec, "state"); tx.oncomplete = function(){ res(); }; tx.onerror = tx.onabort = function(){ rej(tx.error || new Error("idb")); }; }); }); }
+function idbFlush(){
+  var p = idbPending; if(!p || wiping) return; idbPending = null;
+  idbPut({at:p.at, json:p.json}).then(function(){
+    idbGood = true; idbBad = false;
+    if(!p.lsOk && lsBig){ try{ localStorage.removeItem(KEY); }catch(e){} }
+  }, function(){
+    idbBad = true;
+    if(lsBig){ memoryOnly = true; if(!sync.db) toast("This phone has no room left to save. Download a backup from Menu, Backup and restore."); }
+  });
+}
+function persist(){
+  if(wiping) return;
+  var js; try{ js = JSON.stringify({items:items, looks:looks, ratings:ratings, wlog:wlog, favs:favs, ctx:ctx, at:Date.now()}); }catch(e){ return; }
+  var lsOk = false;
+  if(!lsBig){ try{ localStorage.setItem(KEY, js); lsOk = true; }catch(e){ lsBig = true; } }
+  idbPending = {at:Date.now(), json:js, lsOk:lsOk};
+  clearTimeout(idbTimer); idbTimer = setTimeout(idbFlush, lsOk? 1500 : 200);
+  if(typeof indexedDB==="undefined" || !indexedDB){ if(lsBig){ memoryOnly = true; if(!sync.db) toast("Can't save in this viewer. Changes last until you close the page."); } }
+}
+function bootIdb(cb){
+  var done = false; function go(r){ if(done) return; done = true; idbBoot = r || null; cb(); }
+  try{ if(typeof indexedDB==="undefined" || !indexedDB){ go(null); return; } idbGet().then(go, function(){ go(null); }); setTimeout(function(){ go(null); }, 2500); }catch(e){ go(null); }
+  try{ document.addEventListener("visibilitychange", function(){ if(document.hidden){ clearTimeout(idbTimer); idbFlush(); } }); }catch(e){}
+}
 function save(){
   if(wiping) return;
   sugKey = null; ruleCache = null;
@@ -769,7 +798,7 @@ function save(){
   ratings.forEach(function(r){ var k = "r:"+r.id; if(localSig[k]!==sigOf(r)){ r.u = Date.now(); localSig[k] = sigOf(r); } });
   wlog.forEach(function(w){ var k = "w:"+w.id; if(localSig[k]!==sigOf(w)){ w.u = Date.now(); localSig[k] = sigOf(w); } });
   favs.forEach(function(w){ var k = "f:"+w.id; if(localSig[k]!==sigOf(w)){ w.u = Date.now(); localSig[k] = sigOf(w); } });
-  try{ localStorage.setItem(KEY, JSON.stringify({items:items, looks:looks, ratings:ratings, wlog:wlog, favs:favs, ctx:ctx})); }catch(e){ memoryOnly = true; if(!sync.db) toast("Can't save in this viewer. Changes last until you close the page."); }
+  persist();
   queueFlush();
 }
 function queueFlush(){
@@ -826,7 +855,7 @@ function onRemote(snap){
   sync.saved = map;
   items = normalize(mergeList(items, remote, "i_")); looks = mergeList(looks, remoteL, "l_"); ratings = mergeList(ratings, remoteR, "r_"); wlog = mergeList(wlog, remoteW, "w_"); favs = mergeList(favs, remoteF, "f_"); fixTaste();
   initSigs();
-  try{ localStorage.setItem(KEY, JSON.stringify({items:items, looks:looks, ratings:ratings, wlog:wlog, favs:favs, ctx:ctx})); }catch(e){}
+  persist();
   sugKey = null;
   sync.state = "synced"; setSyncNote();
   if(tab!=="add") render();
@@ -5640,6 +5669,7 @@ function wipeAll(){
   try{ var ks = [], i; for(i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^(wardrobe-notes|fitcheck)/.test(k)) ks.push(k); } ks.forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
   var jobs = [];
   try{ if(typeof indexedDB!=="undefined" && indexedDB) jobs.push(new Promise(function(r){ var q = indexedDB.deleteDatabase("wn-autobackups"); q.onsuccess = q.onerror = q.onblocked = function(){ r(); }; })); }catch(e){}
+  try{ if(typeof indexedDB!=="undefined" && indexedDB) jobs.push(new Promise(function(r){ var q = indexedDB.deleteDatabase("wn-main"); q.onsuccess = q.onerror = q.onblocked = function(){ r(); }; })); }catch(e){}
   try{ if(typeof caches!=="undefined" && caches.keys) jobs.push(caches.keys().then(function(l){ return Promise.all(l.map(function(c){ return caches.delete(c); })); })); }catch(e){}
   try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(l){ return Promise.all(l.map(function(r){ return r.unregister(); })); })); }catch(e){}
   var fin = false, go = function(){ if(!fin){ fin = true; back(); } };
@@ -5647,7 +5677,7 @@ function wipeAll(){
 }
 function backupBody(){
   var kb = Math.round(backupJSON().length/1024), mb = (kb/1024).toFixed(1);
-  var store = sync.db? "Your closet is also saved to your Claude account." : (kb>4000? "Warning: this device is nearly out of room ("+mb+" MB of about 5 MB). Download a backup now and remove a few photos." : "Saved on this device only ("+mb+" MB used of about 5 MB). Download a backup now and then so you never lose it.");
+  var store = sync.db? "Your closet is also saved to your Claude account." : ((kb>4000 && !(idbGood || idbBoot))? "Warning: this device is nearly out of room ("+mb+" MB of about 5 MB). Download a backup now and remove a few photos." : "Saved on this device only ("+mb+" MB used of about 5 MB). Download a backup now and then so you never lose it.");
   return '<p class="hint" style="margin-top:0">'+store+'</p>'+
     '<div class="actions"><button class="ghost" type="button" id="bkd">Download backup</button><button class="ghost" type="button" id="bkc">Copy backup</button><button class="ghost" type="button" id="bkr">Restore from file</button></div>'+
     '<input type="file" id="bkf" accept=".json,application/json" hidden>'+
@@ -6452,7 +6482,8 @@ function ptrInit(){
   document.addEventListener("touchcancel", function(){ ptr.y0 = null; ptr.d = 0; ptrPaint(0); }, {passive:true});
 }
 
-load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); });
+function bootApp(){ load(); takeShared(); mailInit(); ptrInit(); setSyncNote(); startSync(); render(); setTimeout(whatsNewCheck, 1200); setTimeout(function(){ abCheck().then(function(ok){ if(ok && tab==='today') render(); }); }, 1500); try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden) abCheck(); }); }catch(e){} startStylist(); startCalendar(); if(ctx.wxLoc) loadWeather(); document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && ctx.wxLoc) loadWeather(); }); }
+bootIdb(bootApp);
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(function(){});
 /* reveal watcher: replay the "laying clothes on the bed" settle only when the outfit's pieces change */
