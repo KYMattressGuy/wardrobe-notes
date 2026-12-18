@@ -418,7 +418,7 @@ button:not(:disabled):active{transform:scale(.97)}
 ::view-transition-old(root){animation:fadeout .12s ease-in both}
 ::view-transition-new(root){animation:fadein .2s ease-out both}
 #aic{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}#aic[hidden]{display:none}#aic .msheet p{margin:0 0 10px;line-height:1.45}#aic .actions{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-#mk{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}#mk[hidden]{display:none}#cpick{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}.cpbox{background:var(--card);border-radius:18px;padding:14px;width:100%;max-width:520px;max-height:96vh;overflow:auto}.cpt{margin:0 0 8px}.cpwrap{position:relative;touch-action:none;line-height:0;border-radius:12px;overflow:hidden;background:#e4e4e9}.cpwrap canvas{width:100%;height:auto;max-height:52vh;object-fit:contain;display:block;margin:0 auto}#cpdot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000;pointer-events:none}#cpdot[hidden]{display:none}.cpread{display:flex;gap:12px;align-items:center;min-height:52px;margin:10px 0}.cpsw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);flex:none}.cpchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.cpchip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 12px 6px 7px;font:inherit;font-size:14px;cursor:pointer}.cpchip i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}.cpbtns{display:flex;gap:10px}.cpbtns button{flex:1}.cpbtns .primary[disabled]{opacity:.45}.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch}.cbtns .ghost{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;margin:0}.cpread b,.cpchip{text-transform:capitalize}.cust{position:relative;display:inline-block;overflow:hidden}.cust input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#mk{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}#mk[hidden]{display:none}.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;margin-bottom:12px}.otile{position:relative;aspect-ratio:1/1;box-sizing:border-box;border-radius:16px;padding:30px 8px 8px;overflow:hidden;background-color:var(--studio-b,var(--card));box-shadow:inset 0 0 0 1px var(--studio-edge,var(--line));background-repeat:no-repeat;background-position:center;background-size:contain;background-origin:content-box}.otile .slbl{position:absolute;left:12px;top:11px;font:700 10px/1.1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink);opacity:.62}.otile.np{padding-bottom:34px}.otile .imore{width:36px;height:36px;min-width:0;min-height:0;padding:0;top:5px;right:5px;border-width:1.5px;font-size:13px;line-height:1}.otile .smore{text-transform:none;letter-spacing:0}.otile .star{position:absolute;left:12px;bottom:10px;font-size:15px;color:var(--accent)}.otile b.nm{position:absolute;left:10px;bottom:8px;right:10px;font:600 12px/1.2 var(--body);color:var(--ink);background:var(--card);padding:2px 4px;border-radius:6px;max-width:fit-content}.otile.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:transparent;box-shadow:none;border:2px dashed var(--line);color:var(--ink);font:inherit;cursor:pointer;padding:12px}.otile.empty.still{cursor:default}.otile.empty .sadd{font-weight:600;color:var(--accent);font-size:14px}#itmenu .imenu{z-index:75}#cpick{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}.cpbox{background:var(--card);border-radius:18px;padding:14px;width:100%;max-width:520px;max-height:96vh;overflow:auto}.cpt{margin:0 0 8px}.cpwrap{position:relative;touch-action:none;line-height:0;border-radius:12px;overflow:hidden;background:#e4e4e9}.cpwrap canvas{width:100%;height:auto;max-height:52vh;object-fit:contain;display:block;margin:0 auto}#cpdot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000;pointer-events:none}#cpdot[hidden]{display:none}.cpread{display:flex;gap:12px;align-items:center;min-height:52px;margin:10px 0}.cpsw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);flex:none}.cpchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.cpchip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 12px 6px 7px;font:inherit;font-size:14px;cursor:pointer}.cpchip i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}.cpbtns{display:flex;gap:10px}.cpbtns button{flex:1}.cpbtns .primary[disabled]{opacity:.45}.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch}.cbtns .ghost{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;margin:0}.cpread b,.cpchip{text-transform:capitalize}.cust{position:relative;display:inline-block;overflow:hidden}.cust input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .msheet{width:100%;max-width:560px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 18px 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .msheet h2{font-size:22px;margin:6px 0 14px;font-family:var(--display)}
 .mkgrab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
@@ -1406,6 +1406,39 @@ function thumb(p, big){
   var letter = "";
   return '<div class="thumb" style="'+st+'" aria-hidden="true">'+letter+'</div>';
 }
+/* ---- Six fixed tiles on the outfit card: Outerwear, Layer, Top, Undershirt, Bottoms, Shoes. Each has a menu; an empty layer tile opens Add a layer. ---- */
+var SLOT_DEFS = [["outer","Outerwear"],["mid","Layer"],["top","Top"],["under","Undershirt"],["bottom","Bottoms"],["shoes","Shoes"]];
+function slotMap(o){
+  var m = {outer:o.outer||null, mid:o.mid||null, top:o.top||null, under:o.under||null, bottom:o.bottom||null, shoes:o.shoes||null}, extra = 0;
+  if(o.stack && o.stack.length){
+    var rest = o.stack.filter(function(p){ return p!==o.outer && p!==o.top && p!==o.under && p!==o.mid; });
+    if(!m.mid && rest.length) m.mid = rest.shift();
+    extra = rest.length;
+  }
+  return {m:m, extra:extra};
+}
+function slotLay(o){
+  var sm = slotMap(o), m = sm.m;
+  var cells = SLOT_DEFS.map(function(d){
+    var k = d[0], lbl = d[1], p = m[k];
+    if(!p){
+      if(k==="outer" || k==="mid" || k==="under") return '<button type="button" class="otile empty" data-ia="addlayer" data-v="'+k+'" aria-label="'+lbl+': empty. Add a layer"><span class="slbl">'+lbl+'</span><span class="sadd">+ Add a layer</span></button>';
+      return '<div class="otile empty still" role="group" aria-label="'+lbl+': nothing picked"><span class="slbl">'+lbl+'</span><span class="hint">Nothing picked</span></div>';
+    }
+    var st = p.photo? "background-image:url('"+p.photo+"')" : shapeStyle(p), more = (k==="mid" && sm.extra>0)? ' <span class="smore">+'+sm.extra+' more</span>' : "";
+    return '<div class="otile'+(p.photo? "" : " np")+'" style="'+st+'" role="group" aria-label="'+lbl+': '+esc(p.name)+'"><span class="slbl">'+lbl+more+'</span>'+
+      '<button class="itap" type="button" data-ia="tile" data-v="'+esc(p.id)+'" aria-label="'+esc(p.name)+', see details"></button>'+
+      (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+
+      '<button class="imore" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'">•••</button></div>';
+  }).join("");
+  return '<div class="slots">'+cells+'</div>';
+}
+function openLayerFor(slot){
+  var o = itm.o; if(!o) return; var tg = document.getElementById("addlayer"); if(!tg) return;
+  layerPos = slot==="outer"? layerList(o).length : slot==="under"? 0 : null; layerAll = false;
+  layerOpen = false; tg.click();
+  var host = document.getElementById("layerhost"); if(host && host.scrollIntoView) host.scrollIntoView({behavior:"smooth", block:"start"});
+}
 function flatLay(o, compact){
   var slots = ((o.stack && o.stack.length)? o.stack.filter(function(p){ return p!==o.under; }).slice().reverse().map(function(p){ return [p===o.outer? "outer" : p===o.top? "top" : "mid", p]; }).concat([["bottom",o.bottom],["shoes",o.shoes]]) : [["outer",o.outer],["mid",o.mid],["top",o.top],["bottom",o.bottom],["shoes",o.shoes]]).filter(function(r){return r[1];});
   /* with no outer layer, let the top and the layer take the first row */
@@ -1658,7 +1691,11 @@ function itmHTML(){
       (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+
       '<button class="imore" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'">•••</button></div>';
   }).join("");
-  var menu = "";
+  var menu = itmMenuHTML(o);
+  return '<div class="ihead"><button class="iback" type="button" data-ia="back" aria-label="Back">‹</button><h2>Items in this outfit</h2></div><div class="igrid">'+tiles+'</div>'+menu;
+}
+function itmMenuHTML(o){
+  var menu = "", parts = outfitParts(o);
   if(itm.menu){
     var mp = parts.filter(function(x){ return x.id===itm.menu; })[0];
     if(mp){
@@ -1670,9 +1707,18 @@ function itmHTML(){
         '<button class="ghost" type="button" data-ia="shut">Cancel</button></div></div></div>';
     }
   }
-  return '<div class="ihead"><button class="iback" type="button" data-ia="back" aria-label="Back">‹</button><h2>Items in this outfit</h2></div><div class="igrid">'+tiles+'</div>'+menu;
+  return menu;
 }
-function itmPaint(){ var el = document.getElementById("itm"); if(!el) return; if(!itm.open){ el.hidden = true; el.innerHTML = ""; return; } var sy = el.scrollTop; el.innerHTML = itmHTML(); el.hidden = false; el.scrollTop = sy; }
+function itmMenuPaint(){
+  var h = document.getElementById("itmenu");
+  if(!h){ h = document.createElement("div"); h.id = "itmenu"; h.addEventListener("click", itmClick); document.body.appendChild(h); }
+  h.innerHTML = (!itm.open && itm.menu && itm.o)? itmMenuHTML(itm.o) : "";
+}
+function itmPaint(){
+  var el = document.getElementById("itm");
+  if(el){ if(!itm.open){ el.hidden = true; el.innerHTML = ""; } else { var sy = el.scrollTop; el.innerHTML = itmHTML(); el.hidden = false; el.scrollTop = sy; } }
+  itmMenuPaint();
+}
 function itmShow(o){
   if(!o) return; itm.o = o; itm.open = true; itm.menu = null; itmPaint();
   var b = document.querySelector("#itm .iback"); if(b) b.focus();
@@ -1685,7 +1731,8 @@ function itmClick(e){
   if(a==="shut"){ if(e.target!==t) return; itm.menu = null; itmPaint(); return; }
   if(a==="back"){ itmClose(); return; }
   if(a==="menu"){ itm.menu = id; itmPaint(); return; }
-  if(a==="fav"){ var fp = items.filter(function(x){ return x.id===id; })[0]; if(fp){ fp.favorite = !fp.favorite; save(); toast(fp.favorite? "Marked as a favorite." : "Removed from favorites."); } itm.menu = null; itmPaint(); return; }
+  if(a==="fav"){ var fp = items.filter(function(x){ return x.id===id; })[0]; if(fp){ fp.favorite = !fp.favorite; save(); toast(fp.favorite? "Marked as a favorite." : "Removed from favorites."); } itm.menu = null; itmPaint(); if(!itm.open){ var yy = window.pageYOffset || 0; render(); window.scrollTo(0, yy); } return; }
+  if(a==="addlayer"){ openLayerFor(id); return; }
   if(a==="tile"){ var pp = items.filter(function(x){ return x.id===id; })[0]; if(!pp) return; itmClose(); pvFromToday = true; tab = "closet"; pieceView = id; pvMax = 8; render(); window.scrollTo(0,0); return; }
   if(a==="swap"){
     var sp = o && outfitParts(o).filter(function(x){ return x.id===id; })[0], sl = sp? itmSlot(o, sp) : "";
@@ -1697,7 +1744,7 @@ function itmClick(e){
 }
 var itmEl = document.getElementById("itm");
 if(itmEl){ itmEl.addEventListener("click", itmClick); }
-if(document.addEventListener) document.addEventListener("keydown", function(e){ if(e.key==="Escape" && itm.open){ if(itm.menu){ itm.menu = null; itmPaint(); } else itmClose(); } });
+if(document.addEventListener) document.addEventListener("keydown", function(e){ if(e.key==="Escape" && (itm.open || itm.menu)){ if(itm.menu){ itm.menu = null; itmPaint(); } else itmClose(); } });
 /* ---- AI permission: ask once, before anything leaves this phone ---- */
 var AI_NOTE = "The stylist, photo reading, the buy check, the receipt check and trip help use an AI service (Anthropic's Claude). When you use one, the photo or note you chose, the names and details of the clothes it needs to look at, and your notes for the day are sent to it through our server so it can answer. If you connect Gmail to check purchase emails, the subject and opening lines of your Vinted and Poshmark emails are sent too. Our server passes it along and does not keep a copy. Your closet itself stays on this phone. You can turn AI off any time in Menu, Settings, AI and your data.";
 var aiConsentP = null;
@@ -3918,7 +3965,7 @@ function tuckTip(o){
 }
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
-    h += '<div class="topact"><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Show another</button></div>'+flatLay(o, true)+'<div class="actions itmrow"><button class="ghost" type="button" id="itmopen">See items in this outfit</button></div>';
+    h += '<div class="topact"><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Show another</button></div>'+slotLay(o);
     var stk = (o.stack && o.stack.length)? o.stack : null; var nph = outfitParts(o).filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under && !stk) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
     if(!stk && ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
@@ -3951,7 +3998,7 @@ function wireOutfit(o){
   if(!o) return; var sk = curSk;
   var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; resetPick(); render(); };
   var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
-  var io = document.getElementById("itmopen"); if(io) io.onclick = function(){ itmShow(o); };
+  var sl6 = document.querySelector(".slots"); if(sl6){ itm.o = o; sl6.addEventListener("click", itmClick); }
   var sw = document.getElementById("swap");
   Array.prototype.forEach.call(document.querySelectorAll("input.chg, .chg input"), function(cb){ cb.onchange = function(){ checks[cb.getAttribute("data-slot")] = cb.checked; if(sw) sw.disabled = !Object.keys(checks).some(function(k){return checks[k];}); }; });
   if(sw) sw.onclick = function(){
@@ -5318,7 +5365,7 @@ var TOUR = [
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
   {tab:"today", rel:"2026-12-09d", title:"Shuffle", body:"Not sure what to wear? Tap Shuffle near the top of Today. Fit Check picks a surprise outfit from your own closet that still fits the weather, the day and your rules, and tells you why it works. Tap again for another one. Like it? Swap, save or plan it like any other.", demo:"shuffle"},
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
-  {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"Under the outfit on Today, tap See items in this outfit. You get a clean grid of every piece. Tap one for its details, or tap the three dots to swap it or mark it a favorite. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
+  {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"The outfit on Today is six fixed tiles: Outerwear, Layer, Top, Undershirt, Bottoms and Shoes. Tap a tile for the piece details, or tap its three dots to swap it or mark it a favorite. A dashed tile is an empty spot. Tap it to add a layer there. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
   {tab:"today", rel:"2026-12-09i", title:"Tuck or untuck", body:"Under the outfit you will see a short Tuck or untuck note. It tells you if the top looks best tucked in or left out, and why. A shirt under a blazer gets tucked, a hoodie hangs loose, and shorts always go untucked.", demo:"items"},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Ask the stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
@@ -5352,7 +5399,7 @@ function tourDemoHTML(k){
   if(k==="plus") return '<div class="tdemo"><span class="tdplus">+</span></div>';
   if(k==="tabs") return '<div class="tdemo">'+chip("All",1)+chip("Tops")+chip("Pants")+chip("Shoes")+'</div>';
   if(k==="shuffle") return '<div class="tdemo">'+chip("Shuffle",1)+chip("Create an outfit")+'</div>';
-  if(k==="items") return '<div class="tdemo">'+chip("See items in this outfit",1)+chip("•••")+'</div>';
+  if(k==="items") return '<div class="tdemo">'+chip("•••",1)+chip("+ Add a layer")+'</div>';
   if(k==="create") return '<div class="tdemo">'+chip("Free")+chip("Category",1)+chip("Layout")+chip("Suggest")+'</div>';
   if(k==="layers") return '<div class="tdemo">'+chip("1 Tee")+chip("2 Shirt",1)+chip("3 Sweater")+chip("4 Vest")+chip("5 Coat")+'</div>';
   if(k==="dayplan") return '<div class="tdemo">'+chip("Today")+chip("Wed",1)+chip("Thu")+chip("Plan for Wed",1)+'</div>';
@@ -5492,6 +5539,10 @@ var RELEASES = [
   {id:"2026-12-18a", items:[
     ["Pick any color, by name","Tap Pick from photo, then tap the fabric. Fit Check names that exact shade in words, like dusty teal, and keeps it. Or tap Custom color to choose your own."],
     ["Six new swatches","Teal, Khaki, Camel, Light blue, Forest green and Lavender, plus Charcoal, Rust, Mustard and Maroon from before."]
+  ]},
+  {id:"2026-12-18b", items:[
+    ["Six fixed tiles on every outfit","Outerwear, Layer, Top, Undershirt, Bottoms and Shoes always sit in the same place. Each tile has its own three-dot menu to swap a piece, see details or mark a favorite. The separate See items button is gone."],
+    ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
