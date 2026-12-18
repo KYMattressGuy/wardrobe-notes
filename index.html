@@ -1595,60 +1595,69 @@ function findPiece(list, str){
 }
 function stylistSwaps(text, o){
   var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store"); });
-  var cur = ["top","mid","outer","bottom","shoes"].map(function(k){ return [k, o[k]]; }).filter(function(r){ return r[1]; });
-  var curList = cur.map(function(c){ return c[1]; });
+  var L = layerList(o), curList = L.slice(); if(o.bottom) curList.push(o.bottom); if(o.shoes) curList.push(o.shoes);
   var out = [];
+  function has(list, q){ return list.some(function(x){ return x.id===q.id; }); }
   function add(inn, outP){
-    if(!inn) return; var slot = slotOf(inn);
-    if(outP){ var hit = cur.filter(function(c){ return c[1].id===outP.id; })[0]; if(hit && inn.cat==="top" && outP.cat==="top" && (isUnderish(inn) || slotOf(inn)==="top")) slot = hit[0]; if(!hit || hit[0]!==slot) return; }
-    else if(isUnderish(inn) && !o.under) slot = "under";
-    else if(o[slot]) return;
-    if(outP && outP.id===inn.id) return;
-    out.push({slot:slot, out:outP||null, inn:inn});
+    if(!inn || (outP && outP.id===inn.id)) return;
+    if(inn.cat==="bottom" || inn.cat==="shoes"){
+      var cu = o[inn.cat]; if(outP && (!cu || cu.id!==outP.id)) return; if(cu && cu.id===inn.id) return;
+      out.push({slot:inn.cat, out:cu||null, inn:inn}); return;
+    }
+    if(inn.cat!=="top" && inn.cat!=="outer") return;
+    if(has(L, inn)) return;
+    if(outP && !has(L, outP)) return;
+    out.push({slot:"layer", out:outP||null, inn:inn});
   }
   var m = /SWAPS:\s*(\[[\s\S]*\])/i.exec(text||""), arr = null;
   if(m){ try{ arr = JSON.parse(m[1]); }catch(e){ arr = null; } }
   if(Array.isArray(arr)){
     arr.slice(0,2).forEach(function(r){
-      var inn = findPiece(pool, r && r.in), on = String((r && r.out)||"").trim();
+      var inn = findPiece(pool, r && (r["in"] || r.add || r.to)), on = String((r && (r.out || r.from || r.replace))||"").trim();
       var outP = (on && on.toLowerCase()!=="none")? findPiece(curList, on) : null;
       if(on && on.toLowerCase()!=="none" && !outP) return;
       add(inn, outP);
     });
   }
   if(!out.length){
-    /* Fallback: read the written SWAP line, such as "Replace A with B" or "Swap A for B" */
+    /* Fallback: read the written SWAP line, such as "Replace A with B", "Swap A for B" or "Add C" */
     var sm = /SWAP:\s*([^\n]+(?:\n(?!\s*\n|\s*SWAPS:)[^\n]+)*)/i.exec(text||"");
     if(sm){
       var line = sm[1].trim().replace(/\.$/,"");
       if(!/^none\b/i.test(line)){
         var parts = line.replace(/^(replace|swap|change|trade)\s+/i,"").split(/\s+(?:with|for|to|by)\s+/i);
-        if(parts.length>=2){ add(findPiece(pool, parts[1]), findPiece(curList, parts[0])); }
-        else { var ad = /^add\s+(.+)$/i.exec(line); if(ad) add(findPiece(pool, ad[1]), null); }
+        if(parts.length>=2){ add(findPiece(pool, parts[1].replace(/\s+(as|instead|under|over|in)\b[\s\S]*$/i,"")), findPiece(curList, parts[0])); if(!out.length) add(findPiece(pool, parts[1]), findPiece(curList, parts[0])); }
+        else { var ad = /^add\s+(.+)$/i.exec(line); if(ad) add(findPiece(pool, ad[1].replace(/\s+(as|instead|under|over|in)\b[\s\S]*$/i,"")), null); }
       }
     }
   }
-  var seen = {}; return out.filter(function(w){ if(seen[w.slot]) return false; seen[w.slot] = 1; return true; });
+  var seen = {}; return out.filter(function(w){ var k = w.slot==="layer"? "L"+(w.out? w.out.id : "+"+w.inn.id) : w.slot; if(seen[k]) return false; seen[k] = 1; return true; }).slice(0,2);
+}
+/* Did the stylist suggest a change at all? Used to tell you when a suggestion could not be matched to a piece. */
+function stylistWantsChange(text){
+  var a = /SWAPS:\s*(\[[\s\S]*\])/i.exec(text||""); if(a){ try{ var j = JSON.parse(a[1]); if(Array.isArray(j)) return j.length>0; }catch(e){} }
+  var w = /SWAP:\s*([^\n]+)/i.exec(text||""); return !!(w && !/^\s*none\b/i.test(w[1]));
 }
 function applyStylistSwaps(o, list){
-  var n = copyOutfit(o);
-  list.forEach(function(w){ n[w.slot] = w.inn; });
-  if(o.stack && o.stack.length){
-    var SL = o.stack.slice();
-    list.forEach(function(w){
-      if(["under","top","mid","outer"].indexOf(w.slot)<0) return;
-      var a = o[w.slot], b = w.inn, ix = a? SL.indexOf(a) : -1;
-      if(ix>=0){ if(b) SL[ix] = b; else SL.splice(ix,1); }
-      else if(b){ if(w.slot==="under") SL.unshift(b); else { var oi = o.outer? SL.indexOf(o.outer) : -1; SL.splice(oi<0? SL.length : oi, 0, b); } }
-    });
-    if(!restack(n, SL)){ n.stack = null; n.extras = []; }
+  var n = copyOutfit(o), M = layerList(o), layered = false;
+  list.forEach(function(w){
+    if(w.slot==="layer"){
+      layered = true;
+      var ix = -1; if(w.out) M.forEach(function(x,k){ if(x.id===w.out.id) ix = k; });
+      if(ix>=0) M[ix] = w.inn; else M.splice(defaultPos(M, w.inn), 0, w.inn);
+    } else n[w.slot] = w.inn;
+  });
+  if(layered){
+    if(!restack(n, M)){ toast("That change would leave the outfit with no top, so I left it alone."); return; }
+    if(o.fromLook) n.fromLook = o.fromLook;
   }
   var r = scoreOutfit(n, ctx); n.score = r.score; n.why = r.why; n.warn = r.warn; n.bent = r.bent;
   var prevO = o; resetPick(); custom = n; fixUndo = {prev:prevO, nk:outfitKey(n), n:list.length}; render();
-  toast("Applied the stylist's change"+(list.length>1? "s" : "")+". Tap Ask the stylist to review the new outfit.");
+  toast("Applied the stylist's change"+(list.length>1? "s" : "")+". Tap Stylist to review the new outfit.");
 }
 function stylistFixHTML(o){
   if(fixUndo && outfitKey(o)===fixUndo.nk) return '<p class="hint fixdone">Done. '+(fixUndo.n>1? "The stylist's changes are" : "The stylist's change is")+' in. <button class="ghost" type="button" id="sundo">Undo</button></p>';
+  if(stylist.miss && !stylist.busy && stylist.key===outfitKey(o) && (!stylist.swaps || !stylist.swaps.length)) return '<p class="hint">The stylist suggested a change, but I could not match it to the pieces in your closet. Tap a tile and choose Swap this piece, or Add a layer, to try it by hand.</p>';
   if(!stylist.swaps || !stylist.swaps.length || stylist.busy || stylist.key!==outfitKey(o)) return "";
   var list = stylist.swaps;
   var says = list.map(function(w){ return w.out? "swap "+esc(w.out.name)+" for "+esc(w.inn.name) : "add "+esc(w.inn.name); }).join(", then ");
@@ -1695,7 +1704,7 @@ function askStylist(o, sk){
     "WHY: two or three short sentences on what works or what is off (color, proportion, warmth, dress level).\n"+
     "SWAP: only if you would change something, name the exact closet piece to swap in and for which piece. Use names exactly as listed. Otherwise write 'None'.\n"+
     "Last, on its own final line, write SWAPS: followed by a JSON list of at most 2 changes, for example SWAPS: [{\"out\":\"exact name of the piece in the app's pick\",\"in\":\"exact name of the closet piece to swap in\"}]. Use \"none\" for out to add a layer the pick lacks. Write SWAPS: [] if you would change nothing.";
-  stylist.key = outfitKey(o); stylist.text = ""; stylist.swaps = []; stylist.busy = true;
+  stylist.key = outfitKey(o); stylist.text = ""; stylist.swaps = []; stylist.miss = false; stylist.busy = true;
   stylist.ctl = new AbortController();
   var key = stylist.key;
   stylOpen = true; paintStylist(o);
@@ -1703,7 +1712,7 @@ function askStylist(o, sk){
   var ak = document.getElementById("ask"); if(ak){ ak.textContent = "Thinking…"; ak.disabled = true; }
   function done(){ stylist.busy = false; var b = document.getElementById("ask"); if(b){ b.textContent = "Stylist"; b.disabled = false; } }
   sampleFn(prompt, {modelTier:"default", signal:stylist.ctl.signal, onText:function(u){ if(stylist.key===key){ stylist.text = u.text; var e = document.getElementById("stylist"); if(e){ e.hidden = false; e.textContent = stylistClean(u.text); stylSync(o); } } }})
-    .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); stylist.swaps = stylistSwaps(r.text, o); } done(); paintStylist(o); })
+    .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); stylist.swaps = stylistSwaps(r.text, o); stylist.miss = !stylist.swaps.length && stylistWantsChange(r.text); } done(); paintStylist(o); })
     .catch(function(e){
       var msg = ({not_granted:"AI is off. You can turn it on in Menu, Settings, AI and your data.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
       if(msg===undefined) msg = "The stylist could not answer right now. Try again.";
