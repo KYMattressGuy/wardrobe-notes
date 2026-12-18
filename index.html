@@ -1449,10 +1449,9 @@ function slotLay(o){
     }
     var tk = (p.photo && p.cut)? trimKey(p) : ""; if(tk) trimCutout(p);
     var st = p.photo? "background-image:url('"+((tk && trimCache[tk])? trimCache[tk] : p.photo)+"')" : shapeStyle(p), more = (k==="mid" && sm.extra>0)? ' <span class="smore">+'+sm.extra+' more</span>' : "";
-    return '<div class="otile'+(p.photo? "" : " np")+'"'+(tk? ' data-tk="'+esc(tk)+'"' : "")+' style="'+st+'" role="group" aria-label="'+lbl+': '+esc(p.name)+'"><span class="slbl">'+lbl+more+'</span>'+
-      '<button class="itap" type="button" data-ia="tile" data-v="'+esc(p.id)+'" aria-label="'+esc(p.name)+', see details"></button>'+
-      (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+
-      '<button class="imore" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'">•••</button></div>';
+    return '<div class="otile'+(p.photo? "" : " np")+'"'+(tk? ' data-tk="'+esc(tk)+'"' : "")+' style="'+st+'" role="group" aria-label="'+lbl+': '+esc(p.name)+'">'+(more? '<span class="slbl">'+more+'</span>' : "")+
+      '<button class="itap" type="button" data-ia="menu" data-v="'+esc(p.id)+'" aria-haspopup="dialog" aria-label="'+lbl+': '+esc(p.name)+'. Options"></button>'+
+      (p.favorite? '<span class="star" aria-hidden="true">★</span>' : "")+(p.photo? "" : '<b class="nm">'+esc(p.name)+'</b>')+'</div>';
   }).join("");
   return '<div class="slots">'+cells+'</div>';
 }
@@ -5402,7 +5401,7 @@ var TOUR = [
   {tab:"today", title:"Today: outfits to swipe", body:"The top of Today is a row of outfit ideas. Swipe sideways to look through them and tap one to choose it. Tap I wore this to log it. Your Weather box, once you pick a town, makes the ideas fit the day.", demo:"swipe"},
   {tab:"today", rel:"2026-12-09d", title:"Shuffle", body:"Not sure what to wear? Tap Shuffle near the top of Today. Fit Check picks a surprise outfit from your own closet that still fits the weather, the day and your rules, and tells you why it works. Tap again for another one. Like it? Swap, save or plan it like any other.", demo:"shuffle"},
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
-  {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"The outfit on Today is six fixed tiles in two rows of three: Outerwear, Layer and Top, then Undershirt, Bottoms and Shoes. Tap a tile for the piece details, or tap its three dots to swap it or mark it a favorite. A dashed tile is an empty spot. Tap it to add a layer there. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
+  {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"The outfit on Today is six fixed tiles in two rows of three: Outerwear, Layer and Top, then Undershirt, Bottoms and Shoes. Tap a picture and a menu opens: swap it, see its details, mark it a favorite or remove the layer. A dashed tile is an empty spot. Tap it to add a layer there. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
   {tab:"today", rel:"2026-12-09i", title:"Tuck or untuck", body:"Under the outfit you will see a short Tuck or untuck note. It tells you if the top looks best tucked in or left out, and why. A shirt under a blazer gets tucked, a hoodie hangs loose, and shorts always go untucked.", demo:"items"},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
@@ -5436,7 +5435,7 @@ function tourDemoHTML(k){
   if(k==="plus") return '<div class="tdemo"><span class="tdplus">+</span></div>';
   if(k==="tabs") return '<div class="tdemo">'+chip("All",1)+chip("Tops")+chip("Pants")+chip("Shoes")+'</div>';
   if(k==="shuffle") return '<div class="tdemo">'+chip("Shuffle",1)+chip("Create an outfit")+'</div>';
-  if(k==="items") return '<div class="tdemo">'+chip("•••",1)+chip("+ Add a layer")+'</div>';
+  if(k==="items") return '<div class="tdemo">'+chip("Tap a piece",1)+chip("+ Add a layer")+'</div>';
   if(k==="create") return '<div class="tdemo">'+chip("Free")+chip("Category",1)+chip("Layout")+chip("Suggest")+'</div>';
   if(k==="layers") return '<div class="tdemo">'+chip("1 Tee")+chip("2 Shirt",1)+chip("3 Sweater")+chip("4 Vest")+chip("5 Coat")+'</div>';
   if(k==="dayplan") return '<div class="tdemo">'+chip("Today")+chip("Wed",1)+chip("Thu")+chip("Plan for Wed",1)+'</div>';
@@ -5580,8 +5579,8 @@ var RELEASES = [
   {id:"2026-12-18b", items:[
     ["Six fixed tiles on every outfit","Outerwear, Layer, Top, Undershirt, Bottoms and Shoes always sit in the same place. Each tile has its own three-dot menu to swap a piece, see details or mark a favorite. The separate See items button is gone."],
     ["Less scrolling on Today","The six outfit tiles now sit three across, so the outfit takes about half the height. Save, Plan, Stylist and + Layer share one row, and the extra cards (another day, weather, favorites, plan ahead, ask a friend) are tucked into one More row. Tap it to open them. On Shop, the type and kind choices are now one swipeable row."],
-      ["Bigger pictures in the tiles","Photos now fill their tiles as much as they can and sit at the bottom. Cut-out photos are zoomed in so the piece itself fills the tile."],
-      ["Remove a layer from the outfit","Tap the ••• on an outerwear, layer, top or undershirt tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
+      ["Bigger pictures in the tiles","Photos now fill their tiles as much as they can and sit at the bottom. Tap a picture to open its menu (swap, details, favorite). The label only shows on empty tiles. Cut-out photos are zoomed in so the piece itself fills the tile."],
+      ["Remove a layer from the outfit","Tap a tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
 ];
