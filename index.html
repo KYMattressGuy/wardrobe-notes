@@ -1703,6 +1703,7 @@ function itmMenuHTML(o){
       menu = '<div class="imenu" data-ia="shut"><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="imt"><div class="mkgrab"></div><h2 id="imt">'+esc(mp.name)+'</h2><div class="stk">'+
         (slot? '<button class="primary" type="button" data-ia="swap" data-v="'+esc(mp.id)+'">Swap this piece</button>' : "")+
         '<button class="ghost" type="button" data-ia="tile" data-v="'+esc(mp.id)+'">See details</button>'+
+        (layerList(o).length>1 && layerList(o).indexOf(mp)>-1? '<button class="ghost" type="button" data-ia="rmlayer" data-v="'+esc(mp.id)+'">Remove this layer</button>' : "")+
         '<button class="ghost" type="button" data-ia="fav" data-v="'+esc(mp.id)+'">'+(mp.favorite? "Remove from favorites" : "Mark as a favorite")+'</button>'+
         '<button class="ghost" type="button" data-ia="shut">Cancel</button></div></div></div>';
     }
@@ -1733,6 +1734,11 @@ function itmClick(e){
   if(a==="menu"){ itm.menu = id; itmPaint(); return; }
   if(a==="fav"){ var fp = items.filter(function(x){ return x.id===id; })[0]; if(fp){ fp.favorite = !fp.favorite; save(); toast(fp.favorite? "Marked as a favorite." : "Removed from favorites."); } itm.menu = null; itmPaint(); if(!itm.open){ var yy = window.pageYOffset || 0; render(); window.scrollTo(0, yy); } return; }
   if(a==="addlayer"){ openLayerFor(id); return; }
+  if(a==="rmlayer"){
+    itm.menu = null; itmPaint(); if(!o) return;
+    var M = layerList(o), ix = -1; M.forEach(function(x,i){ if(x.id===id) ix = i; });
+    if(ix<0) return; M.splice(ix,1); applyStack(o, M, "Layer removed."); return;
+  }
   if(a==="tile"){ var pp = items.filter(function(x){ return x.id===id; })[0]; if(!pp) return; itmClose(); pvFromToday = true; tab = "closet"; pieceView = id; pvMax = 8; render(); window.scrollTo(0,0); return; }
   if(a==="swap"){
     var sp = o && outfitParts(o).filter(function(x){ return x.id===id; })[0], sl = sp? itmSlot(o, sp) : "";
@@ -5551,6 +5557,7 @@ var RELEASES = [
   {id:"2026-12-18b", items:[
     ["Six fixed tiles on every outfit","Outerwear, Layer, Top, Undershirt, Bottoms and Shoes always sit in the same place. Each tile has its own three-dot menu to swap a piece, see details or mark a favorite. The separate See items button is gone."],
     ["Less scrolling on Today","The six outfit tiles now sit three across, so the outfit takes about half the height. Save, Plan, Stylist and + Layer share one row, and the extra cards (another day, weather, favorites, plan ahead, ask a friend) are tucked into one More row. Tap it to open them. On Shop, the type and kind choices are now one swipeable row."],
+      ["Remove a layer from the outfit","Tap the ••• on an outerwear, layer, top or undershirt tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
 ];
