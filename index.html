@@ -646,11 +646,11 @@ var CATS = [
 ];
 var COLORS = [
   {id:"black", hex:"#222428", neutral:true}, {id:"white", hex:"#f3f2ee", neutral:true},
-  {id:"gray", hex:"#9a9da3", neutral:true}, {id:"navy", hex:"#27385c", neutral:true},
+  {id:"gray", hex:"#9a9da3", neutral:true}, {id:"charcoal", hex:"#3f434a", neutral:true}, {id:"navy", hex:"#27385c", neutral:true},
   {id:"tan", hex:"#c4a679", neutral:true}, {id:"denim", hex:"#4f6d94", neutral:true},
   {id:"olive", hex:"#6b7040", neutral:false}, {id:"red", hex:"#b5382f", neutral:false},
   {id:"green", hex:"#2f7a52", neutral:false}, {id:"blue", hex:"#2e6fd1", neutral:false},
-  {id:"orange", hex:"#d9772b", neutral:false}, {id:"purple", hex:"#6c4a9c", neutral:false},
+  {id:"orange", hex:"#d9772b", neutral:false}, {id:"rust", hex:"#a34a28", neutral:false}, {id:"mustard", hex:"#c99a1d", neutral:false}, {id:"purple", hex:"#6c4a9c", neutral:false},
   {id:"brown", hex:"#6b4a33", neutral:true}, {id:"cream", hex:"#e9dfc8", neutral:true},
   {id:"burgundy", hex:"#6e1f2e", neutral:false}, {id:"pink", hex:"#d49a96", neutral:false}, {id:"multi", hex:"#8f7bb0", neutral:false}, {id:"unknown", hex:"#b9bdc6", neutral:true}
 ];
@@ -908,7 +908,7 @@ var CONTEXTS = [
 ];
 function dressyWhere(w){ return w==="client" || w==="dinner" || w==="worship"; }
 var PATTERNED = {plaid:1, stripe:1, print:1, geometric:1, graphic:1, herringbone:1};
-var LEAN = {cream:1, burgundy:1, brown:1, tan:1, olive:1, black:1, gray:1};
+var LEAN = {cream:1, burgundy:1, brown:1, tan:1, olive:1, black:1, gray:1, charcoal:1, rust:1, mustard:1};
 function ctxInfo(id){ return CONTEXTS.filter(function(x){return x.id===id;})[0] || CONTEXTS[0]; }
 function targetFormal(c){ var t = ((c.where==="client" && c.dressier)? 2.8 : ctxInfo(c.where).formal) + ((c.hints && c.hints.formalShift) || 0); if(c.mate && c.mate.formal) t = t*0.6 + c.mate.formal*0.4; return t; }
 function isTee(p){ return /\btee\b/i.test(p.name); }
@@ -933,7 +933,7 @@ var ERAS = {
   harlem:{label:"Harlem Renaissance", blurb:"Dapper and bold, 1920s and 30s. Tailored wool and vests in navy, burgundy, forest green, camel and cream, with stripes and herringbone welcome, a high-waisted line and a polished shoe.", pal:["navy","burgundy","green","tan","cream","brown","gray","white","black"], palW:1.5, lean:0.8, pat:-0.4, contrast:"mid", fit:{fitted:0.3, relaxed:-0.3}, tex:["wool","flannel","camel hair","twill","cotton","knit"], lift:0.6},
   fifties:{label:"1950s", blurb:"Clean-cut and tailored. Crisp whites, navy and gray, wool and knits, fitted lines and a collar on everything.", pal:["navy","gray","white","cream","tan","burgundy","brown"], palW:1.4, lean:0.3, pat:0.6, contrast:"mid", fit:{fitted:0.3, relaxed:-0.5}, tex:["wool","cotton","knit"], lift:0.5},
   sixties:{label:"1960s Mod", blurb:"Slim and sharp. Black, white and navy with a bit of red or blue, stripes welcome, close fit.", pal:["black","white","navy","gray","blue","red"], palW:1.5, lean:0, pat:-0.3, contrast:"high", fit:{fitted:0.6, relaxed:-0.7}, tex:["wool","cotton"], lift:0.3},
-  seventies:{label:"1970s", blurb:"Warm and a little groovy. Brown, rust, olive, cream and denim, suede and flannel, a relaxed easy shape.", pal:["brown","tan","olive","burgundy","orange","cream","denim","green"], palW:1.8, lean:1.2, pat:-0.4, contrast:null, fit:{relaxed:0.3}, tex:["suede","flannel","denim","knit","twill"], lift:-0.2},
+  seventies:{label:"1970s", blurb:"Warm and a little groovy. Brown, rust, olive, cream and denim, suede and flannel, a relaxed easy shape.", pal:["brown","tan","olive","burgundy","orange","rust","mustard","cream","denim","green"], palW:1.8, lean:1.2, pat:-0.4, contrast:null, fit:{relaxed:0.3}, tex:["suede","flannel","denim","knit","twill"], lift:-0.2},
   eighties:{label:"1980s", blurb:"Bold and bright. Strong colors, big easy shapes, polos and pastels, with a power neutral to anchor it.", pal:["red","blue","pink","purple","green","white","black","navy"], palW:1.2, lean:-0.4, pat:-0.5, contrast:"high", fit:{relaxed:0.3}, tex:["cotton","synthetic"], lift:0},
   nineties:{label:"1990s", blurb:"Baggy and laid-back. Denim, flannel and graphic tees in a muted palette, relaxed fit.", pal:["denim","black","gray","olive","white","burgundy","navy","green"], palW:1.4, lean:0.4, pat:-0.2, contrast:"low", fit:{relaxed:0.6, fitted:-0.6}, tex:["flannel","denim","cotton","knit"], lift:-0.5},
   hiphop90:{label:"90s Hip-Hop", blurb:"Big and bold. Baggy denim, oversized tees and sweatshirts, puffer jackets, color blocking, and boots or chunky sneakers.", pal:["denim","black","white","red","blue","green","gray","tan","orange","navy"], palW:1.2, lean:-0.2, pat:-0.4, contrast:"high", fit:{relaxed:0.7, fitted:-0.7}, tex:["denim","cotton","fleece","nylon","synthetic","leather"], lift:-0.6},
@@ -1167,7 +1167,7 @@ function scoreOutfit(o, c){
   if(bl>=1 && Object.keys(fams).length===1 && Object.keys(vcol).length>=2 && Object.keys(fabs).length>=2){ bent.push("Tonal: shades of one color family ("+Object.keys(vcol).join(", ")+")"); }
   /* style mode: palette, contrast, fit and texture lean */
   var vis = parts.filter(function(p){ return o.shoes!==p; });
-  if(md.pal.length && vis.length){ var inPal = vis.filter(function(p){ return md.pal.indexOf(p.color)>=0; }).length, share = inPal/vis.length; s += md.palW*(share-0.5); if(share===1) why.push("Stays in the "+md.label+" palette"); else if(share<0.4) warn.push("Off the "+md.label+" palette"); }
+  if(md.pal.length && vis.length){ var inPal = vis.filter(function(p){ return palHas(md.pal, p.color); }).length, share = inPal/vis.length; s += md.palW*(share-0.5); if(share===1) why.push("Stays in the "+md.label+" palette"); else if(share<0.4) warn.push("Off the "+md.label+" palette"); }
   var cT = o.top && colorL(o.top.color), cB = o.bottom && colorL(o.bottom.color);
   if(typeof cT==="number" && typeof cB==="number"){ var dL = Math.abs(cT-cB);
     if(md.contrast==="high"){ if(dL>=35){ s += 0.8; why.push("High contrast, crisp"); } else if(dL<15) s -= 0.6; }
@@ -1195,7 +1195,7 @@ function scoreOutfit(o, c){
   return {score:s, why:why.slice(0,5), warn:warn.slice(0,2), bent:bent.slice(0,2)};
 }
 
-var FAMILY = {navy:"blue", denim:"blue", blue:"blue", black:"dark", gray:"dark", brown:"earth", tan:"earth", cream:"earth", olive:"earth", burgundy:"wine", red:"wine", green:"green", orange:"warm", pink:"wine", purple:"purple", white:"light", multi:"multi", unknown:"unknown"};
+var FAMILY = {navy:"blue", denim:"blue", blue:"blue", black:"dark", gray:"dark", charcoal:"dark", rust:"warm", mustard:"warm", brown:"earth", tan:"earth", cream:"earth", olive:"earth", burgundy:"wine", red:"wine", green:"green", orange:"warm", pink:"wine", purple:"purple", white:"light", multi:"multi", unknown:"unknown"};
 function shoeKind(p){ if(!p) return "none"; if(/sneaker|XC4/i.test(p.name)) return "sneaker"; if(/loafer|slip-on/i.test(p.name)) return "loafer"; return "boot"; }
 function pickSock(o, c){
   var socks = items.filter(function(x){ return x.cat==="socks" && status(x)==="own"; });
@@ -1859,10 +1859,11 @@ function guessCat(t){
   if(/sock/.test(t)) return "socks";
   return "top";
 }
-var COLOR_WORDS = {charcoal:"gray", grey:"gray", slate:"gray", oatmeal:"cream", ivory:"cream", ecru:"cream", camel:"tan", khaki:"tan", sand:"tan", stone:"tan", wine:"burgundy", maroon:"burgundy", oxblood:"burgundy", cognac:"brown", chocolate:"brown", espresso:"brown", tobacco:"brown", forest:"green", sage:"olive", rust:"orange", indigo:"denim"};
+var COLOR_WORDS = {grey:"gray", slate:"gray", graphite:"charcoal", oatmeal:"cream", ivory:"cream", ecru:"cream", camel:"tan", khaki:"tan", sand:"tan", stone:"tan", wine:"burgundy", maroon:"burgundy", oxblood:"burgundy", cognac:"brown", chocolate:"brown", espresso:"brown", tobacco:"brown", forest:"green", sage:"olive", terracotta:"rust", brick:"rust", copper:"rust", ochre:"mustard", gold:"mustard", golden:"mustard", indigo:"denim"};
 function guessColor(t){
   t = String(t).toLowerCase();
   if(/\boff[- ]?white\b|\bnatural\b|\bbone\b/.test(t)) return "cream";
+  if(/\bcharcoal\b|\bdark gr[ae]y\b|\bgraphite\b/.test(t)) return "charcoal";
   var word = Object.keys(COLOR_WORDS).filter(function(w){ return new RegExp("\\b"+w+"\\b").test(t); })[0];
   var direct = COLORS.filter(function(c){ return c.id!=="unknown" && c.id!=="multi" && new RegExp("\\b"+c.id+"\\b").test(t); })[0];
   return direct? direct.id : (word? COLOR_WORDS[word] : "unknown");
@@ -1989,7 +1990,7 @@ function wireNote(){
 }
 
 /* ---- Match my companion: what the person beside you is wearing becomes a color and dress-level guide ---- */
-var mateDraft = null, mateBusy = false, matePhoto = "", MATE_COLORS = ["black","white","gray","navy","tan","denim","olive","red","green","blue","orange","purple","brown","cream","burgundy","pink"];
+var mateDraft = null, mateBusy = false, matePhoto = "", MATE_COLORS = ["black","white","gray","navy","tan","denim","olive","red","green","blue","orange","rust","mustard","purple","brown","cream","burgundy","pink","charcoal"];
 function mateClean(r){
   var cols = (Array.isArray(r.colors)? r.colors : []).map(function(x){ x = String(x).toLowerCase().trim(); return MATE_COLORS.indexOf(x)>=0? x : (COLOR_WORDS[x] || null); }).filter(Boolean);
   cols = cols.filter(function(c,i){ return cols.indexOf(c)===i; }).slice(0,4);
@@ -2060,6 +2061,8 @@ function wireMate(){
   var c = document.getElementById("mateclear"); if(c) c.onclick = clearMate;
 }
 /* score an outfit against the companion: dress level is handled in targetFormal; here is color */
+var PAL_ALIAS = {charcoal:["gray","black"], rust:["orange","burgundy"], mustard:["orange","tan"]};
+function palHas(pal, c){ if(pal.indexOf(c)>=0) return true; var a = PAL_ALIAS[c]; if(a) for(var i=0;i<a.length;i++) if(pal.indexOf(a[i])>=0) return true; return false; }
 function mateScore(parts, m, why, warn){
   var s = 0; if(!m || !m.colors || !m.colors.length) return 0;
   var mc = m.colors, mloud = mc.filter(function(c){ return !isNeutral(c); });
@@ -4006,7 +4009,7 @@ function basicRequest(text, cur){
     var m = pool.filter(g[1]); if(!m.length){ missing.push(g[0].source.split("|")[0].replace(/[\\()?]/g,"")); return; }
     m.forEach(function(x){ var k = slotOf(x); req[k] = req[k] || []; if(req[k].indexOf(x.id)<0) req[k].push(x.id); });
   });
-  var cw = (t.replace(/grey/g,"gray").match(/\b(black|white|gray|navy|tan|denim|olive|red|green|blue|orange|purple|brown|cream|burgundy|pink)\b/)||[])[1];
+  var cw = (t.replace(/grey/g,"gray").match(/\b(black|white|gray|navy|tan|denim|olive|red|green|blue|orange|rust|mustard|charcoal|purple|brown|cream|burgundy|pink)\b/)||[])[1];
   if(hit && cw){
     var cut = false;
     Object.keys(req).forEach(function(k){ var f = req[k].filter(function(id){ var x = items.filter(function(y){ return y.id===id; })[0]; return x && x.color===cw; }); if(f.length) req[k] = f; else { delete req[k]; cut = true; } });
@@ -5134,7 +5137,7 @@ function palette(){
   var cnt = {};
   items.forEach(function(x){ if(status(x)!=="own" || x.uniform || x.cat==="socks" || x.cat==="belt") return; var k = x.color; if(!k || k==="unknown" || k==="multi") return; cnt[k] = (cnt[k]||0)+1; });
   var rank = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; });
-  var skip = {white:1, cream:1, black:1, gray:1};
+  var skip = {white:1, cream:1, black:1, gray:1, charcoal:1};
   var accents = rank.filter(function(k){ return !skip[k]; });
   var a1 = accents[0] || "brown", a2 = accents[1] || "tan";
   var deepL = rank.filter(function(k){ return k!==a1 && lumC(colorHex(k)) < 0.12; }).sort(function(a,b){ return lumC(colorHex(a))-lumC(colorHex(b)); });
