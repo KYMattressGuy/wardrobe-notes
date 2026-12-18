@@ -1759,7 +1759,7 @@ function itmClick(e){
   if(a==="rmlayer"){
     itm.menu = null; itmPaint(); if(!o) return;
     var M = layerList(o), ix = -1; M.forEach(function(x,i){ if(x.id===id) ix = i; });
-    if(ix<0) return; M.splice(ix,1); applyStack(o, M, "Layer removed."); return;
+    if(ix<0) return; keepDrop(M[ix]); M.splice(ix,1); applyStack(o, M, "Layer removed."); return;
   }
   if(a==="tile"){ var pp = items.filter(function(x){ return x.id===id; })[0]; if(!pp) return; itmClose(); pvFromToday = true; tab = "closet"; pieceView = id; pvMax = 8; render(); window.scrollTo(0,0); return; }
   if(a==="swap"){
@@ -3843,6 +3843,25 @@ function restack(oc, list){
   oc.extras = after.filter(function(p){ return p!==mid; });
   oc.stack = list.slice(); oc.userLayers = true; return true;
 }
+/* Layers you asked for stay filled. If you added outerwear (or a sweater, or an undershirt) to an outfit, Shuffle and Another pick fresh outfits and put a fitting one of that kind back in. */
+var keepKinds = {};
+function layerKindOf(p){ return kindMatch(p,"outer")? "outer" : kindMatch(p,"under")? "under" : kindMatch(p,"mid")? "mid" : ""; }
+function keepAdd(p){ var k = p && layerKindOf(p); if(k) keepKinds[k] = true; }
+function keepDrop(p){ var k = p && layerKindOf(p); if(k) delete keepKinds[k]; }
+function keepPass(o){
+  if(!o) return o; var ks = Object.keys(keepKinds); if(!ks.length) return o;
+  var cur = o, missed = [];
+  ks.forEach(function(k){
+    if(layerList(cur).some(function(p){ return kindMatch(p,k); })) return;
+    var rows = layerCands(cur, null).filter(function(c){ return kindMatch(c.p,k); });
+    if(!rows.length){ missed.push(LAYER_KIND_LABEL[k]); return; }
+    var good = rows.filter(function(c){ return !c.o.warn.some(function(w){ return !LAYER_WARN.test(w); }); }), c = (good.length? good : rows)[0];
+    var oc = copyOutfit(cur); if(!restack(oc, stackWith(cur, c.p, c.pos))) return; rescoreOutfit(oc); if(cur.fromLook) oc.fromLook = cur.fromLook; cur = oc;
+  });
+  if(missed.length) toast("You have no "+missed[0].split(" (")[0]+" left to add here.");
+  return cur;
+}
+function nextPick(){ resetPick(); var l = suggestions(ctx), b = l.length? l[rank % l.length] : null, oc = keepPass(b); if(b && oc!==b) custom = oc; }
 function stackWith(o, p, pos){ var L = layerList(o); L.splice(Math.max(0, Math.min(pos, L.length)), 0, p); return L; }
 function shortName(p){ var n = String(p.name||""); return n.length>26? n.slice(0,25)+"…" : n; }
 function posLabel(L, i){
@@ -3962,10 +3981,10 @@ function wireLayerInner(o, paint){
     if(j<0 || j>=M.length) return; var t = M[i]; M[i] = M[j]; M[j] = t; applyStack(o, M);
   }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-lrm]"), function(b){ b.onclick = function(){
-    var i = +b.getAttribute("data-lrm"), M = layerList(o); M.splice(i,1); applyStack(o, M, "Layer removed.");
+    var i = +b.getAttribute("data-lrm"), M = layerList(o); keepDrop(M[i]); M.splice(i,1); applyStack(o, M, "Layer removed.");
   }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-la]"), function(b){ b.onclick = function(){
-    var c = layerCands(o, pos)[+b.getAttribute("data-la")]; if(c) applyStack(o, stackWith(o, c.p, c.pos), "Layer added.");
+    var c = layerCands(o, pos)[+b.getAttribute("data-la")]; if(c){ keepAdd(c.p); applyStack(o, stackWith(o, c.p, c.pos), "Layer added."); }
   }; });
 }
 
@@ -4100,7 +4119,7 @@ function outfitInner(o){
 }
 function wireOutfit(o){
   if(!o) return; var sk = curSk;
-  var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; resetPick(); render(); };
+  var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; nextPick(); render(); };
   var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
   var tn = document.getElementById("tipnext"); if(tn) tn.onclick = function(){ tipBump++; var t = dailyTip(), tx = document.getElementById("daytiptxt"), hd = document.getElementById("daytiphd"); if(tx) tx.textContent = t.text; if(hd) hd.innerHTML = tipHead(t); };
   var sl6 = document.querySelector(".slots"); if(sl6){ itm.o = o; sl6.addEventListener("click", itmClick); }
@@ -4292,7 +4311,7 @@ function swipeStripHTML(list, sel){
 function wireSwipe(list){
   var el = document.getElementById("swipe"); if(!el) return;
   var on = el.querySelector(".swc.on"); if(on){ try{ el.scrollLeft = Math.max(0, on.offsetLeft - 12); }catch(e){} }
-  Array.prototype.forEach.call(el.querySelectorAll("[data-sw]"), function(b){ b.onclick = function(){ rank = +b.getAttribute("data-sw"); resetPick(); render(); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-sw]"), function(b){ b.onclick = function(){ rank = +b.getAttribute("data-sw"); nextPick(); render(); }; });
 }
 function renderToday(){
   setHeader(dayKey? dayName(dayKey, true) : "Today", ctx.temp+"°F, "+ctx.sky+" · "+ctxInfo(ctx.where).label);
@@ -5654,7 +5673,7 @@ var RELEASES = [
     ["Less scrolling on Today","The six outfit tiles now sit three across, so the outfit takes about half the height. Save, Plan, Stylist and + Layer share one row, and the extra cards (another day, weather, favorites, plan ahead, ask a friend) are tucked into one More row. Tap it to open them. On Shop, the type and kind choices are now one swipeable row."],
       ["A fashion tip every day","Under the tuck or untuck note, a short Tip of the day. It rotates between your selected style, your own closet and the weather, and general advice. Tap Another tip to see a different one."],
       ["Bigger pictures in the tiles","Photos now fill their tiles as much as they can and sit at the bottom. Tap a picture to open its menu (swap, details, favorite). The label only shows on empty tiles. Cut-out photos are zoomed in so the piece itself fills the tile."],
-      ["Remove a layer from the outfit","Tap a tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
+      ["Remove a layer from the outfit","Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
 ];
@@ -6216,7 +6235,7 @@ function shuffleOutfit(){
   var near = fresh.filter(function(o){ return same(o) <= low+1; });
   var pick = near[Math.floor(Math.random()*near.length)];
   shufSeen.push(oKey(pick)); shufSeen = shufSeen.slice(-60);
-  var oc = copyOutfit(pick); rescoreOutfit(oc);
+  var oc = copyOutfit(pick); rescoreOutfit(oc); oc = keepPass(oc);
   checks = {}; swapSeen = []; custom = oc; pieceView = null; layerOpen = false;
   var sy = window.scrollY||0; render(); window.scrollTo(0,sy);
   return true;
