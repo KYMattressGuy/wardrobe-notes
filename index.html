@@ -376,7 +376,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 #tour{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center}
 #tour[hidden]{display:none}
 .fixdone{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.tucktip b{font-size:inherit;font-weight:700;color:var(--ink)}
+.tucktip b{font-size:inherit;font-weight:700;color:var(--ink)}.daytip b{font-size:inherit;font-weight:700;color:var(--ink)}.tipnext{background:none;border:0;padding:6px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer;min-height:32px}
 /* ---- Items in this outfit: a clean catalog grid ---- */
 .flat{gap:1px;padding:0;background:var(--line);border-radius:16px;overflow:hidden;border:0}
 .flat .fp{border-radius:0;box-shadow:none;background-color:var(--card);background-origin:content-box;padding:0}.flat .fp.cut{padding:10px}
@@ -3969,6 +3969,76 @@ function wireLayerInner(o, paint){
   }; });
 }
 
+
+/* ---- Daily fashion tip. One a day, picked from your own closet and today's weather when it can, otherwise a general one. ---- */
+var tipBump = 0;
+function cnt(re, cat){ return items.filter(function(p){ return (!cat || p.cat===cat) && re.test(p.name||""); }).length; }
+var DAILY_TIPS = [
+  ["Clean white or plain leather sneakers go with almost everything. Wipe the midsoles. A scuffed sole makes a good outfit look tired.", function(){ return cnt(/sneaker|trainer/i,"shoes")>0; }],
+  ["Dark, plain jeans dress up easily. Keep the faded or ripped pair for weekends.", function(){ return cnt(/jean|denim/i,"bottom")>0; }],
+  ["A blazer is the quickest upgrade you own. Wear it with jeans and a plain tee and it looks planned, not casual.", function(){ return cnt(/blazer|sport coat/i,"outer")>0; }],
+  ["With a quarter-zip, keep the collar underneath flat and the zip about halfway. It reads as polished, not sporty.", function(){ return cnt(/quarter.?zip|1\/4/i)>0; }],
+  ["Plaid and flannel work best as the only pattern. Keep everything else in solids.", function(){ return items.some(function(p){ return /plaid|flannel/i.test(p.name||"") || p.pattern==="plaid"; }); }],
+  ["Brown boots are the cold-weather workhorse. Match your belt to them, and keep the leather brushed.", function(){ return cnt(/boot/i,"shoes")>0; }],
+  ["A polo sleeve should hug the middle of your upper arm. If it flaps, try a size down or a different cut.", function(){ return cnt(/polo/i)>0; }],
+  ["A white or light blue oxford is the most flexible shirt in a closet. Iron the collar and it dresses up or down.", function(){ return cnt(/oxford/i)>0; }],
+  ["Shorts look best ending near the knee. Much shorter or longer than that shrinks your legs.", function(){ return cnt(/short/i,"bottom")>0; }],
+  ["Belt and shoes should match in color and finish. Brown with brown, black with black.", function(){ return items.some(function(p){ return p.cat==="belt"; }); }],
+  ["A graphic tee works best untucked, with plain pants and plain shoes. Let the print be the one loud thing.", function(){ return items.some(function(p){ return /graphic|print|logo|band/i.test(p.name||"") && isTee(p); }); }],
+  ["You have no outerwear in the app yet. One navy or tan jacket would unlock a lot of new outfits. Try Find my gaps in Shop.", function(){ return items.length>5 && !items.some(function(p){ return p.cat==="outer"; }); }],
+  ["Fewer pieces worn often beat many worn once. Find my gaps in Shop shows the one piece that would add the most outfits.", function(){ return items.length>0 && items.length<14; }],
+  ["Layer thin to thick: a base layer, then a shirt, then a sweater, then a coat. Several thin layers hold more heat than one bulky one.", function(){ return ctx.temp<48; }],
+  ["In heat, wear light colors and loose natural fabrics like cotton or linen. They feel cooler than dark synthetics.", function(){ return ctx.temp>=80; }],
+  ["Rain day: leather soles slip on wet ground. Rubber-soled boots or sneakers are the safer pick.", function(){ return ctx.sky==="rain" || ctx.sky==="snow"; }],
+  ["A color you wear a lot should live near your face. Put your best colors in shirts and sweaters, and let pants stay neutral.", function(){ return items.length>3; }],
+  ["The rule of three: no more than three colors in an outfit, and neutrals like black, white, gray, navy and tan don't count against you."],
+  ["Shoulder seams should sit right at the edge of your shoulder. That one fit point matters more than anything else on a shirt or jacket."],
+  ["Pants should break just once at the shoe, with a slight fold, not a pile of fabric. A tailor can hem them for a few dollars."],
+  ["Shirt cuffs should show about half an inch past a jacket sleeve. It looks deliberate."],
+  ["Match your watch, belt buckle and any jewelry in one metal tone. Silver with silver or gold with gold."],
+  ["Hang a shirt up right after you wear it. Wrinkles set when it sits in a pile."],
+  ["A lint roller by the door saves outfits. Do the shoulders and the back before you leave."],
+  ["Contrast makes you look put together: dark top with light pants, or the reverse. All one tone can look flat unless the textures differ."],
+  ["Take a photo of an outfit you love. It saves you from re-inventing it next week."],
+  ["Clean shoes matter more than new shoes. Five minutes with a damp cloth does more than a new shirt."],
+  ["Wear socks that fit the shoe and the pants. Dark socks with dark pants, and skip the bright pair with a suit."],
+  ["Try everything on once a season. What you don't wear and don't love is clutter. Pass it on."],
+  ["Texture is free interest. A knit sweater over a smooth shirt makes a plain outfit look richer."],
+  ["Sleeves pushed to the forearm look relaxed and finished. Two even folds beat a messy shove."]
+];
+var STYLE_TIPS = {
+  ivy:["Classic Ivy lives on texture. Pair an oxford with a flannel or a wool sweater, and keep the colors in navy, tan and olive.","Roll the sleeves of an oxford twice and leave the collar soft. Ivy looks polished but never starched."],
+  italian:["Soft Italian is tonal. Stay within one color family, like cream, tan and brown, and let suede and knits add the interest.","Keep the fit relaxed, not baggy. A soft shoulder and a slightly loose knit look expensive."],
+  sharp:["Sharp Modern wants contrast and a close fit. Dark on top with a crisp light shirt, and nothing with a loud pattern.","Keep every line clean: pressed collar, trouser break at the shoe, shoes polished."],
+  minimal:["Relaxed Minimal works with quiet colors. Choose one texture, like a heavy cotton or a knit, to keep a plain outfit from feeling flat.","Fewer pieces, better fit. Stick to solids and let the cut do the talking."],
+  creative:["Creative means one bold move, not five. Pick the color or pattern you want noticed and keep the rest calm.","Play with proportion: something loose on top with something fitted below, or the reverse."],
+  now:["On trend now is colorful preppy. A sorbet polo or a cobalt shirt works best over neutral pants.","A pop of orange or pink looks deliberate when it's the only loud color. Keep shoes and belt classic."],
+  streetwear:["Streetwear is about clean sneakers. Keep the white ones white and let the hoodie be the relaxed part.","Muted colors with one technical piece, like a shell jacket, look current. Skip logos on everything else."],
+  harlem:["Harlem Renaissance style is dapper. A vest or a herringbone jacket in deep navy, burgundy or camel carries the look.","Stripes and hats were part of it. Keep the shoes polished and the tailoring sharp."],
+  fifties:["The 1950s look is clean-cut. Crisp white or light shirts, a collar on everything, and trousers worn at the natural waist.","Stick to navy, gray and cream. Neat and fitted beats flashy here."],
+  sixties:["1960s Mod is slim and sharp. Black, white and navy, with one touch of red or blue and a close fit.","Stripes work. Keep the jacket short and the trousers slim, with no break at the shoe."],
+  seventies:["The 1970s are warm earth tones: brown, rust, olive and cream. Suede and flannel add the texture.","A relaxed shape and a little flare in the leg is part of the look. Keep it easy, not sloppy."],
+  eighties:["The 1980s are bold and bright. Use one strong color, like red or cobalt, and anchor it with a black or white neutral.","Easy, bigger shapes and polos in pastels fit. Keep the colors saturated, not muddy."],
+  nineties:["The 1990s are baggy and laid-back. Denim, flannel and a graphic tee in muted colors, worn loose.","Tie a flannel around the waist or leave it open over a plain tee. It's casual by design."],
+  hiphop90:["90s Hip-Hop style means relaxed fit and clean sneakers. A big tee or hoodie with baggy denim, and fresh shoes tie it together.","Match one color across the outfit, like a cap, a tee and your sneakers, for a deliberate look."],
+  y2k:["The 2000s looked polished and casual at once. Try a fitted polo or tee with jeans and a plain belt.","Keep accessories simple. One watch or one chain is enough."],
+  hiphop00:["2000s Hip-Hop style is crisp. A clean white tee or a throwback jersey with straight jeans and bright sneakers.","Keep the fit neat, not baggy, and the sneakers spotless."]
+};
+function dailyTip(){
+  var d = new Date(), day = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026,0,1)) / 86400000) + tipBump;
+  var rel = [], gen = [], mode = effMode(), sty = STYLE_TIPS[mode] || [], sl = MODES[mode]? MODES[mode].label : "";
+  DAILY_TIPS.forEach(function(t){ if(t[1]){ var ok = false; try{ ok = !!t[1](); }catch(e){} if(ok) rel.push(t[0]); } else gen.push(t[0]); });
+  /* Rotate: your style, then your closet or the weather, then a general tip. */
+  var kind = ((day % 3) + 3) % 3, pool, tag = "";
+  if(kind===0 && sty.length){ pool = sty; tag = sl; }
+  else if(kind===1 && rel.length) pool = rel;
+  else if(kind===2 || !(sty.length || rel.length)) pool = gen;
+  else if(sty.length){ pool = sty; tag = sl; } else pool = rel;
+  var n = Math.floor(day/3);
+  return {text:pool[((n % pool.length) + pool.length) % pool.length], tag:tag};
+}
+function tipHead(t){ return 'Tip of the day'+(t.tag? ' · '+esc(t.tag) : '')+':'; }
+function tipHTML(){ var t = dailyTip(); return '<p class="hint daytip" id="daytip"><b id="daytiphd">'+tipHead(t)+'</b> <span id="daytiptxt">'+esc(t.text)+'</span> <button type="button" class="tipnext" id="tipnext">Another tip</button></p>'; }
 function tuckTip(o){
   if(!o || !o.top || !o.bottom) return "";
   var bk = shapeKey(o.bottom), tk = shapeKey(o.top), mk = o.mid? shapeKey(o.mid) : "", ok = o.outer? shapeKey(o.outer) : "";
@@ -4021,6 +4091,7 @@ function outfitInner(o){
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
     var tt = tuckTip(o); if(tt) h += '<p class="hint tucktip" id="tucktip"><b>Tuck or untuck:</b> '+esc(tt)+'</p>';
+    h += tipHTML();
     h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button></div>';
     h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button" aria-label="Plan it">Plan</button>')+'<button class="ghost" id="ask" type="button" aria-label="Ask the stylist"'+(sampleFn? "" : " hidden")+'>Stylist</button><button class="ghost" id="addlayer" type="button" aria-label="Add a layer" aria-expanded="'+layerOpen+'">+ Layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div>';
@@ -4031,6 +4102,7 @@ function wireOutfit(o){
   if(!o) return; var sk = curSk;
   var an = document.getElementById("another"); if(an) an.onclick = function(){ rank++; resetPick(); render(); };
   var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
+  var tn = document.getElementById("tipnext"); if(tn) tn.onclick = function(){ tipBump++; var t = dailyTip(), tx = document.getElementById("daytiptxt"), hd = document.getElementById("daytiphd"); if(tx) tx.textContent = t.text; if(hd) hd.innerHTML = tipHead(t); };
   var sl6 = document.querySelector(".slots"); if(sl6){ itm.o = o; sl6.addEventListener("click", itmClick); }
   var sw = document.getElementById("swap");
   Array.prototype.forEach.call(document.querySelectorAll("input.chg, .chg input"), function(cb){ cb.onchange = function(){ checks[cb.getAttribute("data-slot")] = cb.checked; if(sw) sw.disabled = !Object.keys(checks).some(function(k){return checks[k];}); }; });
@@ -5403,6 +5475,7 @@ var TOUR = [
   {tab:"today", rel:"2026-12-09c", title:"Create an outfit", body:"Tap + Create an outfit near the top of Today. Choose Place freely to pick anything in any order, Select by category to browse tops, jackets, bottoms and shoes, Fit Check layout to fill in slots one by one, or Outfit suggestions to let the stylist pick. As you build, Fit Check tells you if it works and why. Tap Use this outfit to bring it to Today.", demo:"create"},
   {tab:"today", rel:"2026-12-09f", title:"Items in this outfit", body:"The outfit on Today is six fixed tiles in two rows of three: Outerwear, Layer and Top, then Undershirt, Bottoms and Shoes. Tap a picture and a menu opens: swap it, see its details, mark it a favorite or remove the layer. A dashed tile is an empty spot. Tap it to add a layer there. Photos with the background cut out look best, so try Clean up photos in the Closet tab.", demo:"items"},
   {tab:"today", rel:"2026-12-09i", title:"Tuck or untuck", body:"Under the outfit you will see a short Tuck or untuck note. It tells you if the top looks best tucked in or left out, and why. A shirt under a blazer gets tucked, a hoodie hangs loose, and shorts always go untucked.", demo:"items"},
+  {tab:"today", rel:"2026-12-18b", title:"Tip of the day", body:"Right under the Tuck or untuck note you will find a short fashion tip. It changes every day and rotates between the style you picked, your own closet and the weather, and general advice. Tap Another tip if you want a different one."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
   {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
@@ -5579,6 +5652,7 @@ var RELEASES = [
   {id:"2026-12-18b", items:[
     ["Six fixed tiles on every outfit","Outerwear, Layer, Top, Undershirt, Bottoms and Shoes always sit in the same place. Each tile has its own three-dot menu to swap a piece, see details or mark a favorite. The separate See items button is gone."],
     ["Less scrolling on Today","The six outfit tiles now sit three across, so the outfit takes about half the height. Save, Plan, Stylist and + Layer share one row, and the extra cards (another day, weather, favorites, plan ahead, ask a friend) are tucked into one More row. Tap it to open them. On Shop, the type and kind choices are now one swipeable row."],
+      ["A fashion tip every day","Under the tuck or untuck note, a short Tip of the day. It rotates between your selected style, your own closet and the weather, and general advice. Tap Another tip to see a different one."],
       ["Bigger pictures in the tiles","Photos now fill their tiles as much as they can and sit at the bottom. Tap a picture to open its menu (swap, details, favorite). The label only shows on empty tiles. Cut-out photos are zoomed in so the piece itself fills the tile."],
       ["Remove a layer from the outfit","Tap a tile and choose Remove this layer. The outfit re-scores without it, and you can add it back with an empty tile."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
