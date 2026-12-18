@@ -1435,7 +1435,7 @@ function slotLay(o){
 }
 function openLayerFor(slot){
   var o = itm.o; if(!o) return; var tg = document.getElementById("addlayer"); if(!tg) return;
-  layerPos = slot==="outer"? layerList(o).length : slot==="under"? 0 : null; layerAll = false;
+  layerPos = slot==="outer"? layerList(o).length : slot==="under"? 0 : null; layerAll = false; layerKind = slot;
   layerOpen = false; tg.click();
   var host = document.getElementById("layerhost"); if(host && host.scrollIntoView) host.scrollIntoView({behavior:"smooth", block:"start"});
 }
@@ -3850,7 +3850,9 @@ function layerCands(o, pos){
     }
     rows.push({p:p, o:oc, note:note, rank:rank, pos:pp});
   });
-  return rows.sort(function(a,b){ return b.rank - a.rank; });
+  rows.sort(function(a,b){ return b.rank - a.rank; });
+  if(layerKind){ var mine = rows.filter(function(r){ return kindMatch(r.p, layerKind); }); return mine.concat(rows.filter(function(r){ return !kindMatch(r.p, layerKind); })); }
+  return rows;
 }
 var LAYER_WARN = /(warm|light) for \d+°F|waterproof layer|run warm/i;
 function layerAdvice(o){
@@ -3874,7 +3876,9 @@ function layerAdviceBox(o){
   var a = layerAdvice(o);
   return '<div class="stylist layeradvice"><b>Stylist advice: '+esc(a.head)+'</b><ul class="rvlist">'+a.pts.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ul>'+(o.userLayers? '<p class="hint">You have decided on the layers for this outfit.</p>' : "")+'</div>';
 }
-var layerPos = null, layerAll = false;
+var layerPos = null, layerAll = false, layerKind = null;
+var LAYER_KIND_LABEL = {outer:"outerwear", mid:"mid layers (sweaters and the like)", under:"undershirts and base layers"};
+function kindMatch(p, k){ if(k==="outer") return p.cat==="outer"; if(k==="under") return isUnderish(p); if(k==="mid") return p.cat==="top" && p.role==="mid" && !isUnderish(p); return false; }
 function layerPanel(o){
   if(!layerOpen || !o) return "";
   var L = layerList(o), n = L.length, pos = (layerPos===null)? null : Math.min(layerPos, n);
@@ -3894,6 +3898,7 @@ function layerPanel(o){
   if(!cands.length){
     h += '<p class="hint">Nothing else in your closet to add. Add more tops or jackets in the Closet tab.</p>';
   } else {
+    if(layerKind){ var nk = cands.filter(function(c){ return kindMatch(c.p, layerKind); }).length; h += '<p class="hint"><b>'+(nk? 'Showing '+LAYER_KIND_LABEL[layerKind]+' first.' : 'You have no '+LAYER_KIND_LABEL[layerKind]+' to add, so here are other pieces.')+'</b></p>'; }
     h += '<p class="hint">'+(pos===null? 'Best fits, best first. Each one starts in its usual spot, and the line under its name says where. Pick a spot above or use the arrows to change it.' : 'Best fits at that spot, best first. Tap Add to put one there.')+'</p>';
     shown.forEach(function(c,i){
       var hw = c.o.warn.filter(function(w){ return !LAYER_WARN.test(w); }), sw = c.o.warn.filter(function(w){ return LAYER_WARN.test(w); });
@@ -3916,12 +3921,12 @@ function applyStack(o, list, msg){
 function wireLayer(o){
   var host = document.getElementById("layerhost"), tg = document.getElementById("addlayer");
   function paint(){ if(!host) return; host.innerHTML = layerPanel(o); wireLayerInner(o, paint); if(tg) tg.setAttribute("aria-expanded", String(layerOpen)); }
-  if(tg) tg.onclick = function(){ layerOpen = !layerOpen; paint(); };
+  if(tg) tg.onclick = function(){ layerOpen = !layerOpen; if(!layerOpen){ layerKind = null; layerPos = null; } paint(); };
   wireLayerInner(o, paint);
 }
 function wireLayerInner(o, paint){
   var L = layerList(o), n = L.length, pos = (layerPos===null)? null : Math.min(layerPos, n);
-  var sel = document.getElementById("layerpos"); if(sel) sel.onchange = function(){ layerPos = sel.value==="auto"? null : +sel.value; layerAll = false; paint(); };
+  var sel = document.getElementById("layerpos"); if(sel) sel.onchange = function(){ layerPos = sel.value==="auto"? null : +sel.value; layerAll = false; layerKind = null; paint(); };
   var kp = document.getElementById("layerkeep"); if(kp) kp.onclick = function(){ var oc = copyOutfit(o); oc.userLayers = true; if(o.fromLook) oc.fromLook = o.fromLook; custom = oc; checks = {}; layerOpen = false; render(); toast("Okay. The layers stay as they are."); };
   var al = document.getElementById("layerall"); if(al) al.onclick = function(){ layerAll = true; paint(); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-lmv]"), function(b){ b.onclick = function(){
@@ -5542,7 +5547,7 @@ var RELEASES = [
   ]},
   {id:"2026-12-18b", items:[
     ["Six fixed tiles on every outfit","Outerwear, Layer, Top, Undershirt, Bottoms and Shoes always sit in the same place. Each tile has its own three-dot menu to swap a piece, see details or mark a favorite. The separate See items button is gone."],
-    ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot."]
+    ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
 ];
 function relIndex(id){ for(var i=0;i<RELEASES.length;i++) if(RELEASES[i].id===id) return i; return -1; }
