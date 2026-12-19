@@ -3507,13 +3507,14 @@ function readLook(lk){
   if(!sampleFn || !imgOK || lookBusy[lk.id]) return Promise.resolve();
   lookBusy[lk.id] = "read"; delete lookOut[lk.id]; if(tab==="looks") render();
   var prompt = "You are helping a personal stylist keep notes on outfit photos a client likes. Look ONLY at the clothing in this photo. Never identify or comment on the person.\n"+
-    "Reply with only JSON like {\"title\":\"3 to 6 word name for the look\",\"notes\":\"2 or 3 plain sentences on what makes it work: colors, layering, fabrics, fit, how dressy\",\"colors\":[\"up to 4 color words\"],\"pieces\":[\"short names like camel blazer\"],\"dress\":2} where dress is 1 casual, 2 smart casual, 3 dressy.";
+    "Reply with only JSON like {\"title\":\"3 to 6 word name for the look\",\"notes\":\"2 or 3 plain sentences on what makes it work: colors, layering, fabrics, fit, how dressy\",\"colors\":[\"up to 4 color words\"],\"pieces\":[\"short names like camel blazer\"],\"dress\":2,\"moves\":[\"collar_out\"]} where dress is 1 casual, 2 smart casual, 3 dressy. moves lists how the pieces are WORN, choosing only from: collar_out (shirt collar outside a sweater), open_layer (shirt or cardigan worn open over a tee), sleeves_rolled, zip_low (quarter-zip or jacket zipper worn low), jacket_open, cuffed (pants cuffed), untucked, tucked. Include only moves you can clearly see.";
   return sampleFn.json(prompt, {images: dataToBlob(lk.photo), modelTier:"default"}).then(function(r){
     if(r && typeof r==="object"){
       lk.title = String(r.title||"").slice(0,80); lk.notes = String(r.notes||"").slice(0,600);
       lk.colors = (Array.isArray(r.colors)? r.colors : []).slice(0,4).map(String);
       lk.pieces = (Array.isArray(r.pieces)? r.pieces : []).slice(0,8).map(String);
       lk.dress = Math.max(1, Math.min(3, +r.dress || 2));
+      lk.moves = (Array.isArray(r.moves)? r.moves : []).map(String).filter(function(m){ return LOOK_MOVES[m]; }).slice(0,8);
       save();
     }
   }).catch(function(e){ lookOut[lk.id] = {err: lookErr(e)}; }).then(function(){ delete lookBusy[lk.id]; if(tab==="looks") render(); });
@@ -3664,15 +3665,18 @@ function renderLooks(){
   var can = !!(sampleFn && imgOK);
   var h = rateCard()+cellarCard()+'<div class="card row"><div><label for="lookfile">Save a look you like (photo or screenshot)</label><input id="lookfile" type="file" accept="image/*" multiple></div>'+
     '<p class="hint">Photos are kept in your account. I only describe the clothes, never the person.'+(can? "" : " Photo reading is not available in this viewer, so looks can be saved but not read.")+'</p></div>';
+  var lm = likedMoves(), lmk = Object.keys(lm); if(lmk.length) h += '<p class="hint">From your saved looks, Today favors: '+esc(lmk.map(function(m){ return LOOK_MOVES[m]; }).join(", "))+'. These show first in How to wear it.</p>';
   if(!looks.length) h += '<div class="empty">Nothing saved yet. Add a screenshot of an outfit you love.</div>';
   looks.slice().reverse().forEach(function(lk){
     var b = lookBusy[lk.id], o = lookOut[lk.id];
     h += '<div class="card look"><img class="lookimg" src="'+lk.photo+'" alt="'+esc(lk.title||"Saved look").replace(/"/g,"&quot;")+'">'+
       '<div class="lookbody"><b>'+esc(lk.title || (b==="read"? "Reading this look…" : "Not read yet"))+'</b>'+
       (lk.notes? '<p class="why">'+esc(lk.notes)+'</p>' : "")+
+      (lk.moves && lk.moves.length? '<p class="why">How it is worn: '+esc(lk.moves.map(function(m){ return LOOK_MOVES[m]; }).join(", "))+'</p>' : "")+
       (lk.colors && lk.colors.length? '<p class="why">Colors: '+esc(lk.colors.join(", "))+(lk.dress? " · "+["","casual","smart casual","dressy"][lk.dress] : "")+'</p>' : "")+
       '<div class="actions">'+
         (can && !lk.notes && !b? '<button class="ghost" type="button" data-lr="'+lk.id+'">Read this look</button>' : "")+
+        (can && lk.notes && !lk.moves && !b? '<button class="ghost" type="button" data-lr="'+lk.id+'">Read how it is worn</button>' : "")+
         (can? '<button class="primary" type="button" data-lb="'+lk.id+'"'+(b? " disabled":"")+'>'+(b==="build"? "Building…" : "Build from my closet")+'</button>' : "")+
         '<button class="ghost danger" type="button" data-ld="'+lk.id+'">Remove</button></div>';
     if(o && o.err) h += '<p class="hint">'+esc(o.err)+'</p>';
@@ -4161,6 +4165,52 @@ function tuckTip(o){
   }
   return "";
 }
+var LOOK_MOVES = {collar_out:"collar outside the sweater", open_layer:"a shirt or cardigan worn open", sleeves_rolled:"sleeves rolled", zip_low:"zipper worn low", jacket_open:"jacket worn open", cuffed:"pants cuffed", untucked:"shirt untucked", tucked:"shirt tucked in"};
+function likedMoves(){ var c = {}; looks.forEach(function(l){ (l.moves||[]).forEach(function(m){ if(LOOK_MOVES[m]) c[m] = (c[m]||0)+1; }); }); return c; }
+function wearTips(o){
+  if(!o || !o.top) return [];
+  var L = layerList(o), keys = L.map(function(p){ return shapeKey(p); }), liked = likedMoves();
+  function pc(k){ for(var i=0;i<L.length;i++) if(keys[i]===k) return L[i]; return null; }
+  var t = +ctx.temp || 62, dressy = (o.top.formal||0) >= 2 || (o.bottom && (o.bottom.formal||0) >= 2) || ctx.where==="client" || ctx.where==="worship";
+  var out = [];
+  function add(mv, txt){ out.push({mv:mv, txt:txt, like:!!(mv && liked[mv])}); }
+  var sw = pc("sweater"), qz = pc("qzip"), cd = pc("cardigan"), bs = pc("buttonshirt"), po = pc("polo"), hn = pc("henley"), hd = pc("hoodie"), ob = o.outer, ok = ob? shapeKey(ob) : "";
+  var knit = sw || qz, collared = (bs && bs!==knit) || po, tee = o.top && shapeKey(o.top)==="tee";
+  /* 1. Collar over a knit. */
+  if(knit && collared && o.top===collared){
+    if(sw && /v.?neck/i.test(sw.name||"")) add("", "Let the "+(po? "polo" : "shirt")+" collar and a little of the placket show inside the V of the sweater.");
+    else add("collar_out", "Let the "+(po? "polo" : "shirt")+" collar sit outside the "+(qz && knit===qz? "quarter-zip" : "sweater")+"'s neckline. It frames your face and reads as put together.");
+  }
+  /* 2. Quarter-zip zip height. */
+  if(qz && (o.top===qz || o.mid===qz)) add(t>=62 && !dressy? "zip_low" : "", t>=62 && !dressy? "Zip the quarter-zip only to the breastbone. Leave the top open for a relaxed look." : "Zip the quarter-zip up to the base of the neck, so the collar stands clean.");
+  /* 3. Layers worn open. */
+  var open = (o.mid && (shapeKey(o.mid)==="buttonshirt" || shapeKey(o.mid)==="cardigan")) || (cd && o.top===cd) || (bs && o.mid===bs);
+  var inner = o.mid? o.top : null;
+  if(open && (tee || (inner && (shapeKey(inner)==="tee" || shapeKey(inner)==="henley" || shapeKey(inner)==="tank"))) && t>=50 && !dressy){
+    var oname = o.mid? (shapeKey(o.mid)==="cardigan"? "cardigan" : "shirt") : "cardigan";
+    add("open_layer", "Wear the "+oname+" open over the "+(inner && shapeKey(inner)==="henley"? "henley" : "tee")+". Roll the sleeves once if it is warm.");
+  } else if(cd && !o.mid && o.top!==cd && t<50) add("", "Button the cardigan up. It is cold enough that the middle buttons help.");
+  /* 4. Hoodie under a jacket. */
+  if(hd && (o.mid===hd) && ob && (ok==="jacket") && !dressy) add("", "Let the hood sit outside the jacket collar, not stuffed under it.");
+  /* 5. Outer layer: open, zipped or buttoned. */
+  if(ob){
+    if(ok==="blazer") add("", "Button just the top button while standing. Undo it when you sit.");
+    else if(ok==="jacket") add(t>=52? "jacket_open" : "", t>=52? "Wear the jacket open, so the layer under it shows." : t<=38? "Zip or button the jacket all the way and turn the collar up against the wind." : "Zip it halfway. It holds heat and still shows the layer under.");
+    else if(ok==="coat" && t<=35) add("", "Button the coat up and turn the collar up if there is wind.");
+  }
+  /* 6. Sleeves, when it is warm and there is only a shirt up top. Easier threshold if the saved looks show rolled sleeves. */
+  if(!o.mid && !ob && bs && o.top===bs && t>=(liked.sleeves_rolled? 66 : 74) && !dressy && !/short/i.test(bs.name||"")) add("sleeves_rolled", "Roll the sleeves two turns, to just below the elbow. It is "+Math.round(t)+"°F.");
+  /* 7. Henley buttons. */
+  if(hn && o.top===hn && !o.mid && t>=58 && !dressy) add("", "Leave the top button on the henley undone. Two if it fits loose.");
+  /* 8. Pant cuff for jeans or chinos with casual shoes. */
+  if(o.bottom && shapeKey(o.bottom)==="pants" && /jean|chino|denim|khaki/i.test(o.bottom.name||"") && o.shoes && !dressy && t>=55){
+    var sk2 = shapeKey(o.shoes);
+    if(sk2==="sneaker" || sk2==="boot") add("cuffed", "Cuff the "+(/jean|denim/i.test(o.bottom.name||"")? "jeans" : "pants")+" once so an inch of ankle or the top of the "+(sk2==="boot"? "boot" : "shoe")+" shows.");
+  }
+  /* Moves you like in your saved looks come first and say so. */
+  var likedOnes = out.filter(function(x){ return x.like; }), rest = out.filter(function(x){ return !x.like; });
+  return likedOnes.concat(rest).slice(0,3).map(function(x){ return x.txt+(x.like? " (You like this in your saved looks.)" : ""); });
+}
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
     h += '<div class="topact"><button class="ghost" id="backbtn" type="button" aria-label="Go back to the previous outfit"'+(outfitHist.length? "" : " disabled")+'>‹</button><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Another</button></div>'+slotLay(o);
@@ -4187,6 +4237,8 @@ function outfitInner(o){
     var fv = findFav(o), quick = hardWarn.length? '<span class="bad">'+esc(hardWarn[0])+'</span>' : (softWarn.length? 'Layers set by you. '+esc(softWarn[0])+'.' : esc(o.why[0]||""));
     h += '<p class="quick">'+quick+'</p>';
     var tt = tuckTip(o); if(tt) h += '<p class="hint tucktip" id="tucktip"><b>Tuck or untuck:</b> '+esc(tt)+'</p>';
+    var wt = []; try{ wt = wearTips(o); }catch(e){ wt = []; }
+    if(wt.length) h += '<p class="hint tucktip weartip" id="weartip"><b>How to wear it:</b> '+wt.map(esc).join(" ")+'</p>';
     h += tipHTML();
     h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button></div>';
     h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button" aria-label="Plan it">Plan</button>')+'<button class="ghost" id="ask" type="button" aria-label="Ask the stylist"'+(sampleFn? "" : " hidden")+'>Stylist</button><button class="ghost" id="addlayer" type="button" aria-label="Add a layer" aria-expanded="'+layerOpen+'">+ Layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
@@ -5582,6 +5634,8 @@ var TOUR = [
   {tab:"today", rel:"2026-12-09i", title:"Tuck or untuck", body:"Under the outfit you will see a short Tuck or untuck note. It tells you if the top looks best tucked in or left out, and why. A shirt under a blazer gets tucked, a hoodie hangs loose, and shorts always go untucked.", demo:"items"},
   {tab:"today", rel:"2026-12-18b", title:"Tip of the day", body:"Right under the Tuck or untuck note you will find a short fashion tip. It changes every day and rotates between the style you picked, your own closet and the weather, and general advice. Tap Another tip if you want a different one."},
   {tab:"today", rel:"2026-12-18b", title:"Accessories", body:"If you like to go further, turn on Accessories in the three-dot chip on Today, then add gloves, scarves, hats and jewelry with Add, Accessories. The stylist lists the ones that fit the outfit and the weather under Pieces and why it works. It is off until you turn it on."},
+  {tab:"today", rel:"2026-12-18b", title:"How to wear it", body:"Under the Tuck or untuck note, a short How to wear it line tells you how to wear the layers. It might say to let a collar sit outside a sweater, wear a flannel open over a tee, zip a quarter-zip only to the breastbone, roll the sleeves when it is warm, or cuff your jeans once. It only shows a tip when your outfit and the weather clearly call for it.", demo:"items"},
+  {tab:"looks", rel:"2026-12-18b", title:"Looks teach How to wear it", body:"When you save a look, Fit Check now also notes how the pieces are worn: collar out, sleeves rolled, a shirt worn open, a jacket open, cuffed pants. Those moves then show first in the How to wear it line on Today, marked as something you like. Only the photo you tap or add is read, and only the clothes."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
   {tab:"today", rel:"2026-12-09", title:"Layers your way", body:"Tap + Add a layer under the outfit. You choose which pieces to layer, and you can add as many as you like. Each one starts in its usual spot, such as an undershirt against your skin and a coat outside, and you can put it anywhere instead. Use the arrows to move a layer in or out, or Remove to take one off.", demo:"layers"},
@@ -5760,7 +5814,10 @@ var RELEASES = [
     ["Less scrolling on Today","The six outfit tiles now sit three across, so the outfit takes about half the height. Save, Plan, Stylist and + Layer share one row, and the extra cards (another day, weather, favorites, plan ahead, ask a friend) are tucked into one More row. Tap it to open them. On Shop, the type and kind choices are now one swipeable row."],
       ["A fashion tip every day","Under the tuck or untuck note, a short Tip of the day. It rotates between your selected style, your own closet and the weather, and general advice. Tap Another tip to see a different one."],
       ["Bigger pictures in the tiles","Photos now fill their tiles as much as they can and sit at the bottom. Tap a picture to open its menu (swap, details, favorite). The label only shows on empty tiles. Cut-out photos are zoomed in so the piece itself fills the tile."],
-      ["Remove a layer from the outfit","Accessories are an optional extra. Turn them on in the three-dot chip on Today, add gloves, scarves, hats and jewelry, and the stylist lists ones that fit the weather and outfit. The weather chip now shows your live weather with Refresh, and the slider only shows if you tap Set it myself. A ‹ button next to Shuffle goes back to to the outfit you just left. Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The stylist's answer now sits right under the buttons in a Stylist's verdict row that you can fold away, and Do what it says works when the stylist suggests an undershirt. The outfit re-scores without it, and you can add it back with an empty tile."],
+      ["Remove a layer from the outfit","Tap a picture and choose Remove this layer to drop a layer you do not want. It shows only when the outfit has more than one."],
+      ["Optional accessories","Accessories are an optional extra. Turn them on in the three-dot chip on Today, add gloves, scarves, hats and jewelry, and the stylist lists ones that fit the weather and outfit. The weather chip now shows your live weather with Refresh, and the slider only shows if you tap Set it myself. A ‹ button next to Shuffle goes back to to the outfit you just left. Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The stylist's answer now sits right under the buttons in a Stylist's verdict row that you can fold away, and Do what it says works when the stylist suggests an undershirt. The outfit re-scores without it, and you can add it back with an empty tile."],
+      ["How to wear it","Under the Tuck or untuck note, a new line gives short directions for the layers: collar outside the sweater, a shirt worn open over a tee, quarter-zip height, rolled sleeves, jacket open or zipped, and a cuff on your jeans. It only appears when the outfit and weather call for it."],
+      ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
 ];
