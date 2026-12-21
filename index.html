@@ -494,7 +494,11 @@ body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) sa
 <style id="studio">
 /* Studio look: every piece sits on the same soft backdrop, in the same size of tile. */
 :root{--studio-a:#fbf9f6;--studio-b:#ece7e0;--studio-edge:rgba(60,45,30,.10)}
-@media (prefers-color-scheme:dark){:root{--studio-a:#2b2926;--studio-b:#1f1e1c;--studio-edge:rgba(255,255,255,.08)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--studio-a:#2b2926;--studio-b:#1f1e1c;--studio-edge:rgba(255,255,255,.08)}}
+:root[data-theme="dark"]{--studio-a:#2b2926;--studio-b:#1f1e1c;--studio-edge:rgba(255,255,255,.08)}
+/* Pictures of your clothes sit on white, so a cut-out never gets a dark backdrop. */
+#view .otile:not(.np):not(.empty){background-color:#fff;box-shadow:inset 0 0 0 1px rgba(60,45,30,.12)}
+#view .flat .fp.cut{background-color:#fff;background-image:none}
 .flat{gap:8px;padding:8px;background:transparent;border-radius:20px}
 .flat .fp{border-radius:16px;background-color:var(--studio-b);background-image:radial-gradient(120% 90% at 50% 0%,var(--studio-a),var(--studio-b));box-shadow:inset 0 0 0 1px var(--studio-edge);overflow:hidden}
 .flat .fp[style*="url("]{background-size:contain;background-repeat:no-repeat;background-position:center}.flat .fp.wide[style*="url("]{aspect-ratio:16/10}.flat .fp.a-shoes[style*="url("]{aspect-ratio:2/1}
@@ -915,7 +919,7 @@ function dressyWhere(w){ return w==="client" || w==="dinner" || w==="worship"; }
 var PATTERNED = {plaid:1, stripe:1, print:1, geometric:1, graphic:1, herringbone:1};
 var LEAN = {cream:1, burgundy:1, brown:1, tan:1, olive:1, black:1, gray:1, charcoal:1, rust:1, mustard:1, maroon:1, khaki:1, camel:1, forest:1};
 function ctxInfo(id){ return CONTEXTS.filter(function(x){return x.id===id;})[0] || CONTEXTS[0]; }
-function targetFormal(c){ var t = ((c.where==="client" && c.dressier)? 2.8 : ctxInfo(c.where).formal) + ((c.hints && c.hints.formalShift) || 0); if(c.mate && c.mate.formal) t = t*0.6 + c.mate.formal*0.4; return t; }
+function targetFormal(c){ var vz0 = +c.vis || 0, vcap = (c.where==="client" || c.where==="worship")? 1 : 2, vsh = vz0>0? Math.min(vz0, vcap)*0.4 : 0; var t = ((c.where==="client" && c.dressier)? 2.8 : ctxInfo(c.where).formal) + ((c.hints && c.hints.formalShift) || 0) + vsh; if(c.mate && c.mate.formal) t = t*0.6 + c.mate.formal*0.4; return t; }
 function isTee(p){ return /\btee\b/i.test(p.name); }
 function cleanSneaker(p){ return shoeKind(p)==="sneaker" && /leather|suede/.test(p.fabric||"") && isNeutral(p.color); }
 function isBlazer(p){ return /blazer|sport coat/i.test(p.name); }
@@ -1179,6 +1183,27 @@ function scoreOutfit(o, c){
     else if(md.contrast==="low"){ if(dL<=22){ s += 0.6; why.push("Tonal and quiet"); } else if(dL>45) s -= 0.5; } }
   [o.top, o.mid, o.bottom].filter(Boolean).forEach(function(p){ s += md.fit[p.fit||"regular"] || 0; });
   if(md.tex.length){ var texN = parts.filter(function(p){ return md.tex.indexOf(p.fabric)>=0; }).length; s += Math.min(0.9, 0.3*texN); if(texN>=2) why.push("The textures suit "+md.label); }
+  /* Blend in or stand out: the client's slider from -2 to +2. Weather, shoe and uniform rules never bend. */
+  var vz = +c.vis || 0;
+  if(vz){
+    var av = Math.abs(vz), seenP = parts.filter(function(p){ return o.shoes!==p; }), loudP = seenP.filter(function(p){ return !isNeutral(p.color); }), pats = seenP.filter(function(p){ return p.pattern==="stripe" || p.pattern==="plaid"; }).length;
+    var dLv = (typeof cT==="number" && typeof cB==="number")? Math.abs(cT-cB) : -1;
+    if(vz<0){
+      s -= 0.5*av*loudP.length;
+      if(dLv>=0 && dLv<=22) s += 0.4*av;
+      if(dLv>45) s -= 0.3*av;
+      if(pats) s -= 0.5*av*pats;
+      if(!loudP.length) why.push("Blending in: neutral and quiet, nothing pulls the eye");
+      else if(loudP.length===1 && av===1) why.push("Blending in: only the "+loudP[0].name+" adds color");
+    } else {
+      if(loudP.length===1){ s += 0.9*vz; why.push("Standing out: the "+loudP[0].name+" is your one loud piece"); }
+      else if(!loudP.length) s -= 0.6*vz;
+      else if(loudP.length>=3) s -= 0.5*vz;
+      if(dLv>=35) s += 0.3*vz;
+      if(pats===1) s += 0.4*vz;
+      if(Object.keys(fabs).length>=3) s += 0.3*vz;
+    }
+  }
   /* close-up details: thin lines and flecks that echo another piece's color */
   var echo = [];
   parts.forEach(function(a){ var acc = a.detail && a.detail.accents; if(!acc || !acc.length) return; parts.forEach(function(b){ if(b!==a && b.color!==a.color && acc.indexOf(b.color)>=0) echo.push([a,b]); }); });
@@ -1734,7 +1759,7 @@ function askStylist(o, sk){
   var prompt =
     "You are a personal stylist with 30 years of experience, giving a second opinion to a man who wants to look put together without looking stiff.\n\n"+
     tasteText()+" On client days he wants it to look like he considered his outfit. His favorites are marked FAVORITE. Work-uniform pieces are only for work days.\n\n"+
-    "TODAY: "+ctx.temp+"°F, sky "+ctx.sky+", going to: "+where+(ctx.where==="client" && ctx.dressier? " (client expects dressier)":"")+
+    "TODAY: "+ctx.temp+"°F, sky "+ctx.sky+", going to: "+where+((+ctx.vis||0)? ". He wants to "+(ctx.vis<0? "blend in" : "stand out")+(Math.abs(ctx.vis)===2? " as much as possible" : " a little")+", so judge the outfit by that" : "")+(ctx.where==="client" && ctx.dressier? " (client expects dressier)":"")+
     (ctx.under&&ctx.under!=="none"? ", wearing a "+ctx.under+" underneath":"")+".\n\n"+
     (ctx.note? "HIS NOTES FOR TODAY (honor these): "+ctx.note+"\n\n" : "")+(ctx.mate? "HE IS GOING WITH A COMPANION who is wearing "+(ctx.mate.summary||ctx.mate.colors.join(", "))+" (colors: "+ctx.mate.colors.join(", ")+"; dress level "+ctx.mate.formal+" of 3). He wants to coordinate with them: echo one color, not match head to toe.\n\n" : "")+"THE APP'S PICK:\n"+picked.join("\n")+"\n\n"+((o.why&&o.why.length)? "WHY THE APP CHOSE IT (its own checks): "+o.why.slice(0,4).join("; ")+(o.warn&&o.warn.length? ". Concerns it noted: "+o.warn.slice(0,2).join("; ") : "")+"\n\n" : "")+
     (looks.some(function(l){return l.notes;})? "LOOKS HE SAVED (outfits he is drawn to; say whether the pick matches this taste):\n"+looks.filter(function(l){return l.notes;}).slice(-12).map(function(l){return "- "+(l.title||"Look")+": "+l.notes;}).join("\n")+"\n\n" : "")+
@@ -4389,6 +4414,28 @@ function holPickHTML(em){
   var r = holRef(), list = HOLIDAYS.filter(function(h){ return !(ctx.holOff && ctx.holOff[h.id]) || ctx.holPick===h.id; }).sort(function(a,b){ var x = holNext(a,r), y = holNext(b,r); return (x<0? x+400 : x) - (y<0? y+400 : y); });
   return '<label for="holsel" style="margin-top:10px">Which holiday</label><select id="holsel"><option value="">Automatic, whichever is closest</option>'+list.map(function(h){ return '<option value="'+h.id+'"'+(ctx.holPick===h.id? " selected":"")+'>'+esc(h.label)+'</option>'; }).join("")+'</select>';
 }
+var VIS = [
+  {label:"Blend in all the way", hint:"Neutral, quiet and plain. Nothing pulls the eye."},
+  {label:"Blend in a little", hint:"Mostly neutral and low contrast, with little pattern."},
+  {label:"Just right", hint:"No lean either way. Fit Check picks what suits the day."},
+  {label:"Stand out a little", hint:"One piece with color or texture, and a touch dressier than the room."},
+  {label:"Stand out", hint:"One loud piece, more contrast and a step dressier. The rest stays quiet."}
+];
+function visHTML(){
+  var v = +ctx.vis || 0, i = v+2, capped = (ctx.where==="client" || ctx.where==="worship") && v>0;
+  return '<div class="visbox"><div class="temp"><label for="vis" style="margin:0">Blend in or stand out</label><b id="visv">'+VIS[i].label+'</b></div>'+
+    '<input id="vis" type="range" min="-2" max="2" step="1" value="'+v+'" aria-label="Blend in or stand out" aria-valuetext="'+VIS[i].label+'"><div class="ticks"><span>Blend in</span><span>Just right</span><span>Stand out</span></div>'+
+    '<p class="hint" id="vish">'+esc(VIS[i].hint)+'</p>'+(capped? '<p class="hint">For this setting, standing out stays gentle. Dress rules come first.</p>' : '')+'</div>';
+}
+function wireVis(){
+  var r = document.getElementById("vis"); if(!r) return;
+  r.oninput = function(){
+    ctx.vis = +r.value; var b = VIS[ctx.vis+2];
+    document.getElementById("visv").textContent = b.label; document.getElementById("vish").textContent = b.hint; r.setAttribute("aria-valuetext", b.label);
+    rank = 0; resetPick(); liveOutfit();
+  };
+  r.onchange = function(){ save(); render(); };
+}
 function boldHTML(){
   var b = ctx.bold||0;
   var em = effMode(), modeOpts = modeOptionsHTML(em);
@@ -4470,9 +4517,9 @@ function renderToday(){
     var sumText = ctx.temp+"°F · "+ctx.sky+" · "+ctxInfo(ctx.where).label+" · "+MODES[effMode()].label;
     h += sampleBannerHTML()+lookBannerHTML(o);
     var qp = todayPanel, skyL = ctx.sky.charAt(0).toUpperCase()+ctx.sky.slice(1), moreOn = (ctx.socks==="on" || (ctx.under||"none")!=="none");
-    var pills = [["where", ctxInfo(ctx.where).label], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
+    var pills = [["where", ctxInfo(ctx.where).label+((+ctx.vis||0)? " · "+((+ctx.vis)<0? "Blend" : "Stand out") : "")], ["wx", ctx.temp+"°F · "+skyL], ["style", MODES[effMode()].label], ["more", "⋯"+(moreOn? " •" : "")]];
     h += '<div class="qbar">'+pills.map(function(q){ return '<button type="button" class="qpill'+(qp===q[0]? " on" : "")+'" data-qp="'+q[0]+'"'+(q[0]==="more"? ' aria-label="More options: socks and under layer"' : '')+' aria-expanded="'+(qp===q[0])+'">'+esc(q[1])+(q[0]==="more"? '' : ' <span class="qc">'+(qp===q[0]? "▴" : "▾")+'</span>')+'</button>'; }).join("")+'</div>';
-    var panel = qp==="where"? BW+BC : qp==="wx"? wxPanelHTML(BT+BS) : qp==="style"? boldHTML() : qp==="more"? BK+BU+BA : "";
+    var panel = qp==="where"? BW+BC+visHTML() : qp==="wx"? wxPanelHTML(BT+BS) : qp==="style"? boldHTML() : qp==="more"? BK+BU+BA : "";
     if(panel) h += '<div class="card row qpanel">'+panel+'</div>';
     h += '<div class="card hero"><span class="cap">Suggested outfit</span><div id="obox">'+outfitInner(o)+'</div>'+reqHTML()+'</div>';
     h += swipeStripHTML(list, rank % list.length)+bkRemHTML()+firstOutfitCard()+fewPiecesCard();
@@ -4495,7 +4542,7 @@ function renderToday(){
     b.onclick = function(){ var k=b.parentNode.getAttribute("data-k"), v=b.getAttribute("data-v"); ctx[k] = k==="dressier"? v==="1" : v; if(k==="where" && v!=="client") todayPanel = null; if(k==="sky") todayPanel = null; rank=0; resetPick(); save(); render(); };
   });
   wireGoWeek(); wireBkRem(); if(ctx.wxLoc && fc.state==='idle') loadForecast();
-  wireSwipe(list); wireOutfit(o); wireBold(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
+  wireSwipe(list); wireOutfit(o); wireBold(); wireVis(); wireReq(); wireRulebook(); wireFavs(); wireAskFriend(); wirePlanBanner(); wireNudges();
   var ad = document.getElementById("adjust"); if(ad) ad.ontoggle = function(){ adjustOpen = ad.open; };
   var md = document.getElementById("moredet"); if(md) md.ontoggle = function(){ moreOpen = md.open; };
   var tm = document.getElementById("todaymore"); if(tm) tm.ontoggle = function(){ todayMoreOpen = tm.open; };
@@ -5635,6 +5682,7 @@ var TOUR = [
   {tab:"today", rel:"2026-12-18b", title:"Tip of the day", body:"Right under the Tuck or untuck note you will find a short fashion tip. It changes every day and rotates between the style you picked, your own closet and the weather, and general advice. Tap Another tip if you want a different one."},
   {tab:"today", rel:"2026-12-18b", title:"Accessories", body:"If you like to go further, turn on Accessories in the three-dot chip on Today, then add gloves, scarves, hats and jewelry with Add, Accessories. The stylist lists the ones that fit the outfit and the weather under Pieces and why it works. It is off until you turn it on."},
   {tab:"today", rel:"2026-12-18b", title:"How to wear it", body:"Under the Tuck or untuck note, a short How to wear it line tells you how to wear the layers. It might say to let a collar sit outside a sweater, wear a flannel open over a tee, zip a quarter-zip only to the breastbone, roll the sleeves when it is warm, or cuff your jeans once. It only shows a tip when your outfit and the weather clearly call for it.", demo:"items"},
+  {tab:"today", rel:"2026-12-18b", title:"Blend in or stand out", body:"Tap the place chip (Work day, Day off and so on) and you will find a Blend in or stand out slider. Slide left and Fit Check picks neutral, quiet outfits with little pattern. Slide right and it picks one loud piece, more contrast and a touch dressier. The dress rules for work, clients and worship still come first.", demo:"items"},
   {tab:"looks", rel:"2026-12-18b", title:"Looks teach How to wear it", body:"When you save a look, Fit Check now also notes how the pieces are worn: collar out, sleeves rolled, a shirt worn open, a jacket open, cuffed pants. Those moves then show first in the How to wear it line on Today, marked as something you like. Only the photo you tap or add is read, and only the clothes."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
@@ -5817,6 +5865,7 @@ var RELEASES = [
       ["Remove a layer from the outfit","Tap a picture and choose Remove this layer to drop a layer you do not want. It shows only when the outfit has more than one."],
       ["Optional accessories","Accessories are an optional extra. Turn them on in the three-dot chip on Today, add gloves, scarves, hats and jewelry, and the stylist lists ones that fit the weather and outfit. The weather chip now shows your live weather with Refresh, and the slider only shows if you tap Set it myself. A ‹ button next to Shuffle goes back to to the outfit you just left. Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The stylist's answer now sits right under the buttons in a Stylist's verdict row that you can fold away, and Do what it says works when the stylist suggests an undershirt. The outfit re-scores without it, and you can add it back with an empty tile."],
       ["How to wear it","Under the Tuck or untuck note, a new line gives short directions for the layers: collar outside the sweater, a shirt worn open over a tee, quarter-zip height, rolled sleeves, jacket open or zipped, and a cuff on your jeans. It only appears when the outfit and weather call for it."],
+      ["Blend in or stand out","A new slider in the place chip (Work day, Day off and so on) turns the outfit toward quiet or toward noticed. Blend in means neutral, low contrast and plain. Stand out means one loud piece, more contrast and a touch dressier. Dress rules for work, clients and worship come first."],
       ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
