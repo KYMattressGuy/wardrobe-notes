@@ -505,6 +505,17 @@ body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) sa
 #view .favrow .favname:focus{background:var(--fill);padding:6px 10px;border-radius:10px;outline:none}
 #view .cbar{display:flex;height:10px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin:4px 0 10px}
 #view .cbar i{flex:1;display:block}
+#view .skipwhy{order:-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--muted)}
+#view .skipwhy span{flex:1 0 100%}
+#view .skipwhy button{border:0;border-radius:14px;padding:7px 11px;font-size:13px;background:var(--fill);color:var(--ink)}
+#view .skipwhy button.x{background:none;color:var(--muted);padding:7px 8px;font-size:16px}
+#view .lasttime{order:1;margin:14px 0 2px}
+#view .lasttime label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+#view .lasttime .opt{opacity:.8}
+#view .lasttime input{width:100%}
+#view .lasttime .lastline{margin:10px 0 6px;font-size:14px;color:var(--ink)}
+#view .lasttime details.more{margin-top:8px}
+#view .photonote .linkbtn{font-size:inherit;padding:0;margin-left:4px;color:var(--accent);background:none;border:0;text-decoration:underline}
 #view .favmore{margin:0 0 12px}
 #view .favmore summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;font-size:13px;line-height:1.45;color:var(--muted)}
 #view .favmore summary::-webkit-details-marker{display:none}
@@ -945,7 +956,7 @@ function dressyWhere(w){ return w==="client" || w==="dinner" || w==="worship"; }
 var PATTERNED = {plaid:1, stripe:1, print:1, geometric:1, graphic:1, herringbone:1};
 var LEAN = {cream:1, burgundy:1, brown:1, tan:1, olive:1, black:1, gray:1, charcoal:1, rust:1, mustard:1, maroon:1, khaki:1, camel:1, forest:1};
 function ctxInfo(id){ return CONTEXTS.filter(function(x){return x.id===id;})[0] || CONTEXTS[0]; }
-function targetFormal(c){ var vz0 = +c.vis || 0, vcap = (c.where==="client" || c.where==="worship")? 1 : 2, vsh = vz0>0? Math.min(vz0, vcap)*0.4 : 0; var t = ((c.where==="client" && c.dressier)? 2.8 : ctxInfo(c.where).formal) + ((c.hints && c.hints.formalShift) || 0) + vsh; if(c.mate && c.mate.formal) t = t*0.6 + c.mate.formal*0.4; return t; }
+function targetFormal(c){ var vz0 = +c.vis || 0, vcap = (c.where==="client" || c.where==="worship")? 1 : 2, vsh = vz0>0? Math.min(vz0, vcap)*0.4 : 0; var t = ((c.where==="client" && c.dressier)? 2.8 : ctxInfo(c.where).formal) + ((c.hints && c.hints.formalShift) || 0) + ((c.learn && +c.learn.dress) || 0) + vsh; if(c.mate && c.mate.formal) t = t*0.6 + c.mate.formal*0.4; return t; }
 function isTee(p){ return /\btee\b/i.test(p.name); }
 function cleanSneaker(p){ return shoeKind(p)==="sneaker" && /leather|suede/.test(p.fabric||"") && isNeutral(p.color); }
 function isBlazer(p){ return /blazer|sport coat/i.test(p.name); }
@@ -1146,6 +1157,27 @@ function scoreOutfit(o, c){
     if(!p.wears && !p.imported){ s+=1; if(!fresh) fresh = p; }
   });
   if(fresh) why.push("Gets the "+fresh.name+" out, never worn yet");
+  /* last time at this place or with these people */
+  if(c.tag){
+    var lt0 = lastAtTag(c.tag);
+    if(lt0){
+      var lids = (lt0.pieces||[]).map(function(x){ return x.id; }), core = parts.filter(function(p){ return !isAccessory(p) && p!==o.shoes; }), same = core.filter(function(p){ return lids.indexOf(p.id)>=0; });
+      if(lt0.verdict==="no" && same.length){ s -= Math.min(3, 1.5*same.length); warn.push("It did not work last time with "+c.tag+": "+same[0].name); }
+      else if(core.length && same.length===core.length && lt0.verdict!=="worked"){ s -= 2; warn.push("Same outfit as last time with "+c.tag); }
+    }
+  }
+  /* pieces you have liked, or not, together */
+  try{
+    var pm = pairMap(), cp = parts.filter(function(p){ return !isAccessory(p) && p.cat!=="socks" && p.cat!=="belt"; }), ps = 0, bestP = null, worstP = null;
+    for(var pi=0; pi<cp.length; pi++) for(var pj=pi+1; pj<cp.length; pj++){
+      var pv = Math.max(-4, Math.min(4, pm[pairKey(cp[pi].id, cp[pj].id)] || 0)); ps += pv;
+      if(pv>0 && (!bestP || pv>bestP.v)) bestP = {v:pv, a:cp[pi], b:cp[pj]};
+      if(pv<0 && (!worstP || pv<worstP.v)) worstP = {v:pv, a:cp[pi], b:cp[pj]};
+    }
+    ps = Math.max(-2.5, Math.min(2.5, ps*0.5)); s += ps;
+    if(bestP && bestP.v>=1.5) why.push("You have liked the "+bestP.a.name+" with the "+bestP.b.name+" before");
+    if(worstP && worstP.v<=-1.5) warn.push("The "+worstP.a.name+" and the "+worstP.b.name+" have not worked together for you");
+  }catch(e){}
   /* the day's notes: shoes, outer layer, blazer, words to avoid or favor */
   var hn = c.hints;
   if(hn){
@@ -1210,7 +1242,7 @@ function scoreOutfit(o, c){
   [o.top, o.mid, o.bottom].filter(Boolean).forEach(function(p){ s += md.fit[p.fit||"regular"] || 0; });
   if(md.tex.length){ var texN = parts.filter(function(p){ return md.tex.indexOf(p.fabric)>=0; }).length; s += Math.min(0.9, 0.3*texN); if(texN>=2) why.push("The textures suit "+md.label); }
   /* Blend in or stand out: the client's slider from -2 to +2. Weather, shoe and uniform rules never bend. */
-  var vz = +c.vis || 0;
+  var vz = (+c.vis || 0) + ((c.learn && +c.learn.vis) || 0);
   if(vz){
     var av = Math.abs(vz), seenP = parts.filter(function(p){ return o.shoes!==p; }), loudP = seenP.filter(function(p){ return !isNeutral(p.color); }), pats = seenP.filter(function(p){ return p.pattern==="stripe" || p.pattern==="plaid"; }).length;
     var dLv = (typeof cT==="number" && typeof cB==="number")? Math.abs(cT-cB) : -1;
@@ -1335,7 +1367,20 @@ function pickAcc(o, c){
 }
 
 var sugKey = null, sugList = null;
+/* ---- Learning from you: which pieces you like together, and what you say was off. Everything is worked out on this phone from your own history. ---- */
+var PAIRS = null;
+function pairKey(a,b){ return a<b? a+"|"+b : b+"|"+a; }
+function coreIds(list){ return (list||[]).filter(function(q){ return q && !isAccessory(q) && q.cat!=="socks" && q.cat!=="belt"; }).map(function(q){ return q.id; }); }
+function pairMap(){
+  if(PAIRS) return PAIRS; var m = {};
+  function add(ids, v){ for(var i=0;i<ids.length;i++) for(var j=i+1;j<ids.length;j++){ var k = pairKey(ids[i],ids[j]); m[k] = (m[k]||0)+v; } }
+  (typeof wlog!=="undefined"? wlog : []).forEach(function(w){ if(w.planned) return; add(coreIds(w.pieces), 0.2 + (w.verdict==="worked"? 1.6 : w.verdict==="no"? -2.4 : 0)); });
+  (typeof favs!=="undefined"? favs : []).forEach(function(f){ add(coreIds(f.pieces), 1.5); });
+  var lp = (ctx.learn && ctx.learn.pairs) || {}; Object.keys(lp).forEach(function(k){ m[k] = (m[k]||0)+lp[k]; });
+  PAIRS = m; return m;
+}
 function suggestions(c){
+  PAIRS = null;
   var key = JSON.stringify(c);
   if(sugKey===key && sugList) return sugList;
   var res = buildSuggestions(c); sugKey = key; sugList = res; return res;
@@ -1958,13 +2003,22 @@ function aiAsk(){
   });
   return aiConsentP;
 }
+/* Photo reading has its own switch: you can keep the AI stylist and still never send a photo. */
+function setImg(){ imgOK = !!imgReal && !(ctx && ctx.photoOff); }
+function photoNote(){ return (sampleFn && imgOK && !ctx.photoQuiet)? '<p class="hint photonote">Sends the photo you choose to Claude (AI) so it can read the clothes. Our server does not keep it. <button type="button" class="linkbtn" data-pq="1">Got it, do not remind me</button></p>' : ""; }
+document.addEventListener("click", function(e){
+  var t = e.target; if(!t || !t.getAttribute || t.getAttribute("data-pq")!=="1") return;
+  ctx.photoQuiet = true; save(); Array.prototype.forEach.call(document.querySelectorAll(".photonote"), function(n){ n.remove(); }); toast("Okay. You can bring the reminders back in Menu, Settings, AI and your data.");
+});
 function aiConsent(){ var f = aiFlag(); if(f==="1") return Promise.resolve(true); if(f==="0") return Promise.resolve(false); return aiAsk(); }
 function aiDataHTML(first){
   if(typeof location==="undefined" || !/^https?:$/.test(location.protocol)) return "";
   var f = aiFlag(), on = f==="1";
-  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">AI features send only what you choose to an AI service so it can answer.</p><details class="more"><summary>What gets sent</summary><p class="hint">'+esc(AI_NOTE)+'</p></details><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>';
+  return '<span class="lbl" style="margin-top:'+(first? 0 : 14)+'px">AI and your data</span><p class="hint" style="margin-top:0">AI features send only what you choose to an AI service so it can answer.</p><details class="more"><summary>What gets sent</summary><p class="hint">'+esc(AI_NOTE)+'</p></details><p class="hint" id="aistate" role="status"><b>'+(on? "AI features are allowed." : (f==="0"? "AI features are off." : "You will be asked the first time you use one."))+'</b></p><p class="hint"><a href="/privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a></p><div class="actions"><button class="ghost" type="button" id="aitoggle">'+(on? "Turn AI off" : "Allow AI features")+'</button></div>'+(on? '<p class="hint" id="phstate"><b>'+(ctx.photoOff? "Photo reading is off. No photo is ever sent." : "Photo reading is on. A photo is sent only when you choose one for a button that reads photos.")+'</b></p><div class="actions"><button class="ghost" type="button" id="phtoggle">'+(ctx.photoOff? "Turn photo reading on" : "Turn photo reading off")+'</button><button class="ghost" type="button" id="pqtoggle">'+(ctx.photoQuiet? "Show photo reminders again" : "Stop photo reminders")+'</button></div>' : "");
 }
 function wireAiData(){
+  var pt = document.getElementById("phtoggle"); if(pt) pt.onclick = function(){ ctx.photoOff = !ctx.photoOff; if(!ctx.photoOff) delete ctx.photoOff; save(); setImg(); toast(ctx.photoOff? "Photo reading is off." : "Photo reading is on."); setOpen = true; render(); };
+  var pq = document.getElementById("pqtoggle"); if(pq) pq.onclick = function(){ if(ctx.photoQuiet) delete ctx.photoQuiet; else ctx.photoQuiet = true; save(); toast(ctx.photoQuiet? "Photo reminders are off." : "Photo reminders are back on."); setOpen = true; render(); };
   var at = document.getElementById("aitoggle"); if(!at) return;
   at.onclick = function(){
     if(aiFlag()==="1"){ aiSetFlag("0"); toast("AI features are off."); setOpen = true; render(); }
@@ -1999,7 +2053,7 @@ function startServerAI(done){
     fetch("/api/ai?code="+encodeURIComponent(aiGate.code), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
       if(j && j.ok){
         aiGate.gated = !!j.gated; aiGate.locked = !!(j.gated && !j.valid);
-        if(!aiGate.locked){ sampleFn = serverAI(); imgOK = true; } else { sampleFn = null; imgOK = false; }
+        if(!aiGate.locked){ sampleFn = serverAI(); imgReal = true; } else { sampleFn = null; imgReal = false; } setImg();
         if(tab==="today" || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs" || tab==="more") render();
         if(done) done(!aiGate.locked);
       } else if(done) done(false);
@@ -2031,7 +2085,7 @@ function wireCode(){
 }
 function startStylist(){
   try{ if(!(window.claude && window.claude.use)){ startServerAI(); return; }
-    window.claude.use("sample").then(function(f){ if(f){ sampleFn = f; var done = function(){ if((tab==="today" && !stylist.busy) || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs") render(); }; try{ f.limits().then(function(l){ imgOK = !!(l && l.images); done(); }, done); }catch(e){ done(); } } }).catch(function(){});
+    window.claude.use("sample").then(function(f){ if(f){ sampleFn = f; var done = function(){ if((tab==="today" && !stylist.busy) || tab==="looks" || tab==="review" || tab==="shop" || tab==="favs") render(); }; try{ f.limits().then(function(l){ imgReal = !!(l && l.images); setImg(); done(); }, done); }catch(e){ done(); } } }).catch(function(){});
   }catch(e){}
 }
 
@@ -2154,7 +2208,7 @@ function wireWish(){
 /* ---- Where I'm headed: plain-English notes about the day become settings the picker follows ---- */
 var noteDraft = null, noteBusy = false;
 var CLOTHES = ["jeans","denim","flannel","sweater","fleece","boots","sneakers","blazer","hoodie","polo","khakis","chinos","plaid","tee","shirt","jacket","coat","vest","loafers","shorts","pants"];
-function expireNote(){ try{ if(ctx.noteDay && ctx.noteDay!==dkey(new Date())){ delete ctx.note; delete ctx.hints; delete ctx.noteDay; noteDraft = null; save(); } }catch(e){} }
+function expireNote(){ try{ if(ctx.tagDay && ctx.tagDay!==dkey(new Date())){ delete ctx.tag; delete ctx.tagDay; }  if(ctx.noteDay && ctx.noteDay!==dkey(new Date())){ delete ctx.note; delete ctx.hints; delete ctx.noteDay; noteDraft = null; save(); } }catch(e){} }
 function basicParse(t){
   var low = t.toLowerCase(), cl = classifyEvent({title:t, loc:""});
   var out = {where:cl? cl.where : null, dressier:cl? !!cl.dressier : false, sky:null, shoes:"any", outer:false, noBlazer:false, formalShift:0, avoid:[], prefer:[], summary:""};
@@ -2276,7 +2330,7 @@ function mateCard(){
   var m = ctx.mate, canPhoto = sampleFn && imgOK;
   var h = '<div class="card"><b>Match my companion</b><p class="hint">Going out with someone? Tell me what they are wearing and I will pick your outfit to go with theirs: echoing one of their colors without matching head to toe, and landing at the same dress level.</p>'+
     '<input id="mateText" type="text" maxlength="300" value="'+esc(mateDraft)+'" placeholder="Example: burgundy sweater dress and black boots">'+
-    (canPhoto? '<label for="matefile" style="margin-top:10px">Or a photo of their outfit (optional)</label><input id="matefile" type="file" accept="image/*">'+(matePhoto? '<p class="hint">Photo ready. It is read once and not saved.</p>' : "") : "")+
+    (canPhoto? '<label for="matefile" style="margin-top:10px">Or a photo of their outfit (optional)</label><input id="matefile" type="file" accept="image/*">'+photoNote()+(matePhoto? '<p class="hint">Photo ready. It is read once and not saved.</p>' : "") : "")+
     '<div class="actions"><button class="primary" type="button" id="matego"'+(mateBusy? " disabled" : "")+'>'+(mateBusy? "Looking at their outfit…" : (m? "Update match" : "Match them"))+'</button>'+(m? '<button class="ghost" type="button" id="mateclear">Clear</button>' : "")+'</div>';
   if(m){
     h += '<p class="why" style="margin-top:12px">'+esc(m.summary || "Companion saved.")+(m.src==="basic"? " (basic reading)" : "")+'</p><div class="rvsw">'+
@@ -3569,7 +3623,7 @@ function renderReview(){
 }
 
 /* ---- Looks I like: saved outfit photos that teach the stylist your taste ---- */
-var imgOK = false, lookBusy = {}, lookOut = {}, lookQueue = Promise.resolve();
+var imgOK = false, imgReal = false, lookBusy = {}, lookOut = {}, lookQueue = Promise.resolve();
 /* ---- A gentle check of a new photo: dark, washed out, or soft. Never blocks anything. ---- */
 var photoTip = {id:"", msg:""};
 function photoAdvice(c){
@@ -3707,7 +3761,7 @@ function rateCard(){
   var can = !!(sampleFn && imgOK);
   var h = '<div class="card"><b>Rate how I wear it</b><p class="hint">Add a photo of yourself in an outfit. Pick a critic and they score the clothes and how you wear them, out of 100. I judge the clothes only, never you. The photo is only kept if you add the review to your scorecard and choose to keep it.</p>'+
     '<label for="ratecritic">Critic</label><select id="ratecritic">'+Object.keys(CRITICS).map(function(k){ return '<option value="'+k+'"'+(rate.critic===k? " selected":"")+'>'+esc(CRITICS[k].name)+'</option>'; }).join("")+'</select>'+
-    '<label for="ratefile" style="margin-top:10px">Photo</label><input id="ratefile" type="file" accept="image/*">'+
+    '<label for="ratefile" style="margin-top:10px">Photo</label><input id="ratefile" type="file" accept="image/*">'+photoNote()+
     (rate.photo? '<div class="photo-pick" style="margin-top:10px"><img class="lookimg" src="'+rate.photo+'" alt="The outfit to review"></div>' : "")+
     '<label for="ratenote" style="margin-top:10px">Where are you headed? (optional)</label><input id="ratenote" type="text" maxlength="120" placeholder="for example: meeting at 2, then dinner" value="'+esc(rate.note).replace(/"/g,"&quot;")+'">'+
     (can? '<div class="actions"><button class="primary" type="button" id="ratego"'+(rate.busy? " disabled":"")+'>'+(rate.busy? (CRITICS[rate.critic]||CRITICS.wine).busy : "Rate my outfit")+'</button></div>' : '<p class="hint">Photo reading is not available in this viewer.</p>')+
@@ -3767,7 +3821,7 @@ function wireRate(){
 function renderLooks(){
   setHeader("Looks", "Outfits you admire, and a critic's score on how you wear yours.");
   var can = !!(sampleFn && imgOK);
-  var h = rateCard()+cellarCard()+'<div class="card row"><div><label for="lookfile">Save a look you like (photo or screenshot)</label><input id="lookfile" type="file" accept="image/*" multiple></div>'+
+  var h = rateCard()+cellarCard()+'<div class="card row"><div><label for="lookfile">Save a look you like (photo or screenshot)</label><input id="lookfile" type="file" accept="image/*" multiple>'+photoNote()+'</div>'+
     '<p class="hint">Photos are kept in your account. I only describe the clothes, never the person.'+(can? "" : " Photo reading is not available in this viewer, so looks can be saved but not read.")+'</p></div>';
   var lm = likedMoves(), lmk = Object.keys(lm); if(lmk.length) h += '<p class="hint">From your saved looks, Today favors: '+esc(lmk.map(function(m){ return LOOK_MOVES[m]; }).join(", "))+'. These show first in How to wear it.</p>';
   if(!looks.length) h += '<div class="empty">Nothing saved yet. Add a screenshot of an outfit you love.</div>';
@@ -4317,7 +4371,7 @@ function wearTips(o){
 }
 function outfitInner(o){
   var h = "", sk = null, pcs = "", rs = "";
-    h += '<div class="topact"><button class="ghost" id="backbtn" type="button" aria-label="Go back to the previous outfit"'+(outfitHist.length? "" : " disabled")+'>‹</button><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Another</button></div>'+slotLay(o);
+    h += '<div class="topact"><button class="ghost" id="backbtn" type="button" aria-label="Go back to the previous outfit"'+(outfitHist.length? "" : " disabled")+'>‹</button><button class="ghost" id="shufbtn" type="button">Shuffle</button><button class="ghost" id="another" type="button">Another</button></div>'+skipHTML()+slotLay(o);
     var stk = (o.stack && o.stack.length)? o.stack : null; var nph = outfitParts(o).filter(function(p){ return p && !p.photo; }).length; if(nph) pcs += '<p class="hint">'+nph+(nph===1? " piece has" : " pieces have")+' no photo yet, so it shows a drawn outline in its color. Add photos in the Closet tab and they appear here.</p>';
     if(o.under && !stk) pcs += '<div class="piece">'+thumb(o.under)+'<div><div class="nm">'+esc(o.under.name)+'</div><div class="why">Under layer · '+(o.under.wears? "worn "+o.under.wears+"×" : "not tracked yet")+'</div></div></div>';
     if(!stk && ctx.under==="undershirt" && !o.under && o.top && o.top.role!=="mid" && !isTee(o.top) && !/polo/i.test(o.top.name) && !undershirtList(o).length){
@@ -4344,16 +4398,63 @@ function outfitInner(o){
     var wt = []; try{ wt = wearTips(o); }catch(e){ wt = []; }
     if(wt.length) h += '<p class="hint tucktip weartip" id="weartip"><b>How to wear it:</b> '+wt.map(esc).join(" ")+'</p>';
     h += tipHTML();
+    if(!dayKey) h += lastTimeHTML();
     h += '<div class="actions mainact"><button class="primary" id="wore" type="button">'+(dayKey? "Plan for "+dayName(dayKey) : "I wore this")+'</button></div>';
     h += '<div class="subact"><button class="ghost" id="favsave" type="button" aria-pressed="'+(!!fv)+'">'+(fv? "♥ Saved" : "♡ Save")+'</button>'+(dayKey? "" : '<button class="ghost" id="plan" type="button" aria-label="Plan it">Plan</button>')+'<button class="ghost" id="ask" type="button" aria-label="Ask the stylist"'+(sampleFn? "" : " hidden")+'>Stylist</button><button class="ghost" id="addlayer" type="button" aria-label="Add a layer" aria-expanded="'+layerOpen+'">+ Layer</button></div><div id="layerhost">'+layerPanel(o)+'</div>';
     h += planBoxHTML()+'<details class="calm stylwrap" id="stylwrap"'+(stylOpen? " open" : "")+(stylistView(o)? "" : " hidden")+'><summary><b>Stylist\'s verdict</b><span class="sum" id="stylsum"></span></summary><div id="stylist" class="stylist"'+(stylistView(o)? "" : " hidden")+'></div><div id="stylistfix"></div></details>';
     h += '<details class="steps" id="steps"'+(stepsOpen? " open" : "")+'><summary><b>Pieces and why it works</b></summary>'+pcs+rs+'<div class="actions"><button class="ghost" id="swap" type="button"'+(Object.keys(checks).some(function(k){return checks[k];})? "" : " disabled")+'>Swap checked</button></div><p class="hint">Tick "Change" next to anything you would rather not wear, then tap Swap checked. Everything unticked stays.</p></details>';
   curSk = sk; curO = o; return h;
 }
+var skipPrompt = null, SKIPWHY = [["formal","Too formal"],["casual","Too casual"],["plain","Too plain"],["loud","Too loud"],["colors","Colors off"],["notme","Not me"]];
+function askWhyNot(){ try{ var o = shownOutfit(); skipPrompt = o? copyOutfit(o) : null; }catch(e){ skipPrompt = null; } }
+function skipHTML(){
+  if(!skipPrompt) return "";
+  return '<div class="skipwhy" role="group" aria-label="What was off about the last outfit"><span>What was off about the last one?</span>'+SKIPWHY.map(function(r){ return '<button type="button" data-sk="'+r[0]+'">'+r[1]+'</button>'; }).join("")+'<button type="button" class="x" data-sk="" aria-label="Dismiss">×</button></div>';
+}
+function applySkip(reason){
+  var o = skipPrompt; skipPrompt = null; var msg = "";
+  if(reason && o){
+    var L = ctx.learn = ctx.learn || {pairs:{}, dress:0, vis:0}; L.pairs = L.pairs || {};
+    function nudge(k, d, lim){ L[k] = Math.round(Math.max(-lim, Math.min(lim, (+L[k]||0)+d))*100)/100; }
+    if(reason==="formal"){ nudge("dress", -0.15, 0.6); msg = "Got it. I will lean a little more relaxed."; }
+    else if(reason==="casual"){ nudge("dress", 0.15, 0.6); msg = "Got it. I will lean a little dressier."; }
+    else if(reason==="plain"){ nudge("vis", 0.25, 1); msg = "Got it. I will bring a little more life."; }
+    else if(reason==="loud"){ nudge("vis", -0.25, 1); msg = "Got it. I will keep it a little quieter."; }
+    else { var ids = coreIds(layerList(o).concat([o.bottom, o.shoes])), w = reason==="colors"? -2 : -1.2;
+      for(var i=0;i<ids.length;i++) for(var j=i+1;j<ids.length;j++){ var k = pairKey(ids[i],ids[j]); L.pairs[k] = Math.max(-6, (L.pairs[k]||0)+w); }
+      var ks = Object.keys(L.pairs); if(ks.length>300){ ks.sort(function(a,b){ return Math.abs(L.pairs[a])-Math.abs(L.pairs[b]); }); ks.slice(0, ks.length-300).forEach(function(x){ delete L.pairs[x]; }); }
+      msg = reason==="colors"? "Got it. I will not put those together again." : "Got it. I will go easier on that combination."; }
+    save(); toast(msg);
+  }
+  var el = document.querySelector(".skipwhy"); if(el) el.remove();
+}
+function learnedHTML(){
+  var L = ctx.learn || {}, pm = pairMap(), byId = {}; items.forEach(function(x){ byId[x.id] = x; });
+  var ks = Object.keys(pm).filter(function(k){ var a = k.split("|"); return byId[a[0]] && byId[a[1]]; });
+  function nm(k, sign){ return ks.filter(function(x){ return sign>0? pm[x]>=1.5 : pm[x]<=-1.5; }).sort(function(a,b){ return sign>0? pm[b]-pm[a] : pm[a]-pm[b]; }).slice(0,3).map(function(x){ var a = x.split("|"); return esc(byId[a[0]].name)+" with "+esc(byId[a[1]].name); }); }
+  var good = nm(ks, 1), bad = nm(ks, -1), lean = [];
+  if(L.dress<=-0.15) lean.push("a little more relaxed"); if(L.dress>=0.15) lean.push("a little dressier");
+  if(L.vis>=0.2) lean.push("a little more lively"); if(L.vis<=-0.2) lean.push("a little quieter");
+  var any = good.length || bad.length || lean.length;
+  var h = '<span class="lbl" style="margin-top:14px">What Fit Check has learned about you</span><p class="hint" style="margin-top:0">Worked out on this phone from the outfits you log, your favorites and the "what was off" taps. Nothing here is sent anywhere.</p>';
+  if(!any) h += '<p class="hint">Nothing yet. It starts learning as you log outfits, mark how they went and tell it what was off.</p>';
+  else {
+    if(lean.length) h += '<p class="hint"><b>Leaning:</b> '+lean.join(" and ")+'.</p>';
+    if(good.length) h += '<p class="hint"><b>Pairs you like:</b> '+good.join("; ")+'.</p>';
+    if(bad.length) h += '<p class="hint"><b>Pairs that have not worked:</b> '+bad.join("; ")+'.</p>';
+    h += '<div class="actions"><button class="ghost" type="button" id="learnforget">Forget what it learned from the "what was off" taps</button></div>';
+  }
+  return h;
+}
+function wireLearned(){
+  var b = document.getElementById("learnforget"); if(!b) return;
+  b.onclick = function(){ if(b.getAttribute("data-sure")!=="1"){ b.setAttribute("data-sure","1"); b.textContent = "Tap again to forget them"; return; } delete ctx.learn; save(); toast("Forgotten. Your logged outfits and favorites still count."); setOpen = true; render(); };
+}
 function wireOutfit(o){
   if(!o) return; var sk = curSk;
-  var an = document.getElementById("another"); if(an) an.onclick = function(){ histPush(); rank++; nextPick(); render(); };
-  var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = shuffleOutfit;
+  Array.prototype.forEach.call(document.querySelectorAll(".skipwhy button"), function(b){ b.onclick = function(){ applySkip(b.getAttribute("data-sk")); }; });
+  var an = document.getElementById("another"); if(an) an.onclick = function(){ askWhyNot(); histPush(); rank++; nextPick(); render(); };
+  var sb = document.getElementById("shufbtn"); if(sb) sb.onclick = function(){ askWhyNot(); shuffleOutfit(); };
   var bb = document.getElementById("backbtn"); if(bb) bb.onclick = goBack;
   var tn = document.getElementById("tipnext"); if(tn) tn.onclick = function(){ tipBump++; var t = dailyTip(), tx = document.getElementById("daytiptxt"), hd = document.getElementById("daytiphd"); if(tx) tx.textContent = t.text; if(hd) hd.innerHTML = tipHead(t); };
   var sl6 = document.querySelector(".slots"); if(sl6){ itm.o = o; sl6.addEventListener("click", itmClick); }
@@ -4380,6 +4481,18 @@ function wireOutfit(o){
   var st = document.getElementById("steps"); if(st) st.ontoggle = function(){ stepsOpen = st.open; };
   var fv = document.getElementById("favsave"); if(fv) fv.onclick = function(){ toggleFav(o); fv.textContent = findFav(o)? "♥ Saved" : "♡ Save"; fv.setAttribute("aria-pressed", String(!!findFav(o))); var host = document.getElementById("favhost"); if(host){ host.innerHTML = favCard(); wireFavs(); } };
   paintStylist(o);
+  var wt = document.getElementById("wtag"); if(wt) wt.onchange = function(){ var v = wt.value.trim().slice(0,40); if(v){ ctx.tag = v; ctx.tagDay = dkey(new Date()); } else { delete ctx.tag; delete ctx.tagDay; } save(); liveOutfit(); };
+  var la = document.getElementById("lastagain"); if(la) la.onclick = function(){
+    var lt = lastAtTag(ctx.tag); if(!lt) return; var ids = {};
+    (lt.pieces||[]).forEach(function(q){ var it = items.filter(function(x){ return x.id===q.id; })[0]; if(it && !isAccessory(it) && it.role!=="under" && it.cat!=="socks" && it.cat!=="belt") ids[slotOf(it)] = it.id; });
+    var oc = null; try{ oc = outfitFromIds(ids); }catch(e){ oc = null; }
+    if(!oc){ toast("One of those pieces is no longer in your closet."); return; }
+    resetPick(); custom = oc; render(); window.scrollTo(0,0);
+  };
+  var tf = document.getElementById("tagforget"); if(tf) tf.onclick = function(){
+    if(tf.getAttribute("data-sure")!=="1"){ tf.setAttribute("data-sure","1"); tf.textContent = "Tap again to erase every place and person"; return; }
+    wlog.forEach(function(w){ delete w.tag; }); delete ctx.tags; delete ctx.tag; delete ctx.tagDay; save(); toast("Erased from this phone."); liveOutfit();
+  };
   var wo = document.getElementById("wore"); if(wo) wo.onclick = function(){
     if(dayKey){
       var pr = logPlan(o, sk, pickBelt(o), dayKey);
@@ -5436,7 +5549,7 @@ var bulk = {busy:false, total:0, done:0, added:0, msg:""};
 function bulkCard(){
   var prog = bulk.busy? '<p class="hint" id="bulkprog">Adding '+bulk.done+' of '+bulk.total+'…</p>' : (bulk.msg? '<p class="hint" id="bulkprog">'+esc(bulk.msg)+'</p><div class="actions"><button class="ghost" type="button" id="bulkreview">Review them in Closet</button></div>' : '<p class="hint" id="bulkprog"></p>');
   return '<div class="card"><b>Add many at once</b><p class="hint">Drop a pile of photos here, or choose them. Each one becomes a piece with its color filled in'+((sampleFn && imgOK)? ', plus its name and type read from the photo' : '')+'. They are marked Check so you can confirm each one.</p>'+
-    '<input id="bulkfile" type="file" accept="image/*" multiple'+(bulk.busy? " disabled" : "")+'>'+prog+'</div>';
+    '<input id="bulkfile" type="file" accept="image/*" multiple'+(bulk.busy? " disabled" : "")+'>'+photoNote()+prog+'</div>';
 }
 function wireBulk(){
   var f = document.getElementById("bulkfile"); if(f) f.onchange = function(){ if(f.files && f.files.length) runBulk(f.files); };
@@ -5538,7 +5651,7 @@ function autoCard(d){
 }
 function readControls(d){
   if(!(sampleFn && imgOK) || !d.photo) return "";
-  return '<div class="actions"><button class="ghost" type="button" id="readphoto"'+(readBusy? " disabled" : "")+'>'+(readBusy? "Reading the photo…" : "Read the photo (type, color, brand)")+'</button></div>';
+  return '<div class="actions"><button class="ghost" type="button" id="readphoto"'+(readBusy? " disabled" : "")+'>'+(readBusy? "Reading the photo…" : "Read the photo (type, color, brand)")+'</button></div>'+photoNote();
 }
 function runBulk(fileList){
   var files = Array.prototype.filter.call(fileList, function(f){ return /^image\//.test(f.type); }).slice(0,40);
@@ -5795,6 +5908,8 @@ var TOUR = [
   {tab:"today", rel:"2026-12-18b", title:"How to wear it", body:"Under the Tuck or untuck note, a short How to wear it line tells you how to wear the layers. It might say to let a collar sit outside a sweater, wear a flannel open over a tee, zip a quarter-zip only to the breastbone, roll the sleeves when it is warm, or cuff your jeans once. It only shows a tip when your outfit and the weather clearly call for it.", demo:"items"},
   {tab:"today", rel:"2026-12-18b", title:"Blend in or stand out", body:"Tap the place chip (Work day, Day off and so on) and you will find a Blend in or stand out slider. Slide left and Fit Check picks neutral, quiet outfits with little pattern. Slide right and it picks one loud piece, more contrast and a touch dressier. The dress rules for work, clients and worship still come first.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"Ask for what you want", body:"Under the suggested outfit, the Ask box takes plain words. Say what to keep and what to change, like keep the boots, something warmer on top. Or name a direction: sharper, quieter, a bit bolder, tired of jeans. Fit Check builds the outfit from your closet, and tapping Clear puts every setting back the way it was.", demo:"items"},
+  {tab:"today", rel:"2026-12-23", title:"Last time", body:"Above I wore this, an optional box asks Where or who with. Type Church, or dinner with the Hendersons, and next time you type it Fit Check shows what you wore, whether it worked, and offers Wear it again. It also steers away from repeating an outfit that did not work. It stays on your phone and is never sent to the AI. Leave it empty and nothing is saved.", demo:"items"},
+  {tab:"today", rel:"2026-12-23", title:"Tell it what was off", body:"When you tap Another or Shuffle, a row asks what was off about the last outfit: too formal, too casual, too plain, too loud, colors off, or not me. One tap and the suggestions adjust. Fit Check also remembers which pieces you wear together and how those days went, so pairs you love show up more and pairs that flopped show up less. See it all in Settings under What Fit Check has learned.", demo:"items"},
   {tab:"favs", rel:"2026-12-23", title:"Why it works", body:"On Favorites, tap the line of pieces under any outfit and a panel opens with its colors in words, the reasons it works, how to tuck it and any warnings. Tap Ask the stylist for a deeper take and a short paragraph is written and saved into your note for that outfit. You can type your own note there too.", demo:"items"},
   {tab:"looks", rel:"2026-12-18b", title:"Looks teach How to wear it", body:"When you save a look, Fit Check now also notes how the pieces are worn: collar out, sleeves rolled, a shirt worn open, a jacket open, cuffed pants. Those moves then show first in the How to wear it line on Today, marked as something you like. Only the photo you tap or add is read, and only the clothes."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
@@ -5979,6 +6094,9 @@ var RELEASES = [
       ["Optional accessories","Accessories are an optional extra. Turn them on in the three-dot chip on Today, add gloves, scarves, hats and jewelry, and the stylist lists ones that fit the weather and outfit. The weather chip now shows your live weather with Refresh, and the slider only shows if you tap Set it myself. A ‹ button next to Shuffle goes back to to the outfit you just left. Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The stylist's answer now sits right under the buttons in a Stylist's verdict row that you can fold away, and Do what it says works when the stylist suggests an undershirt. The outfit re-scores without it, and you can add it back with an empty tile."],
       ["How to wear it","Under the Tuck or untuck note, a new line gives short directions for the layers: collar outside the sweater, a shirt worn open over a tee, quarter-zip height, rolled sleeves, jacket open or zipped, and a cuff on your jeans. It only appears when the outfit and weather call for it."],
       ["Ask for a direction","The Ask box under the suggested outfit now understands a direction as well as pieces. Try sharper, quieter, a bit bolder or tired of jeans, alone or with what to keep. It nudges the dress level, the Blend in or stand out slider, the Boldness setting and the words to avoid. Clear puts them all back."],
+      ["Last time","An optional Where or who with box above I wore this. Fit Check remembers what you wore there or with them, whether it worked, and offers Wear it again. It avoids repeating an outfit that did not work. It stays on your phone, is never sent to the AI, and Forget all places and people erases it."],
+      ["Photo reminders and photo switch","Every button that sends a photo to the AI now says so beside it, and you can tap Got it, do not remind me. In Menu, Settings, AI and your data you can turn photo reading off completely or bring the reminders back."],
+      ["It learns what you like together","Tap Another or Shuffle and a row asks what was off about the last outfit. One tap adjusts the dress level, how lively it is, or which pairs it will put together. It also learns from the outfits you log, how they went and your favorites, so pairs you love come up more. It is all worked out on your phone. Settings shows what it has learned and lets you forget it."],
       ["Why it works on Favorites","Tap the pieces line under a favorite to open its reasons, colors in words and tuck advice. A button asks the stylist for a short deeper take and saves it into your note for that outfit. It sends only the piece names and colors, never photos."],
       ["Blend in or stand out","A new slider in the place chip (Work day, Day off and so on) turns the outfit toward quiet or toward noticed. Blend in means neutral, low contrast and plain. Stand out means one loud piece, more contrast and a touch dressier. Dress rules for work, clients and worship come first."],
       ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
@@ -6301,7 +6419,7 @@ function lookHTML(){
 function sec(id, title, sub, inner){ return '<details class="card sec" id="sec-'+id+'"'+(secOpen[id]? " open" : "")+'><summary><span><b>'+title+'</b><span class="hint">'+sub+'</span></span></summary><div class="secbody">'+inner+'</div></details>'; }
 var secOpen = {};
 function settingsBody(){
-  var ai = codeHTML()+aiDataHTML(!aiGate.gated);
+  var ai = codeHTML()+aiDataHTML(!aiGate.gated)+learnedHTML();
   var style = lookHTML()+'<label for="taste" style="margin-top:12px">Your style in a few words (the AI stylist uses this)</label><input id="taste" type="text" maxlength="160" placeholder="e.g. earth tones, relaxed, no loud logos" value="'+esc(ctx.taste||"").replace(/"/g,"&quot;")+'">'+
     '<span class="lbl" style="margin-top:14px">Text size</span><p class="hint">Match phone follows your phone\'s own text size setting.</p><div class="seg" id="tsseg">'+[["auto","Match phone"],["1","Standard"],["1.15","Large"],["1.3","Larger"]].map(function(v){ return '<button type="button" data-ts="'+v[0]+'" aria-pressed="'+((ctx.textSize||"auto")===v[0])+'">'+v[1]+'</button>'; }).join("")+'</div>'+
     '<span class="lbl" style="margin-top:14px">Holidays to show</span><p class="hint">The Holiday style only suggests the ones you leave on.</p>'+HOLIDAYS.map(function(h){ return '<label class="holchk" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-hol="'+h.id+'"'+((ctx.holOff && ctx.holOff[h.id])? "" : " checked")+'> '+esc(h.label)+'</label>'; }).join("")+'<span class="lbl" style="margin-top:14px">Style by occasion</span>'+CONTEXTS.map(function(cx){ return '<div class="two" style="align-items:center"><span>'+esc(cx.label)+'</span><select data-modeby="'+cx.id+'">'+modeOptionsHTML(modeFor(cx.id))+'</select></div>'; }).join("")+'<p class="hint">Today starts in this style for each kind of day. You can change it any time on the Today tab.</p>'+
@@ -6345,7 +6463,7 @@ function wireFeedback(){
 }
 function wireSettings(){
   var tb = document.getElementById("tourbtn"); if(tb) tb.onclick = tourStart;
-  wireCode(); wireAiData();
+  wireCode(); wireAiData(); wireLearned();
   Array.prototype.forEach.call(document.querySelectorAll("#themeseg button"), function(b){ b.onclick = function(){ ctx.theme = b.getAttribute("data-th"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#thememode button"), function(b){ b.onclick = function(){ ctx.themeMode = b.getAttribute("data-tm"); setOpen = true; save(); applyTheme(); render(); }; });
   Array.prototype.forEach.call(document.querySelectorAll("#ruleset button"), function(b){ b.onclick = function(){ ctx.rules = b.getAttribute("data-rs"); setOpen = true; save(); render(); }; });
@@ -6398,11 +6516,31 @@ function toggleMenu(){ if(tab==="more"){ closeMenu(); return; } prevTab = tab; t
 /* ---- Worn history: what you wore, and what worked ---- */
 var histMonth = null, histSel = null;
 var VERDICTS = [["worked","Worked","✓"],["ok","Okay","~"],["no","Did not work","✕"]];
+/* ---- Last time: an optional word or two (a place, a person) saved with what you wore. Stays on this phone and is never sent to the AI. ---- */
+function tagKey(t){ return String(t||"").toLowerCase().replace(/\s+/g," ").trim(); }
+function lastAtTag(t){
+  var k = tagKey(t); if(!k) return null; var today = dkey(new Date());
+  return wlog.filter(function(w){ return !w.planned && w.date!==today && tagKey(w.tag)===k; }).sort(function(a,b){ return a.date<b.date? 1 : a.date>b.date? -1 : 0; })[0] || null;
+}
+function rememberTag(t){ t = String(t||"").trim(); if(!t) return; var k = tagKey(t); ctx.tags = [t].concat((ctx.tags||[]).filter(function(x){ return tagKey(x)!==k; })).slice(0,20); }
+function lastTimeHTML(){
+  var t = ctx.tag || "", lt = t? lastAtTag(t) : null, recent = (ctx.tags||[]).slice(0,8);
+  var h = '<div class="lasttime"><label for="wtag">Where or who with? <span class="opt">(optional)</span></label>'+
+    '<input id="wtag" type="text" maxlength="40" list="wtaglist" autocomplete="off" placeholder="Church, dinner with the Hendersons…" value="'+esc(t).replace(/"/g,"&quot;")+'"><datalist id="wtaglist">'+recent.map(function(x){ return '<option value="'+esc(x).replace(/"/g,"&quot;")+'">'; }).join("")+'</datalist>';
+  if(lt){
+    var names = (lt.pieces||[]).filter(function(q){ return !isAccessory(q) && q.cat!=="socks" && q.cat!=="belt"; }).map(function(q){ return q.name; });
+    var vd = lt.verdict==="worked"? " It worked." : lt.verdict==="no"? " It did not work." : lt.verdict==="ok"? " It was okay." : "";
+    h += '<p class="hint lastline"><b>Last time with '+esc(t)+'</b> ('+esc((function(){ try{ return new Date(lt.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(e){ return lt.date; } })())+'): '+esc(names.join(", "))+'.'+vd+'</p><div class="actions"><button class="ghost" type="button" id="lastagain">Wear it again</button></div>';
+  }
+  h += '<details class="more"><summary>How Fit Check uses this</summary><p class="hint">What you type here is saved on this phone only, next to the outfit you log. It is used to show what you wore last time and to steer away from repeating an outfit that did not work. It is never sent to the AI or to our server. It is part of your own backup file if you make one. Leave it empty and nothing is saved.</p><div class="actions"><button class="ghost" type="button" id="tagforget">Forget all places and people</button></div></details></div>';
+  return h;
+}
 function logWear(o, sk, bk){
   var parts = outfitParts(o).concat([sk && sk.sock, bk && bk.belt]).filter(Boolean);
   var key = dkey(new Date()), e = wlog.filter(function(w){ return w.date===key; })[0];
-  var rec = {id:e? e.id : "w"+Date.now().toString(36), date:key, pieces:parts.map(function(p){ return {id:p.id, name:p.name, color:p.color, cat:p.cat}; }), where:ctx.where, temp:ctx.temp, sky:ctx.sky, bold:ctx.bold||0, wxText:(wx.cur? wx.cur.phrase : ""), events:eventsOn(new Date()).filter(function(v){return !v.allDay;}).slice(0,5).map(function(v){ return String(v.title||"").slice(0,60); }).filter(Boolean), verdict:e? e.verdict : "", note:e? e.note : ""};
+  var rec = {id:e? e.id : "w"+Date.now().toString(36), date:key, pieces:parts.map(function(p){ return {id:p.id, name:p.name, color:p.color, cat:p.cat}; }), where:ctx.where, tag:(ctx.tag||""), temp:ctx.temp, sky:ctx.sky, bold:ctx.bold||0, wxText:(wx.cur? wx.cur.phrase : ""), events:eventsOn(new Date()).filter(function(v){return !v.allDay;}).slice(0,5).map(function(v){ return String(v.title||"").slice(0,60); }).filter(Boolean), verdict:e? e.verdict : "", note:e? e.note : ""};
   if(e) wlog[wlog.indexOf(e)] = rec; else wlog.push(rec);
+  rememberTag(ctx.tag);
   histSel = key;
 }
 function histEntry(key){ return wlog.filter(function(w){ return w.date===key; })[0]; }
@@ -6973,7 +7111,7 @@ function renderHistory(){
       save(); toast("Logged as worn."); render();
     };
   } else if(e){
-    Array.prototype.forEach.call(document.querySelectorAll("#hverd button"), function(b){ b.onclick = function(){ var v = b.getAttribute("data-v"); e.verdict = e.verdict===v? "" : v; save(); render(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("#hverd button"), function(b){ b.onclick = function(){ var v = b.getAttribute("data-v"); e.verdict = e.verdict===v? "" : v; sugKey = null; save(); render(); }; });
     var nt = document.getElementById("hnote"); if(nt) nt.onchange = function(){ e.note = nt.value.trim(); save(); toast("Saved."); };
     document.getElementById("hdel").onclick = function(){ sync.tomb["w_"+e.id] = 1; wlog = wlog.filter(function(w){ return w.id!==e.id; }); histSel = null; save(); render(); };
   }
