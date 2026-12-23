@@ -505,6 +505,20 @@ body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) sa
 #view .favrow .favname:focus{background:var(--fill);padding:6px 10px;border-radius:10px;outline:none}
 #view .cbar{display:flex;height:10px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin:4px 0 10px}
 #view .cbar i{flex:1;display:block}
+#view .favmore{margin:0 0 12px}
+#view .favmore summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;font-size:13px;line-height:1.45;color:var(--muted)}
+#view .favmore summary::-webkit-details-marker{display:none}
+#view .favmore summary em{font-style:normal;white-space:nowrap;color:var(--accent);font-weight:600}
+#view .favmore summary em::after{content:" ›";display:inline-block;transition:transform .2s}
+#view .favmore[open] summary em::after{transform:rotate(90deg)}
+#view .favwhy{margin-top:10px;padding:12px 14px;background:var(--fill);border-radius:12px;font-size:14px;line-height:1.5}
+#view .favwhy .fw{margin:0 0 8px}
+#view .favwhy .fwl{margin:0 0 10px;padding-left:18px}
+#view .favwhy .fwl li{margin:2px 0}
+#view .favwhy .favask{width:100%;margin:4px 0 6px}
+#view .favwhy .favaskmsg{margin:0 0 6px}
+#view .favwhy .fwnote{display:block;font-size:13px;color:var(--muted);margin:6px 0 0}
+#view .favwhy .favnote{display:block;margin-top:6px;width:100%;min-height:72px;background:var(--card);font-size:15px}
 #view .favrow .hint{font-size:13px;line-height:1.45;margin:0 0 12px;color:var(--muted)}
 #view .favrow .favfoldrow{margin:0 0 10px}
 #view .favrow .favfoldrow label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:0}
@@ -1616,13 +1630,54 @@ function colorBarHTML(o){
   var names = ps.map(pieceColorName).join(", ");
   return '<div class="cbar" role="img" aria-label="Colors: '+esc(names).replace(/"/g,"&quot;")+'" title="'+esc(names).replace(/"/g,"&quot;")+'">'+ps.map(function(q){ return '<i style="background:'+pieceHex(q)+'"></i>'; }).join("")+'</div>';
 }
+function favNoteHTML(f){
+  var ai = !!sampleFn;
+  return (ai? '<button type="button" class="ghost favask" data-fid="'+f.id+'">Ask the stylist for a deeper take</button><p class="hint favaskmsg" hidden></p>' : '')+
+    '<label class="fwnote">Your note<textarea class="favnote" data-fid="'+f.id+'" rows="3" placeholder="Where you wore it, what you liked, what to change">'+esc(f.note||"")+'</textarea></label>';
+}
+function favWhyHTML(f){
+  var o = null, r = null, h = "";
+  try{ o = outfitFromIds(f.ids); }catch(e){ o = null; }
+  var parts = favLoose(f), names = ["outer","mid","top","bottom","shoes"].map(function(k){ return parts[k]; }).filter(Boolean).map(pieceColorName);
+  if(!o) return '<p class="fw">One of these pieces is no longer in your closet, so the reasons are not available.</p>'+favNoteHTML(f);
+  try{ var c = {}; for(var k in ctx) c[k] = ctx[k]; if(f.where) c.where = f.where; r = scoreOutfit(o, c); }catch(e){ r = null; }
+  var why = (r && r.why || []).filter(function(w){ return !/°|weather|rain|snow|warm enough|too cold|too hot|forecast/i.test(w); });
+  if(names.length) h += '<p class="fw"><b>Colors.</b> '+esc(names.join(", "))+'.</p>';
+  if(why.length) h += '<p class="fw"><b>Why it works.</b></p><ul class="fwl">'+why.slice(0,6).map(function(w){ return '<li>'+esc(w)+'</li>'; }).join("")+'</ul>';
+  var tk = ""; try{ tk = tuckTip(o); }catch(e){}
+  if(tk) h += '<p class="fw"><b>Tuck or untuck.</b> '+esc(tk)+'</p>';
+  if(r && r.warn && r.warn.length) h += '<p class="fw"><b>Watch for.</b> '+esc([].concat(r.warn).join(" "))+'</p>';
+  return h+favNoteHTML(f);
+}
+/* Asks the stylist for a short paragraph about a saved outfit and adds it to the outfit's note. Only the outfit's piece names and colors are sent, never photos. */
+function favStylistAsk(f, btn, msg, ta){
+  if(!sampleFn){ return; }
+  var o = favLoose(f), lines = ["outer","mid","top","bottom","shoes"].map(function(k){ return o[k]; }).filter(Boolean).map(function(q){ return "- "+q.name+" ("+pieceColorName(q)+")"; });
+  var rs = ""; try{ var oo = outfitFromIds(f.ids); if(oo){ var c = {}; for(var k in ctx) c[k] = ctx[k]; var r = scoreOutfit(oo, c); rs = (r.why||[]).filter(function(w){ return !/°|weather|rain|snow|forecast/i.test(w); }).join("; "); } }catch(e){}
+  var prompt = "You are a personal stylist with 30 years of experience. A man saved this outfit as a favorite and wants to understand why it works and how to wear it well.\n\n"+
+    tasteText()+"\n\nTHE OUTFIT:\n"+lines.join("\n")+(rs? "\n\nThe app's own reasons: "+rs : "")+
+    "\n\nWrite one short paragraph of 3 to 5 sentences, in plain words, no jargon, no lists, no headings, no markdown. Cover why the colors and proportions work together, one or two ways to wear it well (tuck, collar, sleeves, layers), and the kind of day it suits. Name colors in words only. Do not invent pieces he does not have.";
+  btn.disabled = true; btn.textContent = "Thinking…"; msg.hidden = true;
+  sampleFn(prompt, {modelTier:"default"}).then(function(r){
+    var t = String((r && r.text) || "").replace(/[*#_`]/g,"").replace(/\s+\n/g,"\n").trim();
+    if(!t){ throw new Error("empty"); }
+    var cur = (ta.value||"").trim();
+    ta.value = (cur? cur+"\n\n" : "")+"Stylist: "+t;
+    f.note = ta.value.trim(); save(); toast("Added to your note.");
+    btn.textContent = "Ask again"; btn.disabled = false;
+  }).catch(function(e){
+    var code = e && (e.code || e.message) || "";
+    msg.textContent = code==="not_granted"? "AI is off. You can turn it on in Menu, Settings, AI and your data." : code==="rate_limited"? "Too many asks. Give it a minute and try again." : "The stylist could not answer right now. Try again.";
+    msg.hidden = false; btn.textContent = "Ask the stylist for a deeper take"; btn.disabled = false;
+  });
+}
 function favRowsHTML(list){
   var names = favFolderNames();
   return list.map(function(f){
     var ok = !!outfitFromIds(f.ids);
  
     var usable = ok, pic = flatLay(favLoose(f), true);
-    return '<div class="favrow"><button type="button" class="favimg" data-fuse="'+f.id+'"'+(usable? "" : " disabled")+' aria-label="Use '+esc(f.name).replace(/"/g,"&quot;")+' today">'+pic+'</button><input class="favname" data-fid="'+f.id+'" type="text" maxlength="80" value="'+esc(f.name).replace(/"/g,"&quot;")+'" aria-label="Outfit name">'+colorBarHTML(favLoose(f))+'<p class="hint">'+(f.pieces||[]).map(function(p){ return esc(p.name); }).join(" · ")+(ok? "" : " (a piece is no longer in your closet)")+'</p><div class="favfoldrow"><label>Folder <select class="favfold" data-ffid="'+f.id+'" aria-label="Folder for this outfit"><option value="">No folder</option>'+names.map(function(n){ return '<option value="'+esc(n).replace(/"/g,"&quot;")+'"'+(f.folder===n? " selected" : "")+'>'+esc(n)+'</option>'; }).join("")+'<option value="__new">+ New folder…</option></select></label></div><div class="actions"><button class="ghost" type="button" data-fuse="'+f.id+'"'+(ok? "" : " disabled")+'>Use today</button><button class="ghost danger" type="button" data-fdel="'+f.id+'">Remove</button></div></div>';
+    return '<div class="favrow"><button type="button" class="favimg" data-fuse="'+f.id+'"'+(usable? "" : " disabled")+' aria-label="Use '+esc(f.name).replace(/"/g,"&quot;")+' today">'+pic+'</button><input class="favname" data-fid="'+f.id+'" type="text" maxlength="80" value="'+esc(f.name).replace(/"/g,"&quot;")+'" aria-label="Outfit name">'+colorBarHTML(favLoose(f))+'<details class="favmore" data-fid="'+f.id+'"><summary><span>'+(f.pieces||[]).map(function(p){ return esc(p.name); }).join(" · ")+(ok? "" : " (a piece is no longer in your closet)")+'</span><em>Why it works</em></summary><div class="favwhy"></div></details><div class="favfoldrow"><label>Folder <select class="favfold" data-ffid="'+f.id+'" aria-label="Folder for this outfit"><option value="">No folder</option>'+names.map(function(n){ return '<option value="'+esc(n).replace(/"/g,"&quot;")+'"'+(f.folder===n? " selected" : "")+'>'+esc(n)+'</option>'; }).join("")+'<option value="__new">+ New folder…</option></select></label></div><div class="actions"><button class="ghost" type="button" data-fuse="'+f.id+'"'+(ok? "" : " disabled")+'>Use today</button><button class="ghost danger" type="button" data-fdel="'+f.id+'">Remove</button></div></div>';
   }).join("");
 }
 function favCard(){
@@ -1657,6 +1712,13 @@ function wireFavFolders(again){
 function wireFavs(){
   var d = document.getElementById("favs"); if(d) d.ontoggle = function(){ favOpen = d.open; };
   var fa = document.getElementById("favall"); if(fa) fa.onclick = function(){ favFolder = null; tab = "favs"; render(); window.scrollTo(0,0); };
+  Array.prototype.forEach.call(document.querySelectorAll(".favmore"), function(d){ d.ontoggle = function(){
+    if(!d.open) return; var box = d.querySelector(".favwhy"); if(box.getAttribute("data-done")) return;
+    var f = favs.filter(function(x){ return x.id===d.getAttribute("data-fid"); })[0]; if(!f) return;
+    box.innerHTML = favWhyHTML(f); box.setAttribute("data-done","1");
+    var ta = box.querySelector(".favnote"); if(ta) ta.onchange = function(){ f.note = ta.value.trim(); save(); toast("Saved."); };
+    var ab = box.querySelector(".favask"); if(ab && ta) ab.onclick = function(){ favStylistAsk(f, ab, box.querySelector(".favaskmsg"), ta); };
+  }; });
   Array.prototype.forEach.call(document.querySelectorAll(".favname"), function(i){ i.onchange = function(){ var f = favs.filter(function(x){ return x.id===i.getAttribute("data-fid"); })[0]; if(f){ f.name = i.value.trim() || f.name; save(); toast("Saved."); } }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fuse]"), function(b){ b.onclick = function(){ var f = favs.filter(function(x){ return x.id===b.getAttribute("data-fuse"); })[0]; var o = f && outfitFromIds(f.ids); if(!o){ toast("That outfit has a piece that is no longer in your closet."); return; } resetPick(); custom = o; favOpen = false; tab = "today"; render(); window.scrollTo(0,0); toast("Showing "+f.name+"."); }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fdel]"), function(b){ b.onclick = function(){ var id = b.getAttribute("data-fdel"); sync.tomb["f_"+id] = 1; favs = favs.filter(function(x){ return x.id!==id; }); favOpen = true; save(); render(); }; });
@@ -3449,7 +3511,7 @@ function bestValueHTML(){
 function wearItToday(id){
   var p = items.filter(function(x){ return x.id===id; })[0]; if(!p) return false;
   var slot = p.cat==="top"? (p.role==="mid"? "mid" : "top") : p.cat;
-  var prev = ctx.req, req = {label:"Wear "+p.name}; req[slot] = [p.id];
+  var prev = ctx.req, req = {label:"Wear "+p.name}; req[slot] = [p.id]; if(prev && prev.lean){ req.lean = prev.lean; req.leanPrev = prev.leanPrev; }
   ctx.req = req; sugKey = null;
   if(!suggestions(ctx).length){ if(prev) ctx.req = prev; else delete ctx.req; sugKey = null; toast("I could not build an outfit around that with today's settings. Try changing the weather or occasion on Today."); return false; }
   rank = 0; resetPick(); tab = "today"; render(); window.scrollTo(0,0);
@@ -4363,19 +4425,48 @@ function basicRequest(text, cur){
     Object.keys(req).forEach(function(k){ var f = req[k].filter(function(id){ var x = items.filter(function(y){ return y.id===id; })[0]; return x && x.color===cw; }); if(f.length) req[k] = f; else { delete req[k]; cut = true; } });
     if(!Object.keys(req).length) return {error:"You do not have any "+cw+" pieces like that in your closet."};
   }
-  if(!hit) return {error:"I could not tell what to pick. Try naming pieces, like flannel shirts or a quarter-zip."};
+  var lean = cleanLean({dress: /\b(sharper|dress(ed)? (it )?up|dressier|more polished|more formal|classier)\b/.test(t)? 0.5 : /\b(dress(ed)? (it )?down|more casual|relaxed|less formal|laid.?back)\b/.test(t)? -0.5 : 0,
+    vis: /\b(quieter|blend in|understated|more subtle|less flashy)\b/.test(t)? -1 : /\b(stand out|pop|bolder|more interesting|less boring|more personality)\b/.test(t)? 1 : 0, bold: /\b(twist|bolder|bold)\b/.test(t)? 1 : null, avoid: []});
+  if(!hit && lean){ return {req:{label:String(text).trim().slice(0,80), lean:lean}}; }
+  if(!hit) return {error:"I could not tell what to pick. Try naming pieces, like flannel shirts or a quarter-zip, or a direction like sharper or quieter."};
   if(missing.length && !Object.keys(req).length) return {error:"You do not have any "+missing[0]+" in your closet yet."};
   if(/(go|goes|match|work)(es)? with (this|the) outfit|keep (the|my) (rest|others)|with this (outfit|look)|rest of (the|this) outfit/.test(t) && cur){
     ["top","mid","outer","bottom","shoes"].forEach(function(k){ if(!req[k] && cur[k]) req[k] = [cur[k].id]; });
   }
+  if(lean) req.lean = lean;
   req.label = String(text).trim().slice(0,80); return {req:req};
+}
+/* Style direction ("sharper", "quieter"): nudges the dress level, the blend-in/stand-out slider, the boldness setting and words to avoid. Clearing the request puts every one of them back. */
+function cleanLean(r){
+  var d = Math.max(-1, Math.min(1, Math.round((+r.dress||0)*2)/2)), v = Math.max(-2, Math.min(2, Math.round(+r.vis||0))), b = (+r.bold>=1)? Math.min(2, Math.round(+r.bold)) : null;
+  var av = (Array.isArray(r.avoid)? r.avoid : []).map(function(x){ return String(x).toLowerCase().replace(/[^a-z' -]/g,"").trim().slice(0,20); }).filter(Boolean).slice(0,4);
+  if(!d && !v && b===null && !av.length) return null;
+  return {dress:d, vis:v, bold:b, avoid:av};
+}
+function snapLean(){ return {vis:ctx.vis, bold:ctx.bold, hints:ctx.hints? JSON.parse(JSON.stringify(ctx.hints)) : null}; }
+function putLean(sn){
+  if(!sn) return;
+  if(sn.vis===undefined) delete ctx.vis; else ctx.vis = sn.vis;
+  if(sn.bold===undefined) delete ctx.bold; else ctx.bold = sn.bold;
+  if(sn.hints) ctx.hints = sn.hints; else delete ctx.hints;
+}
+function applyLean(L){
+  if(!L) return;
+  if(L.vis) ctx.vis = Math.max(-2, Math.min(2, (+ctx.vis||0) + L.vis));
+  if(L.bold!==null && L.bold!==undefined) ctx.bold = Math.max(+ctx.bold||0, L.bold);
+  if(L.dress || (L.avoid && L.avoid.length)){
+    var h = ctx.hints || {shoes:"any", outer:false, noBlazer:false, formalShift:0, avoid:[], prefer:[], summary:"", src:"ask"};
+    h.formalShift = Math.max(-1, Math.min(1, (+h.formalShift||0) + (L.dress||0)));
+    h.avoid = (h.avoid||[]).concat((L.avoid||[]).filter(function(w){ return (h.avoid||[]).indexOf(w)<0; }));
+    ctx.hints = h;
+  }
 }
 function aiRequest(text, cur, cb){
   var pool = reqPool();
   var list = pool.filter(function(x){ return !isAccessory(x); }).map(function(x){ return "- "+x.name+" | slot: "+slotOf(x)+" | "+x.color+(x.fabric? ", "+x.fabric : "")+((x.pattern && x.pattern!=="solid")? ", "+x.pattern : ""); }).join("\n");
   var current = ["top","mid","outer","bottom","shoes"].filter(function(k){ return cur && cur[k]; }).map(function(k){ return k+": "+cur[k].name; }).join("; ");
   var prompt = "A man asks his stylist for an outfit change. Turn his request into limits on which closet pieces may be used.\n\nHIS REQUEST: "+text+"\n\nCURRENT OUTFIT: "+current+"\n\nHIS CLOSET (use names exactly):\n"+list+"\n\n"+
-    "Reply with only JSON: {\"top\":null,\"mid\":null,\"outer\":null,\"bottom\":null,\"shoes\":null,\"keep\":[],\"summary\":\"under 10 words\"}. For each slot, null means no limit; otherwise a list of the exact closet names allowed in that slot, taken from the pieces that match his request and listed under that slot. \"keep\" lists current-outfit slots that should stay exactly as they are because he said the rest should go with them. If he asks to pair two kinds of pieces, limit both slots. If nothing in the closet matches, return empty lists for that slot.";
+    "Reply with only JSON: {\"top\":null,\"mid\":null,\"outer\":null,\"bottom\":null,\"shoes\":null,\"keep\":[],\"dress\":0,\"vis\":0,\"bold\":null,\"avoid\":[],\"summary\":\"under 10 words\"}. For each slot, null means no limit; otherwise a list of the exact closet names allowed in that slot, taken from the pieces that match his request and listed under that slot. \"keep\" lists current-outfit slots that should stay exactly as they are because he said the rest should go with them. If he asks to pair two kinds of pieces, limit both slots. If nothing in the closet matches, return empty lists for that slot. He may also say where he wants the look to GO, not just which pieces: set \"dress\" to -1, -0.5, 0.5 or 1 for more casual or dressier (sharper, polished, dress it up = 0.5 or 1; relaxed, dress it down = -0.5 or -1); \"vis\" to -2, -1, 1 or 2 for quieter or louder (blend in, understated = -1 or -2; stand out, pop, more interesting = 1 or 2); \"bold\" to 1 or 2 only if he wants a twist or something bolder; \"avoid\" to single words for clothing he says he is tired of or does not want (like jeans or plaid). Leave these at 0 or null or empty when he does not say anything about them. If he gives only a direction and names no pieces, leave every slot null.";
   sampleFn.json(prompt, {modelTier:"default"}).then(function(r){
     r = r || {}; var req = {}, any = false, empty = null;
     ["top","mid","outer","bottom","shoes"].forEach(function(k){
@@ -4384,6 +4475,7 @@ function aiRequest(text, cur, cb){
       if(ids.length) req[k] = ids; else empty = empty || k;
     });
     (Array.isArray(r.keep)? r.keep : []).forEach(function(k){ if(["top","mid","outer","bottom","shoes"].indexOf(k)>=0 && !req[k] && cur && cur[k]) req[k] = [cur[k].id]; });
+    var ln = cleanLean(r); if(ln) req.lean = ln;
     if(!Object.keys(req).length){ cb({error: any? "Nothing in your closet matches that yet." : "I could not turn that into a pick. Try rewording it."}); return; }
     if(empty) { cb({error:"You do not have a piece for the "+empty+" part of that request."}); return; }
     req.label = String(r.summary||text).slice(0,80); cb({req:req});
@@ -4391,8 +4483,8 @@ function aiRequest(text, cur, cb){
 }
 function reqHTML(){
   var has = !!ctx.req;
-  return '<div class="reqbox"><div class="reqrow"><input id="reqtext" type="text" maxlength="200" aria-label="Ask for something" placeholder="Ask for something…" autocomplete="off"><button class="primary" type="button" id="reqgo">Go</button></div>'+
-    '<p class="hint" id="reqmsg"></p>'+
+  return '<div class="reqbox"><div class="reqrow"><input id="reqtext" type="text" maxlength="200" aria-label="Ask for something" placeholder="Keep the boots, change the shirt… or ask for sharper" autocomplete="off"><button class="primary" type="button" id="reqgo">Go</button></div>'+
+    '<p class="hint" id="reqmsg">'+(has? "" : "Try: keep the boots, something warmer on top. Or: flannel with khakis. Or just a direction: sharper, quieter, a bit bolder.")+'</p>'+
     '<div id="reqchip" class="reqchip"'+(has? "" : " hidden")+'>'+(has? '<span>Request: '+esc(ctx.req.label||"")+'</span><button class="ghost" type="button" id="reqclear">Clear</button>' : "")+'</div></div>';
 }
 function setReqChip(){
@@ -4400,7 +4492,7 @@ function setReqChip(){
   if(ctx.req){ chip.hidden = false; chip.innerHTML = '<span>Request: '+esc(ctx.req.label||"")+'</span><button class="ghost" type="button" id="reqclear">Clear</button>'; if(msg) msg.textContent = ""; wireReqClear(); }
   else { chip.hidden = true; chip.innerHTML = ""; }
 }
-function wireReqClear(){ var c = document.getElementById("reqclear"); if(c) c.onclick = function(){ delete ctx.req; var m = document.getElementById("reqmsg"); if(m) m.textContent = "Request cleared."; setReqChip(); liveOutfit(); }; }
+function wireReqClear(){ var c = document.getElementById("reqclear"); if(c) c.onclick = function(){ if(ctx.req && ctx.req.leanPrev) putLean(ctx.req.leanPrev); delete ctx.req; save(); var m = document.getElementById("reqmsg"); if(m) m.textContent = "Request cleared."; setReqChip(); liveOutfit(); }; }
 function runRequest(){
   var inp = document.getElementById("reqtext"), msg = document.getElementById("reqmsg"), go = document.getElementById("reqgo"); if(!inp || reqBusy) return;
   var text = inp.value.trim(); if(!text){ if(msg) msg.textContent = "Type what you want first."; return; }
@@ -4409,10 +4501,12 @@ function runRequest(){
     reqBusy = false; if(go){ go.disabled = false; go.textContent = "Go"; }
     if(res.fallback) res = basicRequest(text, cur);
     if(res.error){ if(msg) msg.textContent = res.error; return; }
-    var prev = ctx.req; ctx.req = res.req; rank = 0; resetPick(); sugKey = null;
+    var prev = ctx.req; if(prev && prev.leanPrev) putLean(prev.leanPrev);
+    var base = snapLean(); if(res.req.lean){ applyLean(res.req.lean); res.req.leanPrev = base; }
+    ctx.req = res.req; rank = 0; resetPick(); sugKey = null;
     var l = suggestions(ctx);
-    if(!l.length){ if(prev) ctx.req = prev; else delete ctx.req; sugKey = null; if(msg) msg.textContent = "I could not build an outfit from your closet that fits that. Try a looser request."; return; }
-    setReqChip(); liveOutfit(); inp.value = "";
+    if(!l.length){ putLean(base); if(prev){ ctx.req = prev; if(prev.lean) applyLean(prev.lean); } else delete ctx.req; sugKey = null; if(msg) msg.textContent = "I could not build an outfit from your closet that fits that. Try a looser request."; return; }
+    save(); setReqChip(); liveOutfit(); inp.value = "";
   }
   if(sampleFn) aiRequest(text, cur, finish); else finish(basicRequest(text, cur));
 }
@@ -5700,6 +5794,8 @@ var TOUR = [
   {tab:"today", rel:"2026-12-18b", title:"Accessories", body:"If you like to go further, turn on Accessories in the three-dot chip on Today, then add gloves, scarves, hats and jewelry with Add, Accessories. The stylist lists the ones that fit the outfit and the weather under Pieces and why it works. It is off until you turn it on."},
   {tab:"today", rel:"2026-12-18b", title:"How to wear it", body:"Under the Tuck or untuck note, a short How to wear it line tells you how to wear the layers. It might say to let a collar sit outside a sweater, wear a flannel open over a tee, zip a quarter-zip only to the breastbone, roll the sleeves when it is warm, or cuff your jeans once. It only shows a tip when your outfit and the weather clearly call for it.", demo:"items"},
   {tab:"today", rel:"2026-12-18b", title:"Blend in or stand out", body:"Tap the place chip (Work day, Day off and so on) and you will find a Blend in or stand out slider. Slide left and Fit Check picks neutral, quiet outfits with little pattern. Slide right and it picks one loud piece, more contrast and a touch dressier. The dress rules for work, clients and worship still come first.", demo:"items"},
+  {tab:"today", rel:"2026-12-23", title:"Ask for what you want", body:"Under the suggested outfit, the Ask box takes plain words. Say what to keep and what to change, like keep the boots, something warmer on top. Or name a direction: sharper, quieter, a bit bolder, tired of jeans. Fit Check builds the outfit from your closet, and tapping Clear puts every setting back the way it was.", demo:"items"},
+  {tab:"favs", rel:"2026-12-23", title:"Why it works", body:"On Favorites, tap the line of pieces under any outfit and a panel opens with its colors in words, the reasons it works, how to tuck it and any warnings. Tap Ask the stylist for a deeper take and a short paragraph is written and saved into your note for that outfit. You can type your own note there too.", demo:"items"},
   {tab:"looks", rel:"2026-12-18b", title:"Looks teach How to wear it", body:"When you save a look, Fit Check now also notes how the pieces are worn: collar out, sleeves rolled, a shirt worn open, a jacket open, cuffed pants. Those moves then show first in the How to wear it line on Today, marked as something you like. Only the photo you tap or add is read, and only the clothes."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
   {tab:"today", rel:"2026-12-09b", title:"Pick any day this week", body:"Use the Day menu at the top of Today to choose Tomorrow or any day in the next week. Fit Check uses that day's forecast, and you get all the same controls: swap pieces, add layers, ask the stylist. Tap Plan for that day to save it. Pick Today again to come back.", demo:"dayplan"},
@@ -5882,6 +5978,8 @@ var RELEASES = [
       ["Remove a layer from the outfit","Tap a picture and choose Remove this layer to drop a layer you do not want. It shows only when the outfit has more than one."],
       ["Optional accessories","Accessories are an optional extra. Turn them on in the three-dot chip on Today, add gloves, scarves, hats and jewelry, and the stylist lists ones that fit the weather and outfit. The weather chip now shows your live weather with Refresh, and the slider only shows if you tap Set it myself. A ‹ button next to Shuffle goes back to to the outfit you just left. Layers you add stay put. When you Shuffle or tap Another, a fitting piece of that kind is put back in. Tap a tile and choose Remove this layer. The stylist's answer now sits right under the buttons in a Stylist's verdict row that you can fold away, and Do what it says works when the stylist suggests an undershirt. The outfit re-scores without it, and you can add it back with an empty tile."],
       ["How to wear it","Under the Tuck or untuck note, a new line gives short directions for the layers: collar outside the sweater, a shirt worn open over a tee, quarter-zip height, rolled sleeves, jacket open or zipped, and a cuff on your jeans. It only appears when the outfit and weather call for it."],
+      ["Ask for a direction","The Ask box under the suggested outfit now understands a direction as well as pieces. Try sharper, quieter, a bit bolder or tired of jeans, alone or with what to keep. It nudges the dress level, the Blend in or stand out slider, the Boldness setting and the words to avoid. Clear puts them all back."],
+      ["Why it works on Favorites","Tap the pieces line under a favorite to open its reasons, colors in words and tuck advice. A button asks the stylist for a short deeper take and saves it into your note for that outfit. It sends only the piece names and colors, never photos."],
       ["Blend in or stand out","A new slider in the place chip (Work day, Day off and so on) turns the outfit toward quiet or toward noticed. Blend in means neutral, low contrast and plain. Stand out means one loud piece, more contrast and a touch dressier. Dress rules for work, clients and worship come first."],
       ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
