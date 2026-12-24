@@ -509,6 +509,9 @@ body.beau .ci{filter:drop-shadow(0 5px 6px rgba(40,30,20,.28)) contrast(1.05) sa
 #view .skipwhy span{flex:1 0 100%}
 #view .skipwhy button{border:0;border-radius:14px;padding:7px 11px;font-size:13px;background:var(--fill);color:var(--ink)}
 #view .skipwhy button.x{background:none;color:var(--muted);padding:7px 8px;font-size:16px}
+#view .tile.paused .img{opacity:.45}
+#view .tile .img{position:relative}
+#view .tile .cpause{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px;background:var(--ink);color:var(--bg)}
 #view .lasttime{order:1;margin:14px 0 2px}
 #view .lasttime label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
 #view .lasttime .opt{opacity:.8}
@@ -941,8 +944,10 @@ function targetWarmth(temp){
   return pts[pts.length-1][1];
 }
 function status(x){ return x.status||"own"; }
+/* A paused piece stays in the closet but is left out of suggestions, layers, packing and swaps. */
+function inPlay(x){ return (x.status||"own")==="own" && !x.paused; }
 function money(v){ var n = parseFloat(String(v).replace(/[^0-9.]/g,"")); return isNaN(n)? 0 : n; }
-function byCat(c){ return items.filter(function(x){return x.cat===c && x.role!=="under" && status(x)==="own";}); }
+function byCat(c){ return items.filter(function(x){return x.cat===c && x.role!=="under" && inPlay(x);}); }
 
 /* Stylist rulebook. Contexts set the dress level; the rest are style rules. */
 var CONTEXTS = [
@@ -1286,7 +1291,7 @@ function scoreOutfit(o, c){
 var FAMILY = {navy:"blue", denim:"blue", blue:"blue", black:"dark", gray:"dark", charcoal:"dark", rust:"warm", mustard:"warm", brown:"earth", tan:"earth", cream:"earth", olive:"earth", burgundy:"wine", maroon:"wine", teal:"green", khaki:"earth", camel:"earth", lightblue:"blue", forest:"green", lavender:"purple", red:"wine", green:"green", orange:"warm", pink:"wine", purple:"purple", white:"light", multi:"multi", unknown:"unknown"};
 function shoeKind(p){ if(!p) return "none"; if(/sneaker|XC4/i.test(p.name)) return "sneaker"; if(/loafer|slip-on/i.test(p.name)) return "loafer"; return "boot"; }
 function pickSock(o, c){
-  var socks = items.filter(function(x){ return x.cat==="socks" && status(x)==="own"; });
+  var socks = items.filter(function(x){ return x.cat==="socks" && inPlay(x); });
   if(!socks.length) return null;
   var parts = [o.top,o.mid,o.outer].concat(o.extras||[]).concat([o.bottom,o.shoes]).filter(Boolean);
   var avg = parts.reduce(function(a,p){return a+p.formal;},0)/parts.length;
@@ -1318,7 +1323,7 @@ function pickSock(o, c){
   return best;
 }
 function pickBelt(o){
-  var belts = items.filter(function(x){ return x.cat==="belt" && status(x)==="own"; });
+  var belts = items.filter(function(x){ return x.cat==="belt" && inPlay(x); });
   if(!belts.length || !o.shoes) return null;
   var sf = FAMILY[o.shoes.color];
   if(shoeKind(o.shoes)==="sneaker" && o.shoes.formal<=1) return {none:false, skip:true};
@@ -1330,7 +1335,7 @@ function pickBelt(o){
 }
 /* ---- Accessories (optional): gloves, scarf, hat and jewelry that fit the outfit and the weather. Shown as lines under the pieces, never as tiles. ---- */
 function pickAcc(o, c){
-  var own = items.filter(function(x){ return x.cat==="acc" && status(x)==="own"; }), rows = [], hints = [];
+  var own = items.filter(function(x){ return x.cat==="acc" && inPlay(x); }), rows = [], hints = [];
   var parts = [o.top,o.mid,o.outer,o.bottom,o.shoes].filter(Boolean);
   var avg = parts.length? parts.reduce(function(a,p){ return a+(p.formal||1); },0)/parts.length : 1;
   var up = [o.top,o.mid,o.outer].concat(o.extras||[]).filter(Boolean);
@@ -1386,14 +1391,14 @@ function suggestions(c){
   var res = buildSuggestions(c); sugKey = key; sugList = res; return res;
 }
 function buildSuggestions(c){
-  var pool = items.filter(function(x){ return status(x)==="own" && x.role!=="under" && (!x.uniform || c.where==="store"); });
+  var pool = items.filter(function(x){ return inPlay(x) && x.role!=="under" && (!x.uniform || c.where==="store"); });
   function cat(k){ return pool.filter(function(x){return x.cat===k;}); }
   var rq = c.req || null;
   function lim(list, k){ return (rq && rq[k])? list.filter(function(x){ return rq[k].indexOf(x.id)>=0; }) : list; }
   var tops = cat("top"), bots = lim(cat("bottom"),"bottom"), outs = (rq && rq.outer)? lim(cat("outer"),"outer") : [null].concat(cat("outer")), shoes = lim(cat("shoes"),"shoes");
   if(!tops.length || !bots.length || !outs.length) return [];
   if(!shoes.length){ if(rq && rq.shoes) return []; shoes = [null]; }
-  var thermal = c.under==="thermal" ? (items.filter(function(x){return x.role==="under" && status(x)==="own";})[0] || null) : null;
+  var thermal = c.under==="thermal" ? (items.filter(function(x){return x.role==="under" && inPlay(x);})[0] || null) : null;
   var extra = thermal? thermal.warmth*0.75 : 0;
   var bases = tops.filter(function(x){ return x.role!=="mid" && !(x.pattern==="graphic" && dressyWhere(c.where)); });
   var mids = tops.filter(function(x){ return x.role==="mid" || !!(rq && rq.mid && rq.mid.indexOf(x.id)>=0); });
@@ -1783,7 +1788,7 @@ function findPiece(list, str){
   return best;
 }
 function stylistSwaps(text, o){
-  var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store"); });
+  var pool = items.filter(function(x){ return inPlay(x) && (!x.uniform || ctx.where==="store"); });
   var L = layerList(o), curList = L.slice(); if(o.bottom) curList.push(o.bottom); if(o.shoes) curList.push(o.shoes);
   var out = [];
   function has(list, q){ return list.some(function(x){ return x.id===q.id; }); }
@@ -1936,6 +1941,7 @@ function itmMenuHTML(o){
         '<button class="ghost" type="button" data-ia="tile" data-v="'+esc(mp.id)+'">See details</button>'+
         (layerList(o).length>1 && layerList(o).indexOf(mp)>-1? '<button class="ghost" type="button" data-ia="rmlayer" data-v="'+esc(mp.id)+'">Remove this layer</button>' : "")+
         '<button class="ghost" type="button" data-ia="fav" data-v="'+esc(mp.id)+'">'+(mp.favorite? "Remove from favorites" : "Mark as a favorite")+'</button>'+
+        '<button class="ghost" type="button" data-ia="pause" data-v="'+esc(mp.id)+'">'+(mp.paused? "Resume this piece" : "Pause this piece")+'</button>'+
         '<button class="ghost" type="button" data-ia="shut">Cancel</button></div></div></div>';
     }
   }
@@ -1963,6 +1969,11 @@ function itmClick(e){
   if(a==="shut"){ if(e.target!==t) return; itm.menu = null; itmPaint(); return; }
   if(a==="back"){ itmClose(); return; }
   if(a==="menu"){ itm.menu = id; itmPaint(); return; }
+  if(a==="pause"){
+    var pp = items.filter(function(x){ return x.id===id; })[0];
+    if(pp){ if(pp.paused) delete pp.paused; else pp.paused = true; sugKey = null; save(); toast(pp.paused? "Paused. It stays in your closet but will not show up in suggestions until you resume it." : "Resumed. It can show up in suggestions again."); }
+    itm.menu = null; itm.open = false; itmPaint(); if(pp && pp.paused){ histPush(); rank = 0; nextPick(); } var py = window.pageYOffset || 0; render(); window.scrollTo(0, py); return;
+  }
   if(a==="fav"){ var fp = items.filter(function(x){ return x.id===id; })[0]; if(fp){ fp.favorite = !fp.favorite; save(); toast(fp.favorite? "Marked as a favorite." : "Removed from favorites."); } itm.menu = null; itmPaint(); if(!itm.open){ var yy = window.pageYOffset || 0; render(); window.scrollTo(0, yy); } return; }
   if(a==="addlayer"){ openLayerFor(id); return; }
   if(a==="rmlayer"){
@@ -2096,7 +2107,7 @@ function oKey(o){ return ["top","mid","outer","bottom","shoes"].map(function(k){
 function swapOutfit(o, c){
   var slots = Object.keys(checks).filter(function(k){ return checks[k]; });
   if(!slots.length) return null;
-  var pool = items.filter(function(x){ return status(x)==="own" && x.role!=="under" && (!x.uniform || c.where==="store"); });
+  var pool = items.filter(function(x){ return inPlay(x) && x.role!=="under" && (!x.uniform || c.where==="store"); });
   function cat(k){ return pool.filter(function(x){return x.cat===k;}); }
   var tops = cat("top"), bots = cat("bottom"), outs = cat("outer"), shoes = cat("shoes");
   var bases = tops.filter(function(x){ return x.role!=="mid" && !(x.pattern==="graphic" && dressyWhere(c.where)); });
@@ -2635,7 +2646,7 @@ function cleanShopItem(r, note){
     role:(cat==="top" && r.role==="mid")? "mid" : "base", status:"own"};
 }
 function enumWith(c, ni){
-  var pool = items.filter(function(x){ return status(x)==="own" && x.role!=="under" && (!x.uniform || c.where==="store"); }).concat(ni? [ni] : []);
+  var pool = items.filter(function(x){ return inPlay(x) && x.role!=="under" && (!x.uniform || c.where==="store"); }).concat(ni? [ni] : []);
   function cat(k){ return pool.filter(function(x){return x.cat===k;}); }
   var tops = cat("top"), bots = cat("bottom"), outs = [null].concat(cat("outer")), shoes = cat("shoes");
   if(!tops.length || !bots.length) return [];
@@ -3183,7 +3194,7 @@ function tasteText(){
 function colorHex(id){ var c = COLORS.filter(function(x){return x.id===id;})[0]; return c? c.hex : "#b9bdc6"; }
 function ownPool(withUniform){
   return items.filter(function(x){
-    if(status(x)!=="own") return false;
+    if(!inPlay(x)) return false;
     if(x.uniform && !withUniform) return false;
     if(isAccessory(x) || x.role==="under") return false;
     return true;
@@ -3324,7 +3335,7 @@ function planTrip(t){
   order.forEach(function(i){ if(!chosen[i]){ var o = pick(i, false); if(o) take(i, o); } });
   var daysOut = types.map(function(ty,i){ return {n:i+1, ty:ty, o:chosen[i] || null}; });
   var pcs = {}; daysOut.forEach(function(d){ if(d.o) keys.forEach(function(k){ var x = d.o[k]; if(x) pcs[x.id] = x; }); });
-  var gaps = [], pool = items.filter(function(x){ return status(x)==="own" && !x.uniform; });
+  var gaps = [], pool = items.filter(function(x){ return inPlay(x) && !x.uniform; });
   var missingDays = daysOut.filter(function(d){ return !d.o; }).length;
   if(missingDays) gaps.push({item:"More mix-and-match pieces", why:"Your closet could only fill "+(n-missingDays)+" of "+n+" days. A few more tops or pants would fix that."});
   if(t.rain){
@@ -3680,7 +3691,7 @@ function readLook(lk){
 function buildLook(lk){
   if(!sampleFn || !imgOK || lookBusy[lk.id]) return;
   var onStore = ctx.where==="store";
-  var pool = items.filter(function(x){ return status(x)==="own" && x.role!=="under" && !isAccessory(x) && (!x.uniform || onStore); });
+  var pool = items.filter(function(x){ return inPlay(x) && x.role!=="under" && !isAccessory(x) && (!x.uniform || onStore); });
   lookBusy[lk.id] = "build"; delete lookOut[lk.id]; if(tab==="looks") render();
   var prompt = "You are a personal stylist with 30 years of experience. The man wants to look put together without looking stiff. The photo shows a look he likes. Recreate it as closely as possible using ONLY pieces from his closet below. Look only at the clothing, never the person.\n\n"+
     tasteText()+"\n\n"+
@@ -3909,7 +3920,7 @@ function ruleCheck(r, parts){
   if(!trig) return 0;
   return both? 2 : 1;
 }
-function ownPieces(){ return items.filter(function(x){ return status(x)==="own" && x.role!=="under"; }); }
+function ownPieces(){ return items.filter(function(x){ return inPlay(x) && x.role!=="under"; }); }
 function ruleUsable(r){ return r.mode!=="always" || ownPieces().some(function(p){ return ruleMatch(p, r.a); }); }
 function activeRules(){
   if(!ruleCache) ruleCache = (ctx.myRules||[]).filter(function(r){ return !r.off && r.a && ruleUsable(r); }).map(function(r){ return {r:r, t:ruleText(r)}; });
@@ -4122,7 +4133,7 @@ function defaultPos(L, p){
 }
 function layerCands(o, pos){
   var inIt = {}; layerList(o).forEach(function(p){ inIt[p.id] = 1; });
-  var pool = items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer") && !inIt[x.id]; });
+  var pool = items.filter(function(x){ return inPlay(x) && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer") && !inIt[x.id]; });
   var cold = (+ctx.temp||62) <= 40, rows = [];
   var cur = layerList(o);
   pool.forEach(function(p){
@@ -4524,7 +4535,7 @@ var REQ_GROUPS = [
   [/blazer|sport coat/, function(x){ return isBlazer(x); }],
   [/jacket|\bcoat\b/, function(x){ return x.cat==="outer" && !isBlazer(x); }]
 ];
-function reqPool(){ return items.filter(function(x){ return status(x)==="own" && x.role!=="under" && (!x.uniform || ctx.where==="store"); }); }
+function reqPool(){ return items.filter(function(x){ return inPlay(x) && x.role!=="under" && (!x.uniform || ctx.where==="store"); }); }
 function basicRequest(text, cur){
   var t = String(text||"").toLowerCase(), pool = reqPool(), req = {}, hit = false, missing = [];
   REQ_GROUPS.forEach(function(g){
@@ -5039,7 +5050,7 @@ function renderCloset(){
   else if(!shown.length) h += '<div class="empty">'+(filter==="listed"? "Nothing listed yet. Open a piece and set Status to Listed for sale." : filter==="sold"? "Nothing sold yet." : "Nothing here yet. Use Add to photograph a piece.")+'</div>';
   else h += '<div class="grid cgrid">'+shown.map(function(p){
     var st = status(p), sub = st==="listed"? (p.platform||"Listed")+(money(p.listPrice)? " $"+money(p.listPrice) : "") : st==="sold"? "Sold"+(money(p.soldPrice)? " $"+money(p.soldPrice) : "") : (itemDate(p) || (p.wears? "Worn "+p.wears+"\u00d7" : ""));
-    return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+'" type="button" data-id="'+p.id+'"><div class="img'+(p.photo? "" : " nophoto")+'" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'">'+(p.favorite? '<span class="cfav" aria-label="Favorite">\u2605</span>' : '')+'</div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+esc(sub)+'</span></div></button>';
+    return '<button class="tile'+(pickMode && picked.indexOf(p.id)>=0? " picked" : "")+(p.paused? " paused" : "")+'" type="button" data-id="'+p.id+'"><div class="img'+(p.photo? "" : " nophoto")+'" style="'+(p.photo?"background-image:url('"+p.photo+"')":shapeStyle(p))+'">'+(p.favorite? '<span class="cfav" aria-label="Favorite">\u2605</span>' : '')+(p.paused? '<span class="cpause">Paused</span>' : '')+'</div><div class="meta"><b>'+esc(p.name)+'</b><span class="cn">'+esc(sub)+'</span></div></button>';
   }).join("")+'</div>';
   if(items.some(function(x){return x.color==="unknown" && status(x)!=="wish";})) h += '<p class="hint">Pieces with a gray swatch have no color yet. Open one to set it.</p>';
   var uncut = items.filter(function(x){ return x.photo && !x.cut; }).length;
@@ -5737,6 +5748,7 @@ function renderAdd(){
     '<div><span class="lbl">Rain</span><div class="seg" data-d="waterproof"><button type="button" data-v="0" aria-pressed="'+(!d.waterproof)+'">Not for rain</button><button type="button" data-v="1" aria-pressed="'+(!!d.waterproof)+'">Handles rain</button></div></div>'+
     (d.cat==="bottom"? '<div><span class="lbl">Lining</span><div class="seg" data-d="lined"><button type="button" data-v="0" aria-pressed="'+(!d.lined)+'">Not lined</button><button type="button" data-v="1" aria-pressed="'+(!!d.lined)+'">Lined (fleece or flannel)</button></div><p class="hint">Lined pants are picked for cold days and skipped when it is warm.</p></div>':"")+
     '<div><span class="lbl">Favorite</span><div class="seg" data-d="favorite"><button type="button" data-v="0" aria-pressed="'+(!d.favorite)+'">Regular</button><button type="button" data-v="1" aria-pressed="'+(!!d.favorite)+'">Favorite</button></div><p class="hint">The stylist builds outfits around favorites.</p></div>'+
+    '<div><span class="lbl">In suggestions</span><div class="seg" data-d="paused"><button type="button" data-v="0" aria-pressed="'+(!d.paused)+'">Active</button><button type="button" data-v="1" aria-pressed="'+(!!d.paused)+'">Paused</button></div><p class="hint">A paused piece stays in your closet but is left out of suggestions. Handy for the tailor, the wash, out of season, or a piece you are replacing.</p></div>'+
     '<div><span class="lbl">Work uniform</span><div class="seg" data-d="uniform"><button type="button" data-v="0" aria-pressed="'+(!d.uniform)+'">No</button><button type="button" data-v="1" aria-pressed="'+(!!d.uniform)+'">Work days only</button></div></div>'+
     '<div class="two"><div><label for="paid">What you paid ($)</label><input id="paid" type="text" inputmode="decimal" value="'+esc(String(d.paid||"")).replace(/"/g,"&quot;")+'"></div><div><label for="bought">Bought on</label><input id="bought" type="date" value="'+esc(d.bought||"")+'"></div></div>'+
     '<div><span class="lbl">Status</span><div class="seg" data-d="status">'+[["own","Keep"],["listed","For sale"],["sold","Sold"]].map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+((d.status||"own")===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>'+((d.status||"own")==="own"? '<p class="hint">For sale and sold pieces are left out of outfit picks.</p>':"")+'</div>'+
@@ -5774,6 +5786,7 @@ function renderAdd(){
       else if(k==="status") d.status = v;
       else if(k==="lined") d.lined = v==="1";
       else if(k==="favorite") d.favorite = v==="1";
+      else if(k==="paused"){ if(v==="1") d.paused = true; else delete d.paused; }
       else if(k==="uniform") d.uniform = v==="1";
       renderAdd();
     }; });
@@ -5805,7 +5818,7 @@ function renderAdd(){
     d.name = d.name.trim(); d.brand = brandCanon(d.brand); if(d.brand) brandRemember(d.brand); else delete d.brand; var gs = gtypeOf(d); if(gs) d.gtype = gs; else delete d.gtype; d.example = false; d.review = ""; delete d.colorFor; delete d.colorSet; delete d.autoColor; delete d.szFor;
     if(editing){ items = items.map(function(x){ return x.id===editing? d : x; }); }
     else items.push(d);
-    save();
+    sugKey = null; save();
     if(next && !editing){ toast("Added. Ready for the next one."); draft = blank(); render(); window.scrollTo(0,0); return; }
     toast(editing?"Saved.":"Added to your closet."); draft=null; editing=null; tab="closet"; render();
   }
@@ -5910,6 +5923,7 @@ var TOUR = [
   {tab:"today", rel:"2026-12-23", title:"Ask for what you want", body:"Under the suggested outfit, the Ask box takes plain words. Say what to keep and what to change, like keep the boots, something warmer on top. Or name a direction: sharper, quieter, a bit bolder, tired of jeans. Fit Check builds the outfit from your closet, and tapping Clear puts every setting back the way it was.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"Last time", body:"Above I wore this, an optional box asks Where or who with. Type Church, or dinner with the Hendersons, and next time you type it Fit Check shows what you wore, whether it worked, and offers Wear it again. It also steers away from repeating an outfit that did not work. It stays on your phone and is never sent to the AI. Leave it empty and nothing is saved.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"Tell it what was off", body:"When you tap Another or Shuffle, a row asks what was off about the last outfit: too formal, too casual, too plain, too loud, colors off, or not me. One tap and the suggestions adjust. Fit Check also remembers which pieces you wear together and how those days went, so pairs you love show up more and pairs that flopped show up less. See it all in Settings under What Fit Check has learned.", demo:"items"},
+  {tab:"closet", rel:"2026-12-23", title:"Pause a piece", body:"Open any piece and set In suggestions to Paused, or tap the three dots on a piece in an outfit and choose Pause this piece. It stays in your closet, dimmed with a Paused tag, but it is left out of suggestions, layers and packing lists until you resume it. Good for the tailor, the wash, out of season, or something you are replacing.", demo:"items"},
   {tab:"favs", rel:"2026-12-23", title:"Why it works", body:"On Favorites, tap the line of pieces under any outfit and a panel opens with its colors in words, the reasons it works, how to tuck it and any warnings. Tap Ask the stylist for a deeper take and a short paragraph is written and saved into your note for that outfit. You can type your own note there too.", demo:"items"},
   {tab:"looks", rel:"2026-12-18b", title:"Looks teach How to wear it", body:"When you save a look, Fit Check now also notes how the pieces are worn: collar out, sleeves rolled, a shirt worn open, a jacket open, cuffed pants. Those moves then show first in the How to wear it line on Today, marked as something you like. Only the photo you tap or add is read, and only the clothes."},
   {tab:"today", rel:"2026-12-09j", title:"Do what it says", body:"Tap Stylist under an outfit. If the stylist wants a change, a button called Do what it says makes the swap for you. Changed your mind? Tap Undo.", demo:"items"},
@@ -6097,6 +6111,7 @@ var RELEASES = [
       ["Last time","An optional Where or who with box above I wore this. Fit Check remembers what you wore there or with them, whether it worked, and offers Wear it again. It avoids repeating an outfit that did not work. It stays on your phone, is never sent to the AI, and Forget all places and people erases it."],
       ["Photo reminders and photo switch","Every button that sends a photo to the AI now says so beside it, and you can tap Got it, do not remind me. In Menu, Settings, AI and your data you can turn photo reading off completely or bring the reminders back."],
       ["It learns what you like together","Tap Another or Shuffle and a row asks what was off about the last outfit. One tap adjusts the dress level, how lively it is, or which pairs it will put together. It also learns from the outfits you log, how they went and your favorites, so pairs you love come up more. It is all worked out on your phone. Settings shows what it has learned and lets you forget it."],
+      ["Pause a piece","Any piece can be paused. Open it and set In suggestions to Paused, or use the three dots on a piece in an outfit. A paused piece stays in your closet, dimmed with a Paused tag, but is left out of suggestions, layers and packing lists until you resume it."],
       ["Why it works on Favorites","Tap the pieces line under a favorite to open its reasons, colors in words and tuck advice. A button asks the stylist for a short deeper take and saves it into your note for that outfit. It sends only the piece names and colors, never photos."],
       ["Blend in or stand out","A new slider in the place chip (Work day, Day off and so on) turns the outfit toward quiet or toward noticed. Blend in means neutral, low contrast and plain. Stand out means one loud piece, more contrast and a touch dressier. Dress rules for work, clients and worship come first."],
       ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
@@ -6560,7 +6575,7 @@ function histInsights(){
 var askF = {scope:"closet", note:"", img:"", busy:false, open:false, msg:""};
 function sheetPieces(scope){
   if(scope==="outfit" && curO){ return ["top","mid","outer","bottom","shoes"].map(function(k){ return curO[k]; }).filter(Boolean); }
-  return items.filter(function(x){ return status(x)==="own" && !isAccessory(x) && x.role!=="under" && (!x.uniform || ctx.where==="store"); });
+  return items.filter(function(x){ return inPlay(x) && !isAccessory(x) && x.role!=="under" && (!x.uniform || ctx.where==="store"); });
 }
 function loadImg(src){ return new Promise(function(res){ if(!src){ res(null); return; } var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ res(null); }; i.src = src; }); }
 function fitText(g, text, maxW){ text = String(text); if(g.measureText(text).width<=maxW) return text; while(text.length>1 && g.measureText(text+"…").width>maxW) text = text.slice(0,-1); return text+"…"; }
@@ -6699,7 +6714,7 @@ var MK_CHIPS = [
   {id:"bottom", label:"Bottoms", kinds:["bottom"]},
   {id:"shoes", label:"Shoes", kinds:["shoes"]}
 ];
-function mkPool(){ return items.filter(function(x){ return status(x)==="own" && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer" || x.cat==="bottom" || x.cat==="shoes"); }); }
+function mkPool(){ return items.filter(function(x){ return inPlay(x) && (!x.uniform || ctx.where==="store") && (x.cat==="top" || x.cat==="outer" || x.cat==="bottom" || x.cat==="shoes"); }); }
 function mkItem(id){ return id? (items.filter(function(x){ return x.id===id; })[0] || null) : null; }
 function mkKind(p){ if(p.cat==="top"){ if(isUnderish(p)) return "under"; return p.role==="mid"? "mid" : "top"; } return p.cat; }
 function mkLayers(){ return mk.layers.map(mkItem).filter(Boolean); }
