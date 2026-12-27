@@ -1706,7 +1706,7 @@ function favStylistAsk(f, btn, msg, ta){
   var rs = ""; try{ var oo = outfitFromIds(f.ids); if(oo){ var c = {}; for(var k in ctx) c[k] = ctx[k]; var r = scoreOutfit(oo, c); rs = (r.why||[]).filter(function(w){ return !/°|weather|rain|snow|forecast/i.test(w); }).join("; "); } }catch(e){}
   var prompt = "You are a personal stylist with 30 years of experience. A man saved this outfit as a favorite and wants to understand why it works and how to wear it well.\n\n"+
     tasteText()+"\n\nTHE OUTFIT:\n"+lines.join("\n")+(rs? "\n\nThe app's own reasons: "+rs : "")+
-    "\n\nWrite one short paragraph of 3 to 5 sentences, in plain words, no jargon, no lists, no headings, no markdown. Cover why the colors and proportions work together, one or two ways to wear it well (tuck, collar, sleeves, layers), and the kind of day it suits. Name colors in words only. Do not invent pieces he does not have.";
+    "\n\nWrite one short paragraph of 3 to 5 sentences, in plain words, no jargon, no lists, no headings, no markdown. Cover why the colors and proportions work together, one or two ways to wear it well (tuck, collar, sleeves, layers), and the kind of day it suits. Name colors in words only. Do not invent pieces he does not have. Only mention a rule of his if it actually applies to these pieces (his blazer rule only applies if one of them is a blazer).";
   btn.disabled = true; btn.textContent = "Thinking…"; msg.hidden = true;
   sampleFn(prompt, {modelTier:"default"}).then(function(r){
     var t = String((r && r.text) || "").replace(/[*#_`]/g,"").replace(/\s+\n/g,"\n").trim();
@@ -1882,6 +1882,8 @@ function askStylist(o, sk){
     if(isAccessory(x) || x.role==="under") return false;
     return true;
   });
+  var hasBlazer = false; try{ hasBlazer = layerList(o).some(function(x){ return isBlazer(x); }); }catch(e){}
+  var pinList = userPins(o), pinNames = pinList.map(function(x){ return x.name; }), pinIds = pinList.map(function(x){ return x.id; });
   var stk = (o.stack && o.stack.length)? o.stack : null;
   var picked = (stk? stk.map(function(p,i){ return ["Layer "+(i+1)+" of "+stk.length+(i===0? " (closest to the skin)" : ""), p]; }).concat([["Bottoms",o.bottom],["Shoes",o.shoes]]) : [["Under layer",o.under],["Top",o.top],["Layer",o.mid],["Outer layer",o.outer],["Bottoms",o.bottom],["Shoes",o.shoes]]).filter(function(r){return r[1];})
     .map(function(r){ return r[0]+": "+r[1].name+" ("+r[1].color+")"; });
@@ -1890,10 +1892,10 @@ function askStylist(o, sk){
     tasteText()+" On client days he wants it to look like he considered his outfit. His favorites are marked FAVORITE. Work-uniform pieces are only for work days.\n\n"+
     "TODAY: "+ctx.temp+"°F, sky "+ctx.sky+", going to: "+where+((+ctx.vis||0)? ". He wants to "+(ctx.vis<0? "blend in" : "stand out")+(Math.abs(ctx.vis)===2? " as much as possible" : " a little")+", so judge the outfit by that" : "")+(ctx.where==="client" && ctx.dressier? " (client expects dressier)":"")+
     (ctx.under&&ctx.under!=="none"? ", wearing a "+ctx.under+" underneath":"")+".\n\n"+
-    (ctx.note? "HIS NOTES FOR TODAY (honor these): "+ctx.note+"\n\n" : "")+(ctx.mate? "HE IS GOING WITH A COMPANION who is wearing "+(ctx.mate.summary||ctx.mate.colors.join(", "))+" (colors: "+ctx.mate.colors.join(", ")+"; dress level "+ctx.mate.formal+" of 3). He wants to coordinate with them: echo one color, not match head to toe.\n\n" : "")+"THE APP'S PICK:\n"+picked.join("\n")+"\n\n"+((o.why&&o.why.length)? "WHY THE APP CHOSE IT (its own checks): "+o.why.slice(0,4).join("; ")+(o.warn&&o.warn.length? ". Concerns it noted: "+o.warn.slice(0,2).join("; ") : "")+"\n\n" : "")+
+    (ctx.note? "HIS NOTES FOR TODAY (honor these): "+ctx.note+"\n\n" : "")+(ctx.mate? "HE IS GOING WITH A COMPANION who is wearing "+(ctx.mate.summary||ctx.mate.colors.join(", "))+" (colors: "+ctx.mate.colors.join(", ")+"; dress level "+ctx.mate.formal+" of 3). He wants to coordinate with them: echo one color, not match head to toe.\n\n" : "")+"THE APP'S PICK:\n"+picked.join("\n")+"\n\n"+(hasBlazer? "" : "THIS OUTFIT HAS NO BLAZER, so his blazer-and-shoes rule does not apply to it and you must not mention it. A work jacket, vest, flannel, cardigan, hoodie or casual jacket is not a blazer.\n\n")+(pinNames.length? "HE CHOSE THESE HIMSELF: "+pinNames.join(", ")+". They are fixed. Build around them: judge the rest of the outfit by how well it works with them, and NEVER suggest swapping them out, even if they are not what you would pick. If one of them is a little casual or loud, tell him how to make the other pieces work with it.\n\n" : "")+((o.why&&o.why.length)? "WHY THE APP CHOSE IT (its own checks): "+o.why.slice(0,4).join("; ")+(o.warn&&o.warn.length? ". Concerns it noted: "+o.warn.slice(0,2).join("; ") : "")+"\n\n" : "")+
     (looks.some(function(l){return l.notes;})? "LOOKS HE SAVED (outfits he is drawn to; say whether the pick matches this taste):\n"+looks.filter(function(l){return l.notes;}).slice(-12).map(function(l){return "- "+(l.title||"Look")+": "+l.notes;}).join("\n")+"\n\n" : "")+
     "HIS CLOSET (only things he owns; colors are labelled correctly):\n"+pool.map(pieceLine).join("\n")+"\n\n"+
-    "The app already scored many combinations from this closet and chose this one, so you are doing a quick sanity check, not redesigning the outfit. Most picks are fine: expect to say Keep it about 8 times out of 10. Say Keep it unless you can name a specific problem in one sentence: two colors that clash, the wrong warmth for today, or the wrong dress level for where he is going. \"I would have chosen differently\", \"another piece would be nicer\" or \"it could be a little more interesting\" are NOT problems; those mean Keep it. Only if you name a real problem may you propose a swap, and the swap must fix that exact problem.\n\nReply in plain, friendly language, no jargon, under 150 words, as:\n"+
+    "The app already scored many combinations from this closet and chose this one, so you are doing a quick sanity check, not redesigning the outfit. Most picks are fine: expect to say Keep it about 8 times out of 10. Say Keep it unless you can name a specific problem in one sentence: two colors that clash, the wrong warmth for today, or the wrong dress level for where he is going. \"I would have chosen differently\", \"another piece would be nicer\" or \"it could be a little more interesting\" are NOT problems; those mean Keep it. Only cite one of his rules when its condition is actually true of this outfit, and never stretch a rule to cover pieces it does not name. Only if you name a real problem may you propose a swap, and the swap must fix that exact problem.\n\nReply in plain, friendly language, no jargon, under 150 words, as:\n"+
     "VERDICT: one line (Keep it / Small swap / Rethink).\n"+
     "WHY: two or three short sentences on what works or what is off (color, proportion, warmth, dress level).\n"+
     "SWAP: only if you would change something, name the exact closet piece to swap in and for which piece. Use names exactly as listed. Otherwise write 'None'. When the verdict is Keep it, SWAP must be None.\n"+
@@ -1906,7 +1908,7 @@ function askStylist(o, sk){
   var ak = document.getElementById("ask"); if(ak){ ak.textContent = "Thinking…"; ak.disabled = true; }
   function done(){ stylist.busy = false; var b = document.getElementById("ask"); if(b){ b.textContent = "Stylist"; b.disabled = false; } }
   sampleFn(prompt, {modelTier:"default", signal:stylist.ctl.signal, onText:function(u){ if(stylist.key===key){ stylist.text = u.text; var e = document.getElementById("stylist"); if(e){ e.hidden = false; e.textContent = stylistClean(u.text); stylSync(o); } } }})
-    .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); var keepIt = /VERDICT:\W*keep it/i.test(r.text||""); stylist.swaps = keepIt? [] : stylistSwaps(r.text, o); stylist.miss = !keepIt && !stylist.swaps.length && stylistWantsChange(r.text); } done(); paintStylist(o); })
+    .then(function(r){ if(stylist.key===key){ stylist.text = r.text + (r.truncated? "\n(cut short)":""); var keepIt = /VERDICT:\W*keep it/i.test(r.text||""); var rawSw = keepIt? [] : stylistSwaps(r.text, o); stylist.swaps = rawSw.filter(function(w){ return !(w.out && pinIds.indexOf(w.out.id)>=0); }); stylist.miss = !keepIt && !rawSw.length && stylistWantsChange(r.text); } done(); paintStylist(o); })
     .catch(function(e){
       var msg = ({not_granted:"AI is off. You can turn it on in Menu, Settings, AI and your data.", rate_limited:"Too many asks. Give it a minute and try again.", need_code:"That invite code is missing or no longer works. Check Menu, Settings, Invite code.", session_expired:"Please sign in again.", cancelled:""})[e && e.code];
       if(msg===undefined) msg = "The stylist could not answer right now. Try again.";
@@ -2102,7 +2104,15 @@ function startStylist(){
 
 /* ---- Swap checked pieces: keep what you like, replace only what is ticked ---- */
 var custom = null, checks = {}, swapSeen = [];
-function resetPick(){ custom = null; checks = {}; swapSeen = []; }
+var pinned = [];
+function resetPick(){ custom = null; checks = {}; swapSeen = []; pinned = []; }
+/* Pieces he chose on purpose (picked in the closet, Wear this, or asked for): the stylist builds around them and never swaps them out. */
+function userPins(o){
+  var ids = (pinned||[]).slice(), r = ctx.req || {};
+  ["top","mid","outer","bottom","shoes"].forEach(function(k){ if(Array.isArray(r[k])) ids = ids.concat(r[k]); });
+  var inO = {}; layerList(o).concat([o.bottom, o.shoes]).forEach(function(x){ if(x) inO[x.id] = x; });
+  return ids.filter(function(id, i){ return inO[id] && ids.indexOf(id)===i; }).map(function(id){ return inO[id]; });
+}
 function oKey(o){ return ["top","mid","outer","bottom","shoes"].map(function(k){ return o[k]? o[k].id : "-"; }).join("|"); }
 function swapOutfit(o, c){
   var slots = Object.keys(checks).filter(function(k){ return checks[k]; });
@@ -4893,7 +4903,7 @@ function pvCards(list, meIds, max){
 function wirePvCards(list, again){
   Array.prototype.forEach.call(document.querySelectorAll("[data-pvuse]"), function(b){ b.onclick = function(){
     var o = list[+b.getAttribute("data-pvuse")]; if(!o) return;
-    var oc = copyOutfit(o); rescoreOutfit(oc); resetPick(); custom = oc; pieceView = null; buildView = false; pickMode = false; picked = []; tab = "today"; render(); window.scrollTo(0,0);
+    var oc = copyOutfit(o); rescoreOutfit(oc); var pins = (picked && picked.length)? picked.slice() : (pieceView? [pieceView] : []); resetPick(); custom = oc; pinned = pins; pieceView = null; buildView = false; pickMode = false; picked = []; tab = "today"; render(); window.scrollTo(0,0);
   }; });
   Array.prototype.forEach.call(document.querySelectorAll("[data-pvfav]"), function(b){ b.onclick = function(){ var o = list[+b.getAttribute("data-pvfav")]; if(!o) return; toggleFav(o); again(); }; });
   var mo = document.getElementById("pvmore"); if(mo) mo.onclick = function(){ pvMax += 8; again(); };
