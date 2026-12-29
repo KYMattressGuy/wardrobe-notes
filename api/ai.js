@@ -45,9 +45,12 @@ function failedTooOften(ip){
 
 function send(res, code, obj){ res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(obj)); }
 
+// The installed iPhone app loads from this address rather than from the website.
+var APP_ORIGIN = "capacitor://localhost";
+
 function sameSite(req){
   var o = req.headers.origin || "";
-  if(!o) return true;
+  if(!o || o === APP_ORIGIN) return true;
   try{ return new URL(o).host === req.headers.host; }catch(e){ return false; }
 }
 
@@ -58,6 +61,15 @@ function pullJSON(t){
 }
 
 module.exports = async function(req, res){
+  if(req.headers.origin === APP_ORIGIN){
+    res.setHeader("Access-Control-Allow-Origin", APP_ORIGIN);
+    res.setHeader("Vary", "Origin");
+    if(req.method === "OPTIONS"){
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.statusCode = 204; return res.end();
+    }
+  }
   if(req.method === "GET"){
     var q = {}; try{ q = new URL(req.url || "/", "http://x").searchParams; }catch(e){ q = { get: function(){ return null; } }; }
     var admin = process.env.AI_ADMIN || "";
