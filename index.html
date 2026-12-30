@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fit Check</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236a4730%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232b1d15%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M256%20214%20V182%20Q256%20156%20282%20146%20Q314%20133%20312%20104%20Q310%2074%20278%2074%20Q248%2074%20242%20100%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M256%20214%20L82%20338%20Q66%20350%2086%20350%20H426%20Q446%20350%20430%20338%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23f6f0e6%22%20stroke-width%3D%2224%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M194%20300%20L234%20330%20L304%20266%22%20fill%3D%22none%22%20stroke%3D%22%23e7b21b%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -394,7 +394,7 @@ details.fdet{margin:0 0 12px}details.fdet>summary{cursor:pointer;font-weight:600
 .itile .star{position:absolute;left:10px;top:10px;font-size:15px;color:var(--accent)}
 .imore{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 15px/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0;z-index:1}
 .alts{margin:0 0 10px;padding:8px 10px 10px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.alts .ahd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.alts .ahd b{font-size:14px;text-transform:capitalize}.astrip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -10px;padding:2px 10px 6px}.astrip::-webkit-scrollbar{display:none}.acard{flex:0 0 112px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}.acard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.acard .apic{display:block;aspect-ratio:1/1;border-radius:9px;background-color:var(--studio-b,var(--bg));background-repeat:no-repeat;background-position:center;background-size:contain}.acard .apic.np{background-size:60%}.acard.none .apic{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line);background:transparent}.acard .anm{font:600 12px/1.2 var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.acard .ant{font:500 11px/1.2 var(--body);color:var(--muted,var(--ink));opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.acard.on .ant{color:var(--accent);opacity:1}#obox>.alts{order:0}
-.mapwrap{overflow:auto;-webkit-overflow-scrolling:touch;height:54vh;min-height:300px;border:.5px solid var(--line);border-radius:14px;background:var(--bg,#fafaf8);margin:10px 0;touch-action:pan-x pan-y}.mapwrap svg{display:block}.mapchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}.mapchips .chipbtn{flex:none;white-space:nowrap;margin:0;padding:8px 12px;min-height:40px}.mapchips .chipbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff)}.mapbar{display:flex;align-items:center;gap:8px}.mapbar .ghost{min-width:44px;margin:0}.mapbar .hint{margin:0 0 0 auto}.imenu{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}
+.mapwrap{overflow:auto;-webkit-overflow-scrolling:touch;height:54vh;min-height:300px;border:.5px solid var(--line);border-radius:14px;background:var(--bg,#fafaf8);margin:10px 0;touch-action:pan-x pan-y;overscroll-behavior:contain}.mapwrap svg{display:block}.mapchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}.mapchips .chipbtn{flex:none;white-space:nowrap;margin:0;padding:8px 12px;min-height:40px}.mapchips .chipbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff)}.mapbar{display:flex;align-items:center;gap:8px}.mapbar .ghost{min-width:44px;margin:0}.mapbar input[type=range]{flex:1;min-width:60px;margin:0}.imenu{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}
 .imenu .msheet{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .imenu .stk{display:grid;gap:10px;margin-bottom:6px}
 /* ---- Polish: file pickers, links, motion, tap targets ---- */
@@ -661,7 +661,8 @@ summary>*:first-child{flex:1 1 auto}
 <style id="topact4">
 .topact .ghost{white-space:normal;line-height:1.15;font-size:.9em;padding:8px 6px;overflow-wrap:anywhere}
 </style>
-<style id="gap2">.gap2row button{flex:1 1 0;min-width:0}</style></head>
+<style id="gap2">.gap2row button{flex:1 1 0;min-width:0}</style>
+<style id="fit1">html,body{overflow-x:hidden}.tdots{flex-wrap:wrap}header .menubtn{z-index:5}#tip{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:40;max-width:536px;margin:0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#tip b{display:block;margin-bottom:4px}#tip p{margin:0 0 8px;font-size:15px}#tip div{display:flex;justify-content:flex-end;gap:8px}#tip button{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;min-height:44px;padding:0 10px}</style></head>
 <body>
 <div id="app">
   <header>
@@ -1085,6 +1086,18 @@ function modeFor(w){ return (ctx.modeBy && MODES[ctx.modeBy[w]])? ctx.modeBy[w] 
 function effMode(){ syncHoliday(); return (ctx.modeNow && ctx.modeFor===ctx.where && MODES[ctx.modeNow])? ctx.modeNow : modeFor(ctx.where); }
 var _cl = {};
 function colorL(id){ if(_cl[id]!==undefined) return _cl[id]; var c = COLORS.filter(function(x){return x.id===id;})[0]; if(!c || id==="multi") return (_cl[id] = null); var h = hx(c.hex); return (_cl[id] = rgb2lab(h[0],h[1],h[2])[0]); }
+/* Jeans wash: light and dark blue jeans want different shirt colors. Guessed from the name until you set it. */
+var WASH_SHIRTS = {light:["white","black","tan","cream","blue","olive","pink"], dark:["white","gray","tan","cream","navy","olive","burgundy"]};
+function isBlueJeans(p){ return !!p && p.cat==="bottom" && (/jean|denim/i.test(p.name||"") || p.fabric==="denim") && ["denim","blue","navy"].indexOf(p.color)>=0; }
+function washOf(p){
+  if(!isBlueJeans(p)) return "";
+  if(p.wash) return p.wash;
+  var n = p.name||"";
+  if(/light|faded|bleach|stone|sky|pale/i.test(n)) return "light";
+  if(/dark|indigo|raw|rinse|deep|inky/i.test(n)) return "dark";
+  return "";
+}
+function washColors(w){ return w==="medium"? WASH_SHIRTS.light.concat(WASH_SHIRTS.dark) : (WASH_SHIRTS[w]||[]); }
 function scoreOutfit(o, c){
   var s = 0, why = [], warn = [], bent = [], bl = c.bold||0;
   var mdId = c.mode || effMode(), md = MODES[mdId] || MODES.ivy; if(mdId==="creative") bl = Math.min(2, bl+1);
@@ -1143,6 +1156,8 @@ function scoreOutfit(o, c){
     if(bl>=2 && nLoud===2){ s -= 0.9; bent.push("Two bold colors on purpose: "+Object.keys(loud).join(" and ")); }
     else { s-=2.5*(nLoud-1); warn.push("Two bold colors compete"); }
   } else if(nLoud===1 && bl>=1){ var lp = parts.filter(function(p){return !isNeutral(p.color);})[0]; s += 0.5; bent.push("A color accent: "+lp.name); }
+  var wsh = washOf(o.bottom);
+  if(wsh && o.top && washColors(wsh).indexOf(o.top.color)>=0){ s += 1.2; why.push("Shirt color suits "+wsh+" jeans"); }
   var lean = parts.filter(function(p){return LEAN[p.color];}).length;
   s += Math.min(1.2, 0.4*lean)*(bl>=2? 0.5 : 1)*md.lean;
   if(lean>=3 && bl<2 && md.lean>=0.5) why.push("Leans into your earth and wine tones");
@@ -2011,6 +2026,7 @@ function itmMenuHTML(o){
         (slot? '<button class="primary" type="button" data-ia="swap" data-v="'+esc(mp.id)+'">Swap this piece</button>' : "")+
         (slot? '<button class="ghost" type="button" data-ia="alts" data-v="'+esc(mp.id)+'">See other '+(ALT_NAME[slot]||"choices")+'</button>' : "")+
         '<button class="ghost" type="button" data-ia="tile" data-v="'+esc(mp.id)+'">See details</button>'+
+        (slot? '<button class="ghost" type="button" data-ia="map" data-v="'+esc(mp.id)+'">See on map</button>' : "")+
         (layerList(o).length>1 && layerList(o).indexOf(mp)>-1? '<button class="ghost" type="button" data-ia="rmlayer" data-v="'+esc(mp.id)+'">Remove this layer</button>' : "")+
         '<button class="ghost" type="button" data-ia="fav" data-v="'+esc(mp.id)+'">'+(mp.favorite? "Remove from favorites" : "Mark as a favorite")+'</button>'+
         '<button class="ghost" type="button" data-ia="pause" data-v="'+esc(mp.id)+'">'+(mp.paused? "Resume this piece" : "Pause this piece")+'</button>'+
@@ -2053,6 +2069,7 @@ function itmClick(e){
     var M = layerList(o), ix = -1; M.forEach(function(x,i){ if(x.id===id) ix = i; });
     if(ix<0) return; keepDrop(M[ix]); M.splice(ix,1); applyStack(o, M, "Layer removed."); return;
   }
+  if(a==="map"){ itmClose(); openMapFor(id); return; }
   if(a==="tile"){ var pp = items.filter(function(x){ return x.id===id; })[0]; if(!pp) return; itmClose(); pvFromToday = true; tab = "closet"; pieceView = id; pvMax = 8; render(); window.scrollTo(0,0); return; }
   if(a==="alts"){
     var ap = o && outfitParts(o).filter(function(x){ return x.id===id; })[0], asl = ap? itmSlot(o, ap) : "";
@@ -4992,13 +5009,13 @@ function pvWeatherSeg(){ return '<div class="seg" id="pvwx" style="margin-top:8p
 function renderPiece(){
   var p = items.filter(function(x){ return x.id===pieceView; })[0];
   if(!p){ pieceView = null; return renderCloset(); }
-  var bits = [p.brand, gtypeOf(p), pieceColorName(p)].filter(function(x){ return x; });
+  var bits = [p.brand, gtypeOf(p), pieceColorName(p), (washOf(p)? washOf(p)+" wash" : "")].filter(function(x){ return x; });
   setHeader(p.name, bits.join(" · "));
   var own = status(p)==="own", slot = pieceSlot(p);
   var h = '<button type="button" class="backrow" id="pvback">‹ Closet</button>'+
     '<div class="card"><div class="pvhead"><div class="pvbig" style="'+(p.photo? "background-image:url('"+p.photo+"')"+(p.cut? ";background-size:contain;background-repeat:no-repeat;background-color:var(--card)" : "") : shapeStyle(p))+'"></div>'+
     '<div class="pvinfo"><b>'+esc(p.name)+'</b><p class="hint" style="margin:4px 0 0">'+esc(bits.join(" · "))+'</p><p class="hint" style="margin:4px 0 0">'+(p.wears? "Worn "+p.wears+" time"+(p.wears===1? "" : "s") : "Never worn")+'</p>'+
-    '<div class="actions" style="margin-top:10px"><button class="ghost" type="button" id="pvedit">Edit details</button>'+((own && slot)? '<button class="ghost" type="button" id="pvbuild">Build an outfit with this and more</button>' : '')+'</div></div></div></div>';
+    '<div class="actions" style="margin-top:10px"><button class="ghost" type="button" id="pvedit">Edit details</button>'+((own && slot)? '<button class="ghost" type="button" id="pvbuild">Build an outfit with this and more</button>' : '')+((own && slot)? '<button class="ghost" type="button" id="pvmap">See on map</button>' : '')+'</div></div></div></div>';
   if(!own){ h += '<div class="card"><p class="hint" style="margin:0">Outfits are built from pieces you are keeping. Change this piece to Keep in Edit details to see its outfits.</p></div>'; }
   else if(!slot){ h += '<div class="card"><p class="hint" style="margin:0">Belts and socks are added to outfits automatically, so there is no list for them.</p></div>'; }
   else {
@@ -5011,6 +5028,7 @@ function renderPiece(){
   document.getElementById("pvback").onclick = function(){ pieceView = null; if(pvFromToday){ pvFromToday = false; tab = "today"; } render(); window.scrollTo(0,0); };
   document.getElementById("pvedit").onclick = function(){ editing = p.id; draft = JSON.parse(JSON.stringify(p)); pieceView = null; tab = "add"; render(); window.scrollTo(0,0); };
   var pb = document.getElementById("pvbuild"); if(pb) pb.onclick = function(){ pickMode = true; picked = [p.id]; pieceView = null; render(); window.scrollTo(0,0); toast("Tap more pieces, then Build outfit."); };
+  var pm2 = document.getElementById("pvmap"); if(pm2) pm2.onclick = function(){ openMapFor(p.id); };
   wirePvCards(pvList, renderPiece);
 }
 /* ---- Build an outfit with the pieces you pick ---- */
@@ -5830,6 +5848,7 @@ function renderAdd(){
     (d.cat==="acc" && accKind(d)==="jewelry"? '<div><label for="metal">Metal</label><select id="metal">'+[["","Not sure"],["silver","Silver"],["gold","Gold"],["mixed","Mixed or other"]].map(function(v){return '<option value="'+v[0]+'"'+((d.metal||"")===v[0]?" selected":"")+'>'+v[1]+'</option>';}).join("")+'</select></div>':"")+
     (d.cat==="socks"? '<div><label for="slen">Length</label><select id="slen">'+["no-show","ankle","crew"].map(function(v){return '<option'+(d.sockLength===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>':"")+
     '<div><label for="fit">Fit</label><select id="fit">'+[["fitted","Fitted"],["regular","Regular"],["relaxed","Relaxed or loose"]].map(function(v){return '<option value="'+v[0]+'"'+((d.fit||"regular")===v[0]?" selected":"")+'>'+v[1]+'</option>';}).join("")+'</select></div>'+
+    (isBlueJeans(d)? '<div><label for="wash">Wash</label><select id="wash">'+[["","Not sure"],["light","Light"],["medium","Medium"],["dark","Dark"]].map(function(v){return '<option value="'+v[0]+'"'+((d.wash||"")===v[0]?" selected":"")+'>'+v[1]+'</option>';}).join("")+'</select><p class="hint" style="margin:4px 0 0">How light or dark the blue is. The stylist uses it to pick shirt colors.'+(!d.wash && washOf(d)? ' It looks '+washOf(d)+' from the name.' : '')+'</p></div>' : '')+
     sizeFields(d)+
     shapeFields(d)+
     '<div><label for="role">Layer role</label><select id="role">'+ROLES.map(function(v){return '<option value="'+v[0]+'"'+(d.role===v[0]?" selected":"")+'>'+v[1]+'</option>';}).join("")+'</select></div>'+
@@ -5859,6 +5878,7 @@ function renderAdd(){
   document.getElementById("fabric").onchange = function(e){ d.fabric = e.target.value; };
   document.getElementById("role").onchange = function(e){ d.role = e.target.value; };
   document.getElementById("fit").onchange = function(e){ d.fit = e.target.value; };
+  var wsh0 = document.getElementById("wash"); if(wsh0) wsh0.onchange = function(e){ d.wash = e.target.value; };
   document.getElementById("formal").onchange = function(e){ d.formal = +e.target.value; };
   var sl = document.getElementById("slen"); if(sl) sl.onchange = function(e){ d.sockLength = e.target.value; };
   var mt = document.getElementById("metal"); if(mt) mt.onchange = function(e){ d.metal = e.target.value; };
@@ -6010,7 +6030,8 @@ var TOUR = [
   {tab:"today", rel:"2026-12-18b", title:"How to wear it", body:"Under the Tuck or untuck note, a short How to wear it line tells you how to wear the layers. It might say to let a collar sit outside a sweater, wear a flannel open over a tee, zip a quarter-zip only to the breastbone, roll the sleeves when it is warm, or cuff your jeans once. It only shows a tip when your outfit and the weather clearly call for it.", demo:"items"},
   {tab:"today", rel:"2026-12-18b", title:"Blend in or stand out", body:"Tap the place chip (Work day, Day off and so on) and you will find a Blend in or stand out slider. Slide left and Fit Check picks neutral, quiet outfits with little pattern. Slide right and it picks one loud piece, more contrast and a touch dressier. The dress rules for work, clients and worship still come first.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"See other choices", body:"Tap any picture in the outfit and choose See other shoes (or tops, bottoms, jackets). A row of photos opens under the outfit. Swipe sideways to look at each one, and tap the one you want. The best match comes first, and a short note warns you if one does not work. Tap Done when you are finished."},
-  {tab:"today", rel:"2026-12-29", title:"Closet map", body:"Open the three-dot Menu and tap Closet map. Every piece you own shows up as a photo around a hub for Layers, Tops, Bottoms and Shoes. Bigger photos are worn in more outfits. Tap a photo to see what it goes with, or tap an outfit at the top to light up all its pieces. Pinch-free: use the plus and minus buttons to zoom and drag to move. It is drawn on your phone and nothing is sent anywhere."},
+  {tab:"closet", rel:"2026-12-29", title:"Jeans wash", body:"On blue jeans, Edit details has a Wash setting: light, medium or dark. Light and dark jeans like different shirt colors, and the stylist uses it to suggest the right ones."},
+  {tab:"today", rel:"2026-12-29", title:"Closet map", body:"Open the three-dot Menu and tap Closet map. Every piece you own shows up as a photo around a hub for Layers, Tops, Bottoms and Shoes. Bigger photos are worn in more outfits. Tap a photo to see what it goes with, or tap an outfit at the top to light up all its pieces. You can also open it from any piece with See on map. Pinch with two fingers or use the zoom slider, and drag to move. It is drawn on your phone and nothing is sent anywhere."},
   {tab:"today", rel:"2026-12-23", title:"Ask for what you want", body:"Under the suggested outfit, the Ask box takes plain words. Say what to keep and what to change, like keep the boots, something warmer on top. Or name a direction: sharper, quieter, a bit bolder, tired of jeans. Fit Check builds the outfit from your closet, and tapping Clear puts every setting back the way it was.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"Last time", body:"Above I wore this, an optional box asks Where or who with. Type Church, or dinner with the Hendersons, and next time you type it Fit Check shows what you wore, whether it worked, and offers Wear it again. It also steers away from repeating an outfit that did not work. It stays on your phone and is never sent to the AI. Leave it empty and nothing is saved.", demo:"items"},
   {tab:"today", rel:"2026-12-23", title:"Tell it what was off", body:"When you tap Another or Shuffle, a row asks what was off about the last outfit: too formal, too casual, too plain, too loud, colors off, or not me. One tap and the suggestions adjust. Fit Check also remembers which pieces you wear together and how those days went, so pairs you love show up more and pairs that flopped show up less. See it all in Settings under What Fit Check has learned.", demo:"items"},
@@ -6041,6 +6062,30 @@ var TOUR = [
   {tab:"more", sub:"rules", rel:"2026-12-08d", title:"Your own rules", body:"Open the menu and tap Your rules. Build a rule from the pickers, such as Never brown shoes with black pants, or Always a blazer for meetings. Every outfit the app suggests follows your rules, and the ones that follow a rule say so. You can also switch off a standard rule you disagree with.", demo:"rules"},
   {tab:"more", sub:"settings", rel:"2026-12-07", title:"Make it yours", body:"Settings lets you choose Light, Dark or Custom colors that come from your own closet. You can replay this tour any time from the menu, under Take the tour.", demo:"look"}
 ];
+var TOUR_SHORT = [
+  {tab:"today", title:"Today's outfits", body:"Swipe to browse outfit ideas. Tap one to choose it.", demo:"swipe"},
+  {tab:"today", title:"Log what you wore", body:"Tap I wore this, and Fit Check remembers it.", demo:"items"},
+  {tab:"closet", title:"Your closet", body:"Every piece you own lives here. Tap one to see it.", demo:"tabs"},
+  {tab:"today", title:"Add a piece", body:"Tap the big + button and take a photo.", demo:"plus"},
+  {tab:"today", title:"The menu", body:"The three dots at the top open settings, rules, backup and this tour."}
+];
+/* One short tip the first time a part of the app is opened */
+var TIP_SKIP = ["Welcome to Fit Check","Today: outfits to swipe","The big + button","Closet: your pieces"], tipTabs = {};
+function tipClose(){ var t = document.getElementById("tip"); if(t) t.remove(); }
+function tipShow(){
+  var old = document.getElementById("tip"); if(old && old.getAttribute("data-tab")===tab) return; tipClose();
+  if(tourI>=0 || !ctx.tourDone || ctx.tipsOff || tipTabs[tab]) return;
+  var seen = ctx.tipsSeen || [];
+  var st = TOUR.filter(function(x){ return x.tab===tab && (x.tab!=="more" || x.sub===moreSub) && TIP_SKIP.indexOf(x.title)<0 && seen.indexOf(x.title)<0; })[0];
+  if(!st) return;
+  tipTabs[tab] = true; ctx.tipsSeen = seen.concat(st.title); save();
+  var short = (st.body.match(/[^.!?]+[.!?]+/g) || [st.body]).slice(0,2).join("").trim();
+  var d = document.createElement("div"); d.id = "tip"; d.setAttribute("data-tab", tab); d.setAttribute("role","status");
+  d.innerHTML = '<b>'+esc(st.title)+'</b><p>'+esc(short)+'</p><div><button type="button" id="tipoff">No more tips</button><button type="button" id="tipok">Got it</button></div>';
+  document.body.appendChild(d);
+  document.getElementById("tipok").onclick = tipClose;
+  document.getElementById("tipoff").onclick = function(){ ctx.tipsOff = true; save(); tipClose(); };
+}
 var tourI = -1, tourList = null;
 function tourDemoHTML(k){
   var chip = function(t,on){ return '<span class="tdchip'+(on? " on" : "")+'">'+t+'</span>'; };
@@ -6080,7 +6125,7 @@ function tourGo(i){
   var s1 = document.getElementById("tskip"), s2 = document.getElementById("tskip2"); if(s1) s1.onclick = tourEnd; if(s2) s2.onclick = tourEnd;
   try{ document.getElementById("tnext").focus(); }catch(e){}
 }
-function tourStart(){ tourList = null; seenNow(); tourGo(0); }
+function tourStart(){ tipClose(); tourList = TOUR_SHORT; seenNow(); tourGo(0); }
 function tourEnd(){
   var el = document.getElementById("tour"); if(el){ el.hidden = true; el.innerHTML = ""; }
   tourI = -1; tourList = null; ctx.tourDone = true; seenNow(); save();
@@ -6206,7 +6251,8 @@ var RELEASES = [
       ["Why it works on Favorites","Tap the pieces line under a favorite to open its reasons, colors in words and tuck advice. A button asks the stylist for a short deeper take and saves it into your note for that outfit. It sends only the piece names and colors, never photos."],
       ["Blend in or stand out","A new slider in the place chip (Work day, Day off and so on) turns the outfit toward quiet or toward noticed. Blend in means neutral, low contrast and plain. Stand out means one loud piece, more contrast and a touch dressier. Dress rules for work, clients and worship come first."],
       ["Looks teach How to wear it","Saved looks now also record how the clothes are worn, such as collar out or sleeves rolled. Those moves show first in How to wear it on Today and are marked as ones you like. Open a look you saved earlier and tap Read how it is worn to add it."],
-    ["Closet map","Menu, then Closet map. Your pieces appear as photos around Layers, Tops, Bottoms and Shoes, bigger when worn in more outfits. Tap a photo to see what it goes with, or tap an outfit to light up its pieces. Drawn on your phone from your own closet and history."],
+    ["Jeans wash","Blue jeans now have a Wash setting in Edit details: light, medium or dark. The stylist favors shirt colors that suit each wash, such as white, black, beige, sky blue, olive or dusty pink on light jeans, and white, grey, beige, navy, olive or burgundy on dark ones. If you leave it blank, Fit Check guesses from the name."],
+    ["Closet map","Menu, then Closet map. Your pieces appear as photos around Layers, Tops, Bottoms and Shoes, bigger when worn in more outfits. Tap a photo to see what it goes with, or tap an outfit to light up its pieces. Every piece page and picture menu also has See on map. Drawn on your phone from your own closet and history."],
     ["See other choices, with photos","Tap a picture in the outfit and choose See other shoes (or tops, bottoms, jackets, layers). A swipeable row of photos opens under the outfit, best match first. Tap one to swap it in. Pieces that clash show a short warning."],
     ["Tap an empty tile to add a layer","A dashed tile means nothing is there yet. Tap it and Add a layer opens, already aimed at that spot, with that kind of piece listed first. Tap Outerwear and your jackets and coats come first."]
   ]}
@@ -6598,6 +6644,7 @@ function wireSettings(){
 var mapSel = null, mapZoom = 0.85, mapData = null;
 var MAP_GROUPS = [["layers","Layers","#7a5230",-0.8],["tops","Tops","#2f6f5e",-2.35],["bottoms","Bottoms","#3a5a99",2.35],["shoes","Shoes & hat","#8a4a6b",0.8]];
 function mapGroupOf(p){ return p.cat==="outer"? "layers" : p.cat==="bottom"? "bottoms" : p.cat==="shoes"? "shoes" : (p.role==="mid"? "layers" : "tops"); }
+function openMapFor(id){ mapSel = {t:"p", id:id}; if(tab!=="more") prevTab = tab; pieceView = null; pvFromToday = false; tab = "more"; moreSub = "map"; render(); window.scrollTo(0,0); }
 function mapBuild(){
   var byId = {}; items.forEach(function(x){ byId[x.id] = x; });
   var core = items.filter(function(x){ return inPlay(x) && x.role!=="under" && !isAccessory(x) && x.cat!=="socks" && x.cat!=="belt"; });
@@ -6690,7 +6737,7 @@ function mapBody(){
   var chips = d.outs.map(function(o,i){ return '<button type="button" class="chipbtn" data-mo="'+i+'" aria-pressed="'+(mapSel && mapSel.t==="o" && mapSel.i===i)+'">'+esc(o.n)+'</button>'; }).join("");
   return '<div class="card"><p class="hint">'+(d.fallback? 'You have no saved or worn outfits yet, so these are ideas from your closet. Save favorites or log what you wear and the map fills in with your own. ' : '')+'Each photo is a piece you own. The ring color shows the group. Bigger means worn in more outfits.</p>'+
     (chips? '<div class="mapchips" id="mapchips">'+chips+'</div>' : '')+
-    '<div class="mapbar"><button type="button" class="ghost" id="mapzo" aria-label="Zoom out">−</button><button type="button" class="ghost" id="mapzi" aria-label="Zoom in">+</button><button type="button" class="ghost" id="mapclr">Clear</button><span class="hint">Drag to move around</span></div>'+
+    '<div class="mapbar"><button type="button" class="ghost" id="mapzo" aria-label="Zoom out">−</button><input type="range" id="mapzs" min="40" max="160" step="1" value="'+Math.round(mapZoom*100)+'" aria-label="Zoom"><button type="button" class="ghost" id="mapzi" aria-label="Zoom in">+</button><button type="button" class="ghost" id="mapclr">Clear</button></div><p class="hint" style="margin:4px 0 0">Pinch or use the slider to zoom. Drag to move around.</p>'+
     '<div id="mapinfo">'+mapInfo(d)+'</div>'+
     '<div class="mapwrap" id="mapwrap"><svg id="mapsvg" viewBox="'+d.vb.join(" ")+'" width="'+Math.round(d.vb[2]*mapZoom)+'" height="'+Math.round(d.vb[3]*mapZoom)+'" role="group" aria-label="Closet map">'+mapSVG(d)+'</svg></div>'+
     (d.total>d.shown? '<p class="hint">Showing the '+d.shown+' most-worn of your '+d.total+' pieces.</p>' : '')+
@@ -6708,6 +6755,7 @@ function wireMap(){
   var vb = mapData.vb;
   function size(){ sv.setAttribute("width", Math.round(vb[2]*mapZoom)); sv.setAttribute("height", Math.round(vb[3]*mapZoom)); }
   wrap.scrollLeft = Math.max(0, (vb[2]*mapZoom - wrap.clientWidth)/2); wrap.scrollTop = Math.max(0, (vb[3]*mapZoom - wrap.clientHeight)/2);
+  if(mapSel && mapSel.t==="p"){ var sn = mapData.nodes.filter(function(n){ return n.p.id===mapSel.id; })[0]; if(sn){ wrap.scrollLeft = Math.max(0, (sn.x-vb[0])*mapZoom - wrap.clientWidth/2); wrap.scrollTop = Math.max(0, (sn.y-vb[1])*mapZoom - wrap.clientHeight/2); } }
   sv.addEventListener("click", function(e){
     var g = e.target.closest ? e.target.closest("[data-pid]") : null; if(!g){ return; }
     var id = g.getAttribute("data-pid"); mapSel = (mapSel && mapSel.t==="p" && mapSel.id===id)? null : {t:"p", id:id}; mapRedraw();
@@ -6715,8 +6763,26 @@ function wireMap(){
   sv.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ var g = e.target.closest ? e.target.closest("[data-pid]") : null; if(g){ e.preventDefault(); var id = g.getAttribute("data-pid"); mapSel = {t:"p", id:id}; mapRedraw(); } } });
   Array.prototype.forEach.call(document.querySelectorAll("#mapchips [data-mo]"), function(c){ c.onclick = function(){ var i = +c.getAttribute("data-mo"); mapSel = (mapSel && mapSel.t==="o" && mapSel.i===i)? null : {t:"o", i:i}; mapRedraw(); }; });
   document.getElementById("mapclr").onclick = function(){ mapSel = null; mapRedraw(); };
-  document.getElementById("mapzi").onclick = function(){ mapZoom = Math.min(1.5, mapZoom+0.15); size(); };
-  document.getElementById("mapzo").onclick = function(){ mapZoom = Math.max(0.45, mapZoom-0.15); size(); };
+  var zs = document.getElementById("mapzs");
+  function setZoom(z, cx, cy){
+    z = Math.max(0.4, Math.min(1.6, z)); if(cx==null){ cx = wrap.clientWidth/2; cy = wrap.clientHeight/2; }
+    var px = (wrap.scrollLeft+cx)/mapZoom, py = (wrap.scrollTop+cy)/mapZoom;
+    mapZoom = z; size(); wrap.scrollLeft = px*z-cx; wrap.scrollTop = py*z-cy; if(zs) zs.value = Math.round(z*100);
+  }
+  document.getElementById("mapzi").onclick = function(){ setZoom(mapZoom+0.12); };
+  document.getElementById("mapzo").onclick = function(){ setZoom(mapZoom-0.12); };
+  if(zs) zs.oninput = function(){ setZoom(+zs.value/100); };
+  var pz = null;
+  function dist(t){ var dx = t[0].clientX-t[1].clientX, dy = t[0].clientY-t[1].clientY; return Math.sqrt(dx*dx+dy*dy); }
+  wrap.addEventListener("touchstart", function(e){ if(e.touches.length===2){ pz = {d:dist(e.touches), z:mapZoom}; } }, {passive:true});
+  wrap.addEventListener("touchmove", function(e){
+    if(pz && e.touches.length===2){
+      e.preventDefault(); var r = wrap.getBoundingClientRect(), cx = (e.touches[0].clientX+e.touches[1].clientX)/2 - r.left, cy = (e.touches[0].clientY+e.touches[1].clientY)/2 - r.top;
+      setZoom(pz.z*dist(e.touches)/pz.d, cx, cy);
+    }
+  }, {passive:false});
+  wrap.addEventListener("touchend", function(e){ if(e.touches.length<2) pz = null; }, {passive:true});
+  wrap.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 }
 
 /* ---- Menu (top-right button): Settings, Backup, Rulebook, About, Send feedback ---- */
@@ -7393,6 +7459,7 @@ function insertSubseg(opts){
 }
 function vt(fn){ try{ if(document.startViewTransition && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){ document.startViewTransition(fn); return; } }catch(e){} fn(); }
 function render(){
+  setTimeout(tipShow, 0);
   if(tab!=="favs") favFolder = null;
   if(tab!=="closet"){ pieceView = null; buildView = false; pickMode = false; picked = []; }
   expireNote(); expireMate(); applyTheme(); try{ document.body.classList.toggle("beau", ctx.beauty!==false); }catch(e){}
